@@ -1,0 +1,559 @@
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "1"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1/2-1/2"]
+[FEN "rnbqk2r/ppp1ppbp/5np1/3p4/5P2/1P2PN2/P1PP2PP/RNBQKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "insufficient_material"]
+[Opening "Bird"]
+
+1. Bb2 c5 2. Bb5+ Bd7 3. Bxd7+ Nbxd7 4. O-O Nb8 5. d3 O-O 6. Nbd2 Qd6 7. Qe1 Nc6 8. Qh4 Nh5 9. Bxg7 Nxg7 10. e4 Qd7 11. Ng5 h5 12. f5 Nd4 13. fxg6 fxg6 14. Ndf3 Rf4 15. Qh3 Qxh3 16. Nxh3 Nxf3+ 17. gxf3 Rff8 18. exd5 e6 19. dxe6 Nxe6 20. Rae1 Rae8 21. c3 Nc7 22. Rxe8 Rxe8 23. Nf4 Kg7 24. Kf2 Rf8 25. Kg3 Rf5 26. h4 Kh6 27. Re1 g5 28. hxg5+ Kxg5 29. Nh3+ Kg6 30. Re7 h4+ 31. Kg4 Nd5 32. Rxb7 a5 33. Rb5 Nxc3 34. Rxa5 Rf6 35. Rxc5 Nxa2 36. Rg5+ Kf7 37. Rf5 Nc1 38. Rxf6+ Kxf6 39. Kxh4 Nxd3 40. Kg4 Ke5 41. f4+ Kd4 42. f5 Nc5 43. f6 Nd7 44. f7 Ne5+ 45. Kf5 Nxf7 46. Ke6 Kc3 47. Kxf7 Kb4 48. Nf4 Kc3 49. Ke6 Kb4 50. Kd5 Kc3 51. Kc5 Kxb3 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "2"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1-0"]
+[FEN "rnbqk2r/ppp1ppbp/5np1/3p4/5P2/1P2PN2/P1PP2PP/RNBQKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Bird"]
+
+1. Bb2 O-O 2. g3 c5 3. Ne5 Nc6 4. Bg2 Nxe5 5. Bxe5 Bg4 6. Bf3 Bxf3 7. Qxf3 Qd7 8. a4 Rac8 9. O-O Rfd8 10. a5 Qh3 11. Qe2 Ng4 12. Bxg7 Kxg7 13. a6 b6 14. Na3 d4 15. exd4 cxd4 16. Qg2 Qh5 17. b4 Qf5 18. Qb7 Qh5 19. Qg2 Qf5 20. Rfe1 Rc7 21. Qf3 h5 22. Qe4 Qd7 23. Qd3 h4 24. h3 Nf6 25. g4 Qc6 26. Nb5 Rcd7 27. Re5 Nd5 28. Nxd4 Qf6 29. g5 Qxf4 30. Nc6 f6 31. Rf1 Qg3+ 32. Qxg3 hxg3 33. Nxd8 fxe5 34. Ne6+ Kg8 35. Rf8+ Kh7 36. b5 Rd6 37. c4 Nf4 38. Nxf4 Kg7 39. Ne6+ Rxe6 40. Ra8 Rd6 41. Rxa7 Kf7 42. Kg2 Rxd2+ 43. Kxg3 Rd3+ 44. Kf2 Rxh3 45. Rb7 Rh2+ 46. Kf3 Rh3+ 47. Ke2 Rh2+ 48. Kf1 Rh1+ 49. Ke2 Rh2+ 50. Kd3 Rh3+ 51. Ke4 Rh4+ 52. Kxe5 Rxc4 53. Rxb6 Rc5+ 54. Ke4 Rxg5 55. a7 Rg4+ 56. Kd3 Ra4 57. Rb7 g5 58. b6 g4 59. Rb8 g3 60. a8=Q Rxa8 61. Rxa8 g2 62. Ra1 Ke6 63. b7 g1=Q 64. Rxg1 Kd7 65. b8=Q Ke6 66. Rg7 Kf6 67. Rg1 Ke6 68. Ke4 Kd7 69. Rg8 Ke6 70. Qb6+ Kf7 71. Qg6# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "3"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "0-1"]
+[FEN "rnb1k2r/ppppqppp/4pn2/8/1bPP4/5N2/PP1BPPPP/RN1QKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Bogo-Indian"]
+
+1. g3 O-O 2. Bg2 Rd8 3. O-O c5 4. Bxb4 cxb4 5. Nbd2 d5 6. e3 Bd7 7. Ne5 Nc6 8. Nxd7 Qxd7 9. cxd5 exd5 10. Nb3 g6 11. Nc5 Qc8 12. Rc1 Rb8 13. Qa4 Rd6 14. Nd3 Qe8 15. Nxb4 b5 16. Qa6 Rb6 17. Qa3 Nxb4 18. Qxb4 Kg7 19. Rc5 h5 20. Rfc1 Ne4 21. Rc8 Qe6 22. h4 g5 23. hxg5 Qf5 24. Bxe4 Qxe4 25. Ra8 Qf3 26. Rcc8 Kg6 27. Rg8+ Kf5 28. Rae8 Qd1+ 29. Kh2 a5 30. Re5+ Kg4 31. Qxa5 Qe2 32. Kg2 Qf3+ 33. Kf1 Rdc6 34. Qd2 Qh1+ 35. Ke2 Rc1 36. Kd3 Rd1 37. f3+ Qxf3 38. g6 Qf1+ 39. Kc2 Rc6+ 40. Kb3 Qc4+ 41. Ka3 Ra6+ 42. Qa5 b4+ 43. Ka4 b3+ 44. Ka3 Rxa5# 0-1
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "4"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1/2-1/2"]
+[FEN "rnb1k2r/ppppqppp/4pn2/8/1bPP4/5N2/PP1BPPPP/RN1QKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "threefold_repetition"]
+[Opening "Bogo-Indian"]
+
+1. h3 O-O 2. a3 Bxd2+ 3. Nbxd2 d6 4. e3 e5 5. g4 exd4 6. Nxd4 Nc6 7. Nxc6 bxc6 8. b4 d5 9. Bg2 a5 10. O-O axb4 11. axb4 Rxa1 12. Qxa1 Qxb4 13. Qd4 c5 14. Qd3 dxc4 15. Qc2 c3 16. Nb1 Bb7 17. Nxc3 Bxg2 18. Kxg2 h6 19. Kg1 Rd8 20. Rb1 Qc4 21. Rc1 Qb4 22. Rb1 Qc4 23. Qb3 Qxb3 24. Rxb3 Rd3 25. Rb8+ Kh7 26. Ne2 Rd2 27. Kf1 Ne4 28. Rf8 Kg6 29. h4 c4 30. Rc8 c3 31. f3 c2 32. Rxc7 Rd1+ 33. Kg2 Rd2 34. Kf1 Ng3+ 35. Nxg3 Rd1+ 36. Kf2 c1=Q 37. h5+ Kh7 38. Rxc1 Rxc1 39. Ne4 g6 40. Nf6+ Kg7 41. Ne8+ Kf8 42. hxg6 fxg6 43. Nf6 Kf7 44. Ne4 Rc2+ 45. Kf1 h5 46. Ng5+ Kf6 47. Ne4+ Ke5 48. gxh5 gxh5 49. Nf2 Kf5 50. Nh3 h4 51. Ke1 Rh2 52. Nf4 Ra2 53. Kf1 Ra3 54. Kf2 Ra2+ 55. Kg1 Ra3 56. Ng2 h3 57. Nf4 Rxe3 58. Nxh3 Rxf3 59. Kg2 Ra3 60. Ng1 Ra2+ 61. Kg3 Ra3+ 62. Kf2 Ke4 63. Kg2 Ra2+ 64. Kg3 Ke3 65. Nf3 Ra8 66. Ng5 Rg8 67. Kh4 Kf4 68. Ne6+ Kf5 69. Nd4+ Ke5 70. Ne2 Ke4 71. Nc3+ Kf3 72. Nd5 Rg1 73. Nf6 Kf4 74. Nd5+ Kf3 75. Ne7 Kf4 76. Nd5+ Ke5 77. Ne3 Rg8 78. Kh5 Kf4 79. Nd5+ Ke5 80. Ne3 Ke4 81. Ng4 Kf4 82. Nh6 Rg5+ 83. Kh4 Rg6 84. Kh5 Rg5+ 85. Kh4 Ra5 86. Ng8 Ra8 87. Nh6 Rh8 88. Kh5 Ra8 89. Nf7 Kf5 90. Nh6+ Kf6 91. Ng4+ Kf5 92. Ne3+ Kf6 93. Ng2 Rh8+ 94. Kg4 Rg8+ 95. Kf3 Ke5 96. Nh4 Kf6 97. Ng2 Ke5 98. Nh4 Kf6 99. Ng2 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "5"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1/2-1/2"]
+[FEN "rn1qkbnr/pp3ppp/4p3/2ppPb2/3P4/5N2/PPP1BPPP/RNBQK2R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "threefold_repetition"]
+[Opening "Caro-Kann, Advance"]
+
+1. Be3 Nd7 2. O-O a6 3. c4 Ne7 4. Nc3 cxd4 5. Nxd4 dxc4 6. f4 Bg6 7. Bxc4 Rc8 8. Bb3 h5 9. Qf3 Nf5 10. Nxf5 Bxf5 11. Rad1 Bg4 12. Qxb7 Bxd1 13. Rxd1 Qc7 14. Qxc7 Rxc7 15. Ne4 Bb4 16. a3 Be7 17. Ba4 f5 18. exf6 gxf6 19. Bb6 Rb7 20. Ba5 f5 21. Bc6 fxe4 22. Bxb7 Nc5 23. Bc6+ Kf7 24. b4 Rc8 25. Bd7 Nxd7 26. Rxd7 Rc1+ 27. Kf2 Ke8 28. Ra7 Rc2+ 29. Kf1 h4 30. Rxa6 Kf7 31. Bb6 Bf6 32. Bc5 e5 33. fxe5 Bxe5 34. Rh6 Rc1+ 35. Ke2 Bf4 36. Rxh4 Rc2+ 37. Kf1 Rc1+ 38. Kf2 Rc2+ 39. Ke1 Rc1+ 40. Ke2 Rc2+ 41. Kf1 Rc1+ 42. Kf2 Rc2+ 43. Ke1 Rc1+ 44. Ke2 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "6"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1-0"]
+[FEN "rn1qkbnr/pp3ppp/4p3/2ppPb2/3P4/5N2/PPP1BPPP/RNBQK2R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Caro-Kann, Advance"]
+
+1. Nc3 Nc6 2. O-O cxd4 3. Nxd4 Nxd4 4. Qxd4 Ne7 5. Nb5 Nc6 6. Qa4 Be7 7. Nd4 O-O 8. Nxf5 exf5 9. c3 Nxe5 10. Qf4 Ng6 11. Qxf5 d4 12. Rd1 Qb6 13. Rxd4 Bc5 14. Rd1 Rae8 15. Bf1 Re5 16. Qf3 Qe6 17. Qd3 Qf6 18. Qg3 Rfe8 19. Bd2 Rf5 20. Re1 Rxe1 21. Bxe1 h5 22. h4 Nxh4 23. Qb8+ Kh7 24. Bd3 Qg5 25. Bxf5+ Nxf5 26. Kf1 h4 27. Qxb7 h3 28. gxh3 Qf4 29. Ke2 Qc4+ 30. Kd2 Bd6 31. Qf3 Bf4+ 32. Kd1 g6 33. b3 Qc7 34. Bd2 Be5 35. Rc1 Bg7 36. Qd3 Qh2 37. Qf3 Qc7 38. Rc2 Qh2 39. Be1 Qd6+ 40. Rd2 Qe6 41. Re2 Qd6+ 42. Bd2 Qa3 43. Bc1 Qd6+ 44. Rd2 Qe6 45. Rd3 Qa6 46. a4 Qb6 47. b4 Qe6 48. Qd5 Qa6 49. a5 Ne7 50. Qf3 Qc4 51. Bg5 Nf5 52. Qd5 Qc7 53. Bd2 Qh2 54. Ke2 Qg1 55. Qxf7 Qg2 56. Qe8 Nh4 57. Qe7 Nf5 58. Qe6 Qb7 59. Rd8 Ne7 60. Qc4 Bf6 61. Bg5 Kg7 62. Bxf6+ Kxf6 63. Rf8+ Kg7 64. Qf7+ Kh6 65. Rh8+ Kg5 66. f4# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "7"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1-0"]
+[FEN "rn1qkbnr/pp2pppp/2p3b1/8/3P4/6N1/PPP2PPP/R1BQKBNR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Caro-Kann, Classical"]
+
+1. Nf3 e6 2. h4 h6 3. Ne5 Qf6 4. Nxg6 Qxg6 5. Bd3 Qf6 6. c3 Qe7 7. Bf4 Nd7 8. Ne4 e5 9. dxe5 Nxe5 10. Bc2 Nf6 11. O-O Rd8 12. Qe2 Kd7 13. Rad1+ Kc7 14. Rxd8 Kxd8 15. Rd1+ Nd5 16. c4 f5 17. cxd5 Nd7 18. dxc6 a6 19. Rxd7+ Qxd7 20. cxd7 Kxd7 21. Qd3+ Ke8 22. Nd6+ Bxd6 23. Qxd6 g6 24. Ba4+ b5 25. Bb3 Rh7 26. Qxg6+ Kd8 27. Qxh7 h5 28. Be6 b4 29. Qd7# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "8"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1-0"]
+[FEN "rn1qkbnr/pp2pppp/2p3b1/8/3P4/6N1/PPP2PPP/R1BQKBNR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Caro-Kann, Classical"]
+
+1. Nf3 Nd7 2. Bf4 e6 3. Bd3 Ngf6 4. c3 Nd5 5. Bc1 Bd6 6. Bg5 Qb6 7. Bxg6 hxg6 8. Qe2 Bf4 9. Rd1 Bxg5 10. Nxg5 N7f6 11. N3e4 Nxe4 12. Nxe4 O-O-O 13. O-O Qc7 14. g3 Rh5 15. f4 Rdh8 16. h4 Nf6 17. Ng5 Nh7 18. Qe5 Nxg5 19. fxg5 f6 20. Qxe6+ Kb8 21. Rd3 fxg5 22. Re3 gxh4 23. Rf7 Qd8 24. Rd7 Qc8 25. g4 Rg5 26. Kg2 h3+ 27. Kh1 h2 28. Re5 Rxe5 29. Qd6+ Ka8 30. dxe5 a6 31. e6 Ka7 32. e7 Re8 33. a4 a5 34. Kxh2 Rh8+ 35. Kg3 Rh1 36. Qc5+ Ka6 37. Qc4+ Ka7 38. Qd4+ c5 39. e8=Q Qxe8 40. Qxc5+ Kb8 41. Qc7+ Ka8 42. Qxa5+ Kb8 43. Qc7+ Ka8 44. Qa5+ Kb8 45. Qc7+ Ka8 46. Qxb7# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "9"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1/2-1/2"]
+[FEN "rnbqkb1r/pp3ppp/4pn2/3p4/2PP4/2N5/PP3PPP/R1BQKBNR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "threefold_repetition"]
+[Opening "Caro-Kann, Panov"]
+
+1. Nf3 Bd7 2. cxd5 exd5 3. Qb3 Qb6 4. Qxb6 axb6 5. Bg5 Bb4 6. Bxf6 Bxc3+ 7. bxc3 gxf6 8. Bd3 Kd8 9. Kd2 Kc7 10. Rhb1 h5 11. Rb2 Nc6 12. Rab1 Na5 13. Rxb6 Bc6 14. Nh4 Nc4+ 15. Bxc4 dxc4 16. R1b2 Ra5 17. R6b4 b5 18. g3 Ra3 19. Nf5 Re8 20. Ng7 Rh8 21. Nf5 h4 22. Nxh4 f5 23. f4 Bd7 24. Rc2 Bc6 25. Rcb2 f6 26. d5 Bd7 27. Rxb5 Bxb5 28. Rxb5 Kd7 29. Nxf5 Rxh2+ 30. Ke3 Rxc3+ 31. Kd4 Rd3+ 32. Kxc4 Rhd2 33. Rb7+ Kc8 34. Rf7 Kd8 35. d6 Ke8 36. Re7+ Kd8 37. Ra7 Rd5 38. g4 R5d3 39. a4 Rf3 40. Kc5 Rc3+ 41. Kb4 Rf3 42. Kc5 Rc3+ 43. Kb4 Rf3 44. a5 Rxf4+ 45. Kc5 Rf1 46. Nd4 Rc1+ 47. Kd5 Ra1 48. a6 Rad1 49. Kc6 Rc1+ 50. Kd5 Rcd1 51. Ra8+ Kd7 52. Ra7+ Kd8 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "10"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1/2-1/2"]
+[FEN "rnbqkb1r/pp3ppp/4pn2/3p4/2PP4/2N5/PP3PPP/R1BQKBNR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "threefold_repetition"]
+[Opening "Caro-Kann, Panov"]
+
+1. c5 b6 2. b4 a5 3. Na4 Nbd7 4. Bb5 axb4 5. c6 Ra5 6. Qd3 Bd6 7. h3 O-O 8. cxd7 Bxd7 9. Bxd7 Qxd7 10. Nb2 Ra3 11. Qe2 Ne4 12. Nf3 Nc3 13. Qd2 Ne4 14. Qd1 Nc3 15. Qd2 Ne4 16. Qe2 Nc3 17. Qd2 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "11"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1/2-1/2"]
+[FEN "rn1qkbnr/pp3ppp/2p1p3/3p4/4P3/2N2Q1P/PPPP1PP1/R1B1KB1R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "insufficient_material"]
+[Opening "Caro-Kann, Two Knights"]
+
+1. d4 dxe4 2. Qxe4 Nd7 3. Bd3 Ndf6 4. Qh4 Ne7 5. Bg5 Ned5 6. Nxd5 Qxd5 7. O-O h6 8. Bxf6 gxf6 9. Qxf6 Rg8 10. g3 Bg7 11. Qf4 Bxd4 12. Be4 Qc5 13. Kg2 Rd8 14. c3 Qe5 15. Qxe5 Bxe5 16. Rad1 Ke7 17. Kf3 Bd6 18. Rfe1 Rg7 19. h4 Rdg8 20. Rd2 Rf8 21. Red1 Rd8 22. b4 Bc7 23. Rxd8 Bxd8 24. a4 Rg8 25. b5 cxb5 26. axb5 a5 27. Bxb7 Bc7 28. c4 Bb6 29. Bc6 Rb8 30. Rd7+ Kf8 31. Ke2 a4 32. Kd3 a3 33. Kc2 Bxf2 34. Kb3 Bc5 35. g4 Kg7 36. h5 Kf6 37. Ka2 Rf8 38. Be4 Rb8 39. Rc7 Bf8 40. Bh7 Bd6 41. Rc6 Be7 42. b6 Ke5 43. c5 Kd4 44. Rc7 Bxc5 45. b7 f6 46. Bc2 Bf8 47. Bb3 Ke5 48. Rc6 Rxb7 49. Rxe6+ Kd4 50. Rxf6 Bg7 51. Rg6 Kc3 52. Bd5 Rc7 53. g5 Kb4 54. gxh6 Rc2+ 55. Kb1 Rb2+ 56. Kc1 Bd4 57. Rg4 Kc5 58. Rxd4 Rb6 59. Rd2 Rxh6 60. Bf7 Rf6 61. Ba2 Ra6 62. Rh2 Rh6 63. Kc2 Kd4 64. Kb3 Kd3 65. Kxa3 Ke3 66. Bf7 Ra6+ 67. Kb4 Rh6 68. Bg6 Kd4 69. Rh4+ Ke5 70. Kc5 Rh8 71. Re4+ Kf6 72. Kd5 Ra8 73. Re6+ Kg5 74. Be8 Kf5 75. Re5+ Kf6 76. Re6+ Kg7 77. Ke5 Ra5+ 78. Kd6 Ra6+ 79. Bc6 Kh8 80. h6 Ra2 81. Be4 Ra6+ 82. Bc6 Kg8 83. Re7 Ra3 84. Bd5+ Kh8 85. Be4 Ra6+ 86. Ke5 Rxh6 87. Bf5 Kg8 88. Ra7 Kf8 89. Be6 Rh2 90. Kf6 Rh6+ 91. Ke5 Rh5+ 92. Bf5 Rh6 93. Rb7 Ra6 94. Be6 Ke8 95. Kf6 Rd6 96. Rb8+ Rd8 97. Rb7 Rd2 98. Rc7 Rd4 99. Rc8+ Rd8 100. Rc7 Rb8 101. Re7+ Kd8 102. Rd7+ Kc8 103. Re7+ Kd8 104. Rd7+ Kc8 105. Ke7 Rb7 106. Rxb7+ Kxb7 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "12"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1-0"]
+[FEN "rn1qkbnr/pp3ppp/2p1p3/3p4/4P3/2N2Q1P/PPPP1PP1/R1B1KB1R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Caro-Kann, Two Knights"]
+
+1. d3 Nf6 2. Qg3 Nbd7 3. Be2 Qb8 4. Bf4 e5 5. Bc1 d4 6. Nb1 g6 7. c3 c5 8. h4 h5 9. O-O Bd6 10. a4 a6 11. Bd1 b5 12. Na3 O-O 13. cxd4 cxd4 14. axb5 axb5 15. Bh6 Rc8 16. Bb3 Kh7 17. Bxf7 Ng4 18. f3 Kxh6 19. fxg4 Be7 20. gxh5 Ra6 21. Nc2 Rcc6 22. Rxa6 Rxa6 23. Nb4 Bxb4 24. Qg5+ Kg7 25. Bxg6 Nf6 26. Rxf6 Rxf6 27. h6+ Kg8 28. Qxf6 Qc7 29. Qe6+ Kh8 30. Qf6+ Kg8 31. Qe6+ Kh8 32. Qe8+ Bf8 33. Qxf8# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "13"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "0-1"]
+[FEN "rnbq1rk1/ppp1bppp/4pn2/3p4/2PP4/5NP1/PP2PPBP/RNBQK2R w KQ - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Catalan"]
+
+1. O-O c6 2. Qc2 a5 3. Nbd2 a4 4. e4 h6 5. e5 Ne8 6. Re1 Nc7 7. Nf1 Nd7 8. h4 Ra7 9. N1h2 b6 10. Ng4 Qe8 11. Bxh6 gxh6 12. Nxh6+ Kg7 13. Ng4 Rh8 14. Qd2 Ba6 15. b3 dxc4 16. bxc4 Bxc4 17. Ng5 Nd5 18. Ne4 Qg8 19. Rac1 b5 20. Nd6 N7b6 21. Bxd5 Nxd5 22. Nxc4 bxc4 23. Rxc4 Rd7 24. Rxc6 Qh7 25. Qe2 Rb8 26. Qf3 Rb4 27. Re4 Qh5 28. Kg2 Rb8 29. Re1 Rb4 30. Re4 Rb2 31. Rc8 Rd8 32. Rxd8 Bxd8 33. Qa3 Rd2 34. Nf6 Nxf6 35. exf6+ Bxf6 36. Rf4 Qd5+ 37. Kh3 Rxd4 38. Rxd4 Bxd4 39. Qxa4 Qf5+ 40. Kg2 Qxf2+ 41. Kh3 Qf1+ 42. Kh2 Qf2+ 43. Kh3 Qf1+ 44. Kh2 Qe2+ 45. Kh3 Qd3 46. Kg2 Qd2+ 47. Kh3 Qd3 48. Kg2 Qe4+ 49. Kh3 Qh1+ 50. Kg4 Qe4+ 51. Kh3 Qh1+ 52. Kg4 f5+ 53. Kg5 Qc1+ 54. Kh5 Qh6# 0-1
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "14"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "0-1"]
+[FEN "rnbq1rk1/ppp1bppp/4pn2/3p4/2PP4/5NP1/PP2PPBP/RNBQK2R w KQ - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Catalan"]
+
+1. Qb3 dxc4 2. Qxc4 a6 3. Qc3 b5 4. Ne5 Nd5 5. Qf3 Bb7 6. Qb3 Nd7 7. Nd3 c5 8. Nxc5 Nxc5 9. dxc5 Bxc5 10. Nc3 Qb6 11. O-O Nxc3 12. bxc3 Bxg2 13. Kxg2 Qc6+ 14. f3 Rac8 15. a4 Rfd8 16. axb5 axb5 17. Ra5 Rb8 18. Bf4 Bd6 19. Bxd6 Rxd6 20. Rc1 Rd2 21. Rc2 Rxc2 22. Qxc2 b4 23. Qa4 Qxa4 24. Rxa4 b3 25. Ra1 Kf8 26. Rd1 Ke7 27. Kf2 Kf6 28. Ra1 Ke5 29. Ke3 Kd5 30. Kd3 Kc5 31. Kd2 Rb7 32. g4 Rd7+ 33. Kc1 Kc4 34. Ra5 Kxc3 35. Rb5 Ra7 36. Kb1 Rd7 37. Kc1 Ra7 38. Kb1 Kd2 39. Rxb3 Kxe2 40. f4 Kf2 41. Kc2 Kg2 42. h4 Rc7+ 43. Kd2 Rd7+ 44. Ke2 Rd4 45. Ke3 Rd7 46. Ke4 Rc7 47. Ke5 Rc5+ 48. Kd6 Rc4 49. Ke5 Rc5+ 50. Kd6 Rc4 51. h5 Rxf4 52. g5 Rf5 53. h6 gxh6 54. gxh6 Rf3 55. Rb5 Rf5 56. Rxf5 exf5 57. Ke5 f4 58. Kxf4 Kf2 59. Ke5 Kf3 60. Kf6 Ke4 61. Ke7 f5 62. Ke8 f4 63. Kd8 f3 64. Kc8 f2 65. Kb8 f1=Q 66. Kc7 Qf6 67. Kd7 Qxh6 68. Kc8 Qg7 69. Kb8 Kd5 70. Ka8 Kc6 71. Kb8 Qb7# 0-1
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "15"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1-0"]
+[FEN "r1bqkb1r/ppp2ppp/2n5/3np3/8/2N2NP1/PP1PPP1P/R1BQKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "English, Four Knights"]
+
+1. Bg2 Nxc3 2. bxc3 Bd6 3. O-O Rb8 4. d4 exd4 5. cxd4 O-O 6. e4 Re8 7. e5 Bf8 8. Be3 Bg4 9. h3 Bh5 10. g4 Bg6 11. Qb3 h6 12. Rfd1 b5 13. Rac1 Na5 14. Qc3 Nc4 15. Nd2 Ba3 16. Nxc4 Bxc1 17. Rxc1 bxc4 18. Qxc4 Rb1 19. Rxb1 Bxb1 20. Bc6 a5 21. Bxe8 Qxe8 22. Qxc7 a4 23. a3 Qb5 24. Qc8+ Kh7 25. e6 fxe6 26. Qxe6 Bc2 27. d5 Qb1+ 28. Kh2 Be4 29. d6 Qh1+ 30. Kg3 Qf3+ 31. Kh4 Bd5 32. Qf5+ Qxf5 33. gxf5 Bc6 34. Kg4 Kg8 35. Kf4 Kf7 36. Ke5 Bd7 37. h4 h5 38. Bg5 g6 39. fxg6+ Kxg6 40. f4 Bg4 41. Kd5 Kf7 42. Kc6 Ke8 43. Kc7 Bd7 44. Kb6 Kf7 45. Kc7 Ke8 46. Be7 Bh3 47. Kb6 Bd7 48. Kc5 Bg4 49. Kb4 Bd7 50. Kc5 Bc8 51. Kd4 Bg4 52. Ke5 Be2 53. f5 Kd7 54. f6 Bc4 55. Kf5 Bf7 56. Kg5 Kc6 57. Kh6 Bc4 58. Kg7 Bf7 59. Kxf7 Kb6 60. d7 Ka6 61. d8=Q Ka7 62. Qa5+ Kb7 63. Qxa4 Kb6 64. Qb4+ Kc7 65. a4 Kc6 66. a5 Kc7 67. a6 Kd7 68. a7 Kc8 69. a8=Q+ Kc7 70. Qab7# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "16"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "0-1"]
+[FEN "r1bqkb1r/ppp2ppp/2n5/3np3/8/2N2NP1/PP1PPP1P/R1BQKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "English, Four Knights"]
+
+1. Rb1 Be6 2. d3 f6 3. Bd2 Qd7 4. a3 O-O-O 5. Bg2 g5 6. h3 h5 7. b4 h4 8. g4 Nf4 9. Bf1 Nd4 10. Nxd4 exd4 11. Ne4 Be7 12. Qc2 Kb8 13. a4 f5 14. gxf5 Bxf5 15. Bxf4 gxf4 16. Bg2 Rhg8 17. Bf3 Bxh3 18. a5 Bg2 19. Bxg2 Rxg2 20. Qc4 h3 21. Kd2 f3 22. Nc5 Qc6 23. Rxh3 Rxf2 24. Kc2 Rxe2+ 25. Kd1 Bxc5 26. Qc2 Rxc2 27. Rc1 Rxc1+ 28. Kxc1 Bxb4+ 29. Kb2 Qc3+ 30. Kb1 Qxd3+ 31. Ka2 Qc2+ 32. Ka1 Bc3# 0-1
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "17"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1-0"]
+[FEN "rnbqkb1r/ppp2ppp/1n6/4p3/8/2N3P1/PP1PPPBP/R1BQK1NR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "English, Reversed Sicilian"]
+
+1. Nf3 Qe7 2. O-O c5 3. d3 f6 4. a4 Qe6 5. a5 Nd5 6. Ng5 fxg5 7. Bxd5 Qg6 8. Qb3 a6 9. Bxb7 Bxb7 10. Qxb7 Qc6 11. Qb3 Nd7 12. Bxg5 h5 13. Qd5 Qxd5 14. Nxd5 Rb8 15. Nc7+ Kf7 16. Nxa6 Rb3 17. Nc7 Rxb2 18. a6 Kg6 19. a7 Bd6 20. a8=Q Rxa8 21. Rxa8 c4 22. Ne8 Bc5 23. Bc1 Rc2 24. dxc4 Bd4 25. e3 Bc5 26. Rd8 Nb6 27. Nd6 Kh7 28. Ne4 Be7 29. Re8 Bf6 30. c5 Na4 31. Ba3 Nc3 32. Nxc3 Rxc3 33. Bb4 Rc4 34. Ba3 Ra4 35. Bb2 Ra6 36. Bxe5 h4 37. Bxf6 Rxf6 38. Rc1 h3 39. c6 Kg6 40. c7 Kf7 41. c8=Q Rb6 42. Rf8+ Ke7 43. Qe8+ Kd6 44. Qd8+ Ke6 45. Qxb6+ Ke7 46. Rc7+ Kxf8 47. Qb8# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "18"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1/2-1/2"]
+[FEN "rnbqkb1r/ppp2ppp/1n6/4p3/8/2N3P1/PP1PPPBP/R1BQK1NR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "threefold_repetition"]
+[Opening "English, Reversed Sicilian"]
+
+1. a3 Nc6 2. Nf3 Be7 3. b4 O-O 4. d3 a5 5. b5 Nd4 6. O-O a4 7. Nxe5 Bf6 8. f4 Nb3 9. Be3 Nxa1 10. Qxa1 Re8 11. Ne4 Nd5 12. Bd2 Be7 13. Qa2 Be6 14. f5 Nc3 15. fxe6 Nxa2 16. exf7+ Kh8 17. fxe8=B Qxe8 18. Nd6 Bxd6 19. Nf7+ Kg8 20. Bd5 Bc5+ 21. d4 Bxd4+ 22. Kh1 Qxb5 23. Nh6+ Kh8 24. Nf7+ Kg8 25. Nh6+ Kh8 26. Nf7+ Kg8 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "19"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "0-1"]
+[FEN "r1bqk1nr/pp1pppbp/2n3p1/2p5/2P5/2N3P1/PP1PPPBP/R1BQK1NR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "English, Symmetrical"]
+
+1. Nf3 Nf6 2. O-O d5 3. cxd5 Nxd5 4. Nxd5 Qxd5 5. d3 Bd7 6. Be3 Rd8 7. Ng5 Qf5 8. Qb3 b6 9. Bh3 Qf6 10. Bxd7+ Rxd7 11. Ne4 Qxb2 12. Qa4 Nd4 13. Bxd4 Qxd4 14. Qb5 O-O 15. a4 c4 16. Rad1 Rc7 17. e3 Qd8 18. dxc4 Qa8 19. Qd5 Qxd5 20. cxd5 Rc4 21. Nd2 Rxa4 22. Rc1 Rd8 23. e4 Bd4 24. Rc7 Bc5 25. Kg2 a5 26. Nb3 Bd6 27. Rb7 Rxe4 28. Rxb6 Rb4 29. Rxb4 Bxb4 30. Rd1 a4 31. Na1 Bc5 32. Nc2 Rb8 33. Ra1 Rb2 34. Ne1 Rxf2+ 35. Kh3 Rd2 36. Rxa4 Kg7 37. Ra5 Rxd5 38. Nf3 h5 39. Kg2 Rf5 40. Rb5 Kf6 41. h4 Ba3 42. Rb6+ Kg7 43. Ng5 Re5 44. Ra6 Re3 45. Kf2 Bc5 46. Rc6 Rc3+ 47. Kg2 Bd4 48. Ra6 Be5 49. Ne4 Rd3 50. Ra7 Re3 51. Ng5 Rxg3+ 52. Kf2 Rxg5 53. hxg5 Bd4+ 54. Kf3 Bxa7 55. Kg3 Bg1 56. Kg2 Be3 57. Kf3 Bc1 58. Kg3 Ba3 59. Kh4 Bc1 60. Kg3 e5 61. Kf3 h4 62. Kg4 Bxg5 63. Kh3 f5 64. Kg2 Be3 65. Kh3 Bg5 66. Kg2 e4 67. Kh3 e3 68. Kg2 h3+ 69. Kxh3 e2 70. Kg2 Bh4 71. Kf3 e1=Q 72. Kg2 Qg3+ 73. Kh1 Qe1+ 74. Kg2 Qe2+ 75. Kh3 f4 76. Kxh4 Qf2+ 77. Kg4 Qg3# 0-1
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "20"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1-0"]
+[FEN "r1bqk1nr/pp1pppbp/2n3p1/2p5/2P5/2N3P1/PP1PPPBP/R1BQK1NR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "English, Symmetrical"]
+
+1. Nf3 d6 2. e3 e5 3. O-O Nge7 4. a3 O-O 5. Qc2 h6 6. Rb1 Be6 7. d3 Qd7 8. b4 b6 9. Nd2 Rac8 10. Nd5 f5 11. Re1 g5 12. Qd1 Ng6 13. Bb2 Nce7 14. Bc3 f4 15. exf4 gxf4 16. Nxe7+ Qxe7 17. Be4 Qg5 18. Bf3 fxg3 19. fxg3 Nf4 20. Ne4 Qg6 21. Kh1 Nh3 22. Qe2 Rcd8 23. bxc5 dxc5 24. Bh5 Qh7 25. a4 Bf5 26. Kg2 Ng5 27. a5 Rxd3 28. Qxd3 Nxe4 29. Qd5+ Kh8 30. Bxe5 Nc3 31. Qd6 Nxb1 32. Qxf8+ Qg8 33. Bxg7+ Kh7 34. Qxf5+ Kxg7 35. Re7+ Kh8 36. Kh3 Nc3 37. Qe5+ Qg7 38. Rxg7 Ne4 39. Rd7+ Kg8 40. Qb8# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "21"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1/2-1/2"]
+[FEN "r1bq1rk1/pppp1ppp/2n2n2/1B2p3/1b2P3/2N2N2/PPPP1PPP/R1BQ1RK1 w - - 0 1"]
+[SetUp "1"]
+[Termination "threefold_repetition"]
+[Opening "Four Knights, Spanish"]
+
+1. d3 Bxc3 2. bxc3 Qe7 3. Bg5 d6 4. h3 Nd8 5. d4 Ne6 6. Bh4 Nf4 7. Re1 Ng6 8. Bg3 exd4 9. cxd4 a6 10. Bd3 c5 11. c3 cxd4 12. cxd4 Nh5 13. Bh2 Nhf4 14. Bf1 h6 15. Qd2 Ne6 16. Rac1 Ng5 17. Nxg5 hxg5 18. Qb4 Nf4 19. e5 Be6 20. exd6 Qf6 21. Qxb7 Bxa2 22. Bxf4 gxf4 23. d7 Rad8 24. Re8 Rdxe8 25. dxe8=Q Rxe8 26. Qxa6 Qxa6 27. Bxa6 f6 28. Bc4+ Bxc4 29. Rxc4 Re1+ 30. Kh2 g5 31. h4 Kf7 32. hxg5 fxg5 33. g3 Ke6 34. gxf4 gxf4 35. Kg2 Re2 36. Kf3 Ra2 37. Rc5 Kf6 38. Re5 Rd2 39. Re4 Kg5 40. Re5+ Kh6 41. Re4 Kg5 42. Rxf4 Rxf2+ 43. Kxf2 Kxf4 44. Ke2 Kf5 45. Kd3 Ke6 46. Kc4 Kd6 47. d5 Kc7 48. Kc5 Kd7 49. d6 Kd8 50. Kd5 Kd7 51. Ke5 Kd8 52. Ke6 Ke8 53. Ke5 Kd8 54. Ke6 Ke8 55. Kd5 Kd8 56. Kc6 Kc8 57. Kd5 Kd7 58. Kc5 Kd8 59. Kc6 Kc8 60. Kd5 Kd8 61. Kc6 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "22"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1-0"]
+[FEN "r1bq1rk1/pppp1ppp/2n2n2/1B2p3/1b2P3/2N2N2/PPPP1PPP/R1BQ1RK1 w - - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Four Knights, Spanish"]
+
+1. Nd5 Nxd5 2. a3 Nf4 3. Bxc6 Ba5 4. b4 Bb6 5. Ba4 d6 6. d3 Qf6 7. Be3 Bg4 8. Bxf4 Qxf4 9. h3 Bh5 10. Qc1 Qf6 11. Qg5 Qxg5 12. Nxg5 h6 13. Nf3 Bxf3 14. gxf3 f5 15. Bb3+ Kh7 16. a4 a5 17. bxa5 Rxa5 18. Kg2 Bd4 19. Ra2 Rf6 20. Bd5 c6 21. Bc4 Rg6+ 22. Kh1 f4 23. Rb1 Bxf2 24. Rxb7 Rg1+ 25. Kh2 d5 26. exd5 cxd5 27. Rb5 Rxb5 28. Bxb5 e4 29. c3 e3 30. d4 Rc1 31. a5 Rxc3 32. Kg2 Rb3 33. Ba4 Rb7 34. a6 Ra7 35. Bc2+ Kg8 36. Bb3 Kf8 37. Bxd5 Ke7 38. Ra4 Kd6 39. Bb7 Kc7 40. Rc4+ Kd6 41. d5 g5 42. Ra4 h5 43. Rb4 Be1 44. Rb6+ Kc5 45. Re6 Bb4 46. d6 Kb6 47. Kg1 Rxb7 48. d7+ Kc7 49. axb7 Kxd7 50. Rxe3 Kc7 51. b8=Q+ Kxb8 52. Rb3 Kc7 53. Rxb4 Kd6 54. h4 gxh4 55. Kh2 Ke5 56. Kh3 Kf5 57. Re4 Kg5 58. Re6 Kf5 59. Re2 Kg5 60. Re4 Kf5 61. Kxh4 Kf6 62. Re1 Kf5 63. Re4 Kf6 64. Re2 Kf5 65. Kxh5 Kf6 66. Re8 Kf5 67. Re4 Kf6 68. Kg4 Kg6 69. Rxf4 Kh6 70. Kf5 Kg7 71. Kg5 Kh7 72. Rf7+ Kg8 73. Rf4 Kg7 74. Rf5 Kh7 75. Kf6 Kh6 76. f4 Kh7 77. Rd5 Kh6 78. Kf7 Kh7 79. Rd8 Kh6 80. Rd5 Kh7 81. Rd3 Kh6 82. Rh3# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "23"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1/2-1/2"]
+[FEN "r1b1kbnr/pp3ppp/1qn1p3/2ppP3/3P4/2P2N2/PP3PPP/RNBQKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "stalemate"]
+[Opening "French, Advance"]
+
+1. Bd3 cxd4 2. O-O Bd7 3. Re1 a6 4. Nbd2 Nge7 5. Nb3 dxc3 6. bxc3 h6 7. Be3 Qd8 8. Nc5 Qc7 9. Rb1 Nd8 10. Nxd7 Qxd7 11. Nd4 Rc8 12. Bd2 Rc7 13. Qg4 g6 14. h4 h5 15. Qg3 Ndc6 16. Bg5 Nxd4 17. cxd4 Bh6 18. Bf6 O-O 19. Qf3 Qa4 20. g4 Qxd4 21. gxh5 Qf4 22. Qxf4 Bxf4 23. hxg6 fxg6 24. Rb6 Kf7 25. Reb1 Rb8 26. Bxa6 Nc6 27. Rxb7 Rbxb7 28. Rxb7 Rxb7 29. Bxb7 Na5 30. Bc8 Nc6 31. a4 Nxe5 32. Bxe5 Bxe5 33. a5 Bd4 34. a6 Bb6 35. Kg2 Kf6 36. Kf3 e5 37. Bb7 e4+ 38. Ke2 Ke5 39. f3 Ba7 40. fxe4 dxe4 41. Bc8 Kf4 42. Bd7 Bc5 43. Be8 Bg1 44. Bxg6 Bc5 45. h5 Ke5 46. h6 Kf6 47. Bxe4 Bg1 48. Kd3 Bb6 49. Kc4 Bg1 50. Kd5 Bf2 51. Kc6 Kf7 52. Kb7 Bd4 53. a7 Bxa7 54. Kxa7 Kf6 55. h7 Kg7 56. Kb6 Kh8 57. Kc5 Kg7 58. Kd6 Kh8 59. Ke7 Kg7 60. Ke6 Kh8 61. Kf6 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "24"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1-0"]
+[FEN "r1b1kbnr/pp3ppp/1qn1p3/2ppP3/3P4/2P2N2/PP3PPP/RNBQKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "French, Advance"]
+
+1. a3 c4 2. a4 Na5 3. Nbd2 Bd7 4. Qc2 Ne7 5. Be2 Nf5 6. O-O Be7 7. Qb1 h5 8. Bd1 g5 9. Qa2 g4 10. Ne1 O-O-O 11. Rb1 Rdg8 12. Bc2 h4 13. Bxf5 exf5 14. f4 Nb3 15. a5 Qb5 16. a6 b6 17. Nc2 h3 18. g3 f6 19. Na1 Nxc1 20. Rbxc1 fxe5 21. dxe5 Bc5+ 22. Rf2 Qa4 23. Qxa4 Bxa4 24. b3 cxb3 25. Naxb3 Bxf2+ 26. Kxf2 Bxb3 27. Nxb3 Kd7 28. Rd1 Ke7 29. Nd4 Rc8 30. Nxf5+ Ke6 31. Nd4+ Ke7 32. Nf5+ Ke6 33. Nd4+ Ke7 34. Rc1 Rc4 35. Ke3 Rhc8 36. Kd3 Ra4 37. f5 Kf7 38. Re1 Rxa6 39. Nb5 Rd8 40. e6+ Ke7 41. f6+ Kxf6 42. Nc7 Ra2 43. e7 Rc8 44. e8=Q Rxe8 45. Nxe8+ Kf7 46. Nd6+ Kf6 47. Re2 Ra1 48. Nb5 a5 49. Nc7 a4 50. Nxd5+ Kg5 51. Nxb6 a3 52. Nd5 a2 53. Rd2 Kf5 54. Ne3+ Ke5 55. Re2 Kd6 56. Rd2 Kc5 57. Nc4 Kb5 58. Ne3 Ka4 59. Kc4 Ka5 60. Nd5 Ka4 61. Nb4 Ka3 62. Nc2+ Kb2 63. Ne3+ Kc1 64. Rf2 Kb1 65. Rd2 Kc1 66. Kd3 Kb1 67. c4 Kc1 68. c5 Kb1 69. Kc3 Kc1 70. Rd1# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "25"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1-0"]
+[FEN "r1bqkb1r/pppn1ppp/4pn2/8/3PN3/5N2/PPP2PPP/R1BQKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "French, Rubinstein"]
+
+1. Bd3 Nxe4 2. Bxe4 Nf6 3. Bd3 c5 4. dxc5 Qc7 5. b4 a5 6. c3 axb4 7. cxb4 Bd7 8. O-O Ba4 9. Qe2 Be7 10. Bb2 h6 11. Be5 Qd8 12. Bb5+ Bxb5 13. Qxb5+ Qd7 14. Qxd7+ Kxd7 15. Rfd1+ Ke8 16. Nd4 Rg8 17. Nb5 Nd5 18. a3 Kd7 19. Nc7 Ra7 20. Nxd5 exd5 21. Rxd5+ Kc8 22. a4 Ra6 23. b5 Re6 24. Rad1 g6 25. Bd6 Re8 26. Bxe7 R6xe7 27. g3 Re4 28. R1d4 Rxd4 29. Rxd4 Re1+ 30. Kg2 Ra1 31. h4 Rc1 32. Rf4 f5 33. h5 Kd7 34. hxg6 Rd1 35. g7 b6 36. g8=Q Rg1+ 37. Kxg1 Kc7 38. Qg7+ Kb8 39. Rxf5 Ka8 40. Rf8# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "26"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1-0"]
+[FEN "r1bqkb1r/pppn1ppp/4pn2/8/3PN3/5N2/PPP2PPP/R1BQKB1R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "French, Rubinstein"]
+
+1. Nxf6+ Nxf6 2. Bd3 c5 3. c3 cxd4 4. Nxd4 Bc5 5. Nb3 Bb6 6. Bf4 O-O 7. O-O Bd7 8. Be5 Bc6 9. Nd4 Bd5 10. c4 Be4 11. Bb1 Bxb1 12. Rxb1 Rc8 13. b3 Ne4 14. Qg4 Nf6 15. Qd1 Ne4 16. Qg4 Nf6 17. Qf4 Nd7 18. Rbd1 Nxe5 19. Qxe5 Qe7 20. Rd2 Rfd8 21. Rfd1 h6 22. Rd3 Rd7 23. Nxe6 Qxe6 24. Qxe6 fxe6 25. Rxd7 Rf8 26. R1d2 e5 27. Re2 Bd4 28. Rd2 b6 29. Rxa7 b5 30. Ra6 bxc4 31. Rc6 cxb3 32. axb3 Rb8 33. Rd3 Ra8 34. g3 Ra2 35. Rf3 Rd2 36. Re6 Rb2 37. Re8+ Kh7 38. Re7 Kg6 39. Kf1 Rb1+ 40. Kg2 Rb2 41. h4 h5 42. Re8 Kh7 43. Re6 Kg8 44. Re8+ Kh7 45. Re6 Kg8 46. Kh3 Kh7 47. Re7 Kg6 48. Re6+ Kh7 49. Rf5 Rxb3 50. Kg2 Rb2 51. Rxh5+ Kg8 52. Rf5 Kh7 53. Rh5+ Kg8 54. Rf5 Kh7 55. Re8 Kg6 56. Rf3 Re2 57. g4 e4 58. Rf4 e3 59. Rxd4 Rxf2+ 60. Kh3 e2 61. Rde4 Rf3+ 62. Kh2 Rf2+ 63. Kg3 Rf1 64. h5+ Kg5 65. R4e5+ Kf6 66. g5+ Kf7 67. g6+ Kf6 68. R8e6# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "27"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1/2-1/2"]
+[FEN "rnb1kbnr/pp3ppp/4p3/2pq4/3P4/8/PPPN1PPP/R1BQKBNR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "threefold_repetition"]
+[Opening "French, Tarrasch"]
+
+1. Ngf3 Nf6 2. Bc4 Qd7 3. O-O cxd4 4. Nb3 a6 5. Nbxd4 Qc7 6. Bb3 Be7 7. Re1 h6 8. Qe2 O-O 9. c3 Bc5 10. Ne5 Qb6 11. Be3 Qd6 12. Bf4 Bxd4 13. cxd4 Qe7 14. Rac1 Rd8 15. Qe3 Nc6 16. Nxc6 bxc6 17. Rxc6 Nd5 18. Bxd5 Rxd5 19. Rec1 Bb7 20. Rc7 Rd7 21. Qg3 Be4 22. Be5 Bg6 23. h4 Rxc7 24. Rxc7 Qf8 25. Bd6 Qe8 26. Be5 Qf8 27. Bd6 Qe8 28. Be5 Qf8 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "28"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1/2-1/2"]
+[FEN "rnb1kbnr/pp3ppp/4p3/2pq4/3P4/8/PPPN1PPP/R1BQKBNR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "insufficient_material"]
+[Opening "French, Tarrasch"]
+
+1. dxc5 Bxc5 2. h3 Nf6 3. a3 O-O 4. Ngf3 Nc6 5. c4 Qf5 6. b4 Bd4 7. Ra2 e5 8. g4 Qe6 9. b5 Ne7 10. Qe2 Ng6 11. Nxd4 exd4 12. Qxe6 Bxe6 13. Bg2 Nf4 14. Bxb7 Rab8 15. Bc6 Nd3+ 16. Ke2 Ne5 17. Rb2 d3+ 18. Ke3 Bxc4 19. g5 Nh5 20. Nxc4 Nxc4+ 21. Kxd3 Nxb2+ 22. Bxb2 Rbc8 23. Ke3 Rfd8 24. a4 Rc7 25. Bd4 f6 26. Rd1 fxg5 27. Be5 Rxd1 28. Bxc7 Nf4 29. Kf3 Ne6 30. Bb8 Nd4+ 31. Ke4 Nxc6 32. bxc6 Kf7 33. Ke5 Ke7 34. Bxa7 Ra1 35. Bc5+ Kd8 36. Bb6+ Kc8 37. a5 h6 38. f3 Ra3 39. Kd4 Rxf3 40. a6 Rxh3 41. Kc4 Ra3 42. a7 g4 43. Kb5 Rxa7 44. Bxa7 g3 45. Be3 h5 46. Bg5 g2 47. Be3 h4 48. Kc5 h3 49. Bg1 g5 50. Kd4 g4 51. Ke3 g3 52. Kf3 h2 53. Bxh2 gxh2 54. Kxg2 Kc7 55. Kxh2 Kxc6 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "29"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1-0"]
+[FEN "rnbqk2r/pp2nppp/4p3/2ppP3/3P4/P1P5/2P2PPP/R1BQKBNR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "French, Winawer"]
+
+1. Qg4 Ng6 2. h4 Qa5 3. Bd2 Rg8 4. h5 Ne7 5. Bd3 g6 6. hxg6 hxg6 7. Rh7 Bd7 8. Nf3 Nbc6 9. Ng5 O-O-O 10. Nxf7 c4 11. Nxd8 Nxd8 12. Be2 Re8 13. Qg5 Ndc6 14. Bg4 Qb6 15. Qf6 Nf5 16. Qxg6 Nce7 17. Qf7 Rd8 18. Bxf5 Nxf5 19. g4 Kb8 20. gxf5 Be8 21. Qxe6 Qxe6 22. fxe6 Ba4 23. e7 Rg8 24. Ke2 Re8 25. Bg5 Rc8 26. Rah1 Ka8 27. Rh8 Re8 28. Rxe8+ Bxe8 29. Rh8 a6 30. Rxe8+ Ka7 31. Rd8 Kb6 32. e8=Q Ka7 33. Ra8+ Kb6 34. Bd8# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "30"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1-0"]
+[FEN "rnbqk2r/pp2nppp/4p3/2ppP3/3P4/P1P5/2P2PPP/R1BQKBNR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "French, Winawer"]
+
+1. Qg4 Qc7 2. Qxg7 Rg8 3. Qxh7 cxd4 4. Qd3 dxc3 5. h4 Qxe5+ 6. Be2 Nbc6 7. h5 Rxg2 8. Nf3 Qh8 9. h6 Bd7 10. Rb1 b6 11. h7 e5 12. Bg5 e4 13. Qe3 Nf5 14. Qf4 exf3 15. Bf6 Qxf6 16. h8=Q+ Qxh8 17. Rxh8+ Ke7 18. Rxa8 Nfd4 19. Qe3+ Be6 20. Rxa7+ Kf6 21. Qh6+ Ke5 22. Qh8+ f6 23. Rg7 Nxc2+ 24. Kf1 fxe2+ 25. Kxg2 e1=Q 26. Rxe1+ Nxe1+ 27. Kf1 Nf3 28. Qh5+ Ng5 29. Rxg5+ fxg5 30. Qxg5+ Kd6 31. Qg3+ Kd7 32. Qg7+ Kd6 33. Qxc3 d4 34. Qg3+ Kc5 35. f4 d3 36. Qg5+ Bd5 37. Ke1 Kc4 38. Qg7 Nd4 39. Qc7+ Kb5 40. Qd6 Nc2+ 41. Kd2 Bc4 42. Kc3 Ne3 43. Qd7+ Ka5 44. Kd4 Bb5 45. Qa7+ Ba6 46. Kxe3 Kb5 47. Qc7 Ka5 48. f5 Bb5 49. Qa7+ Ba6 50. f6 Kb5 51. Qa8 Ka5 52. f7 d2 53. f8=Q d1=Q 54. Qd5+ Qxd5 55. Qb4# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "31"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "0-1"]
+[FEN "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Gruenfeld, Exchange"]
+
+1. Bc4 O-O 2. Ne2 Nc6 3. O-O Na5 4. Bd3 c5 5. Be3 Bd7 6. Rb1 cxd4 7. cxd4 a6 8. Qd2 h5 9. Bh6 Bb5 10. Bxg7 Kxg7 11. Bxb5 axb5 12. Rxb5 Nc4 13. Qb4 Nd6 14. Rd5 Qb8 15. e5 Nf5 16. Ng3 Nxg3 17. hxg3 Rd8 18. Rxd8 Qxd8 19. a4 b6 20. Rb1 Qd7 21. Ra1 Ra5 22. Qxb6 Rd5 23. a5 Rb5 24. Qa6 Qxd4 25. Qxb5 Qxa1+ 26. Kh2 h4 27. gxh4 Qd4 28. a6 Qxf2 29. Qa4 Qc5 30. a7 Qxe5+ 31. Kh3 Qe3+ 32. g3 Qe6+ 33. Qg4 Qd5 34. Qa4 Qh1+ 35. Kg4 Qd5 36. Kf4 Qd6+ 37. Kf3 Qd3+ 38. Kf4 f6 39. Qe4 e5+ 40. Kg4 Qxe4+ 41. Kh3 Qh1+ 42. Kg4 Qd1+ 43. Kh3 Qf1+ 44. Kh2 Qf2+ 45. Kh3 Qxa7 46. Kg4 Qa8 47. Kh3 Qh1+ 48. Kg4 Qa8 49. Kh3 Qf3 50. Kh2 Kh6 51. Kh3 Qf2 52. g4 Kg7 53. h5 Kh6 54. hxg6 Kxg6 55. g5 e4 56. gxf6 Kxf6 57. Kg4 e3 58. Kh3 Qf5+ 59. Kg2 Qf4 60. Kg1 Ke5 61. Kg2 Kf5 62. Kg1 Ke5 63. Kg2 e2 64. Kh3 Qf5+ 65. Kg2 Qf1+ 66. Kh2 Qf2+ 67. Kh3 Qf5+ 68. Kg2 Qf4 69. Kh3 Kf6 70. Kg2 Qe4+ 71. Kg3 Qe5+ 72. Kf3 e1=Q 73. Kg4 Q5e4+ 74. Kh3 Ke5 75. Kh2 Q4h1# 0-1
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "32"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1-0"]
+[FEN "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Gruenfeld, Exchange"]
+
+1. Qa4+ Bd7 2. Qc4 O-O 3. Nf3 b5 4. Qc5 a6 5. a4 bxa4 6. Bd3 Bb5 7. c4 Nd7 8. Qa3 Bc6 9. Bg5 Re8 10. Bc2 Nb6 11. Qa2 Qd7 12. d5 Bc3+ 13. Bd2 Bxa1 14. dxc6 Qxc6 15. Qxa1 Qxc4 16. Bc3 Rad8 17. h4 Rd6 18. Ne5 Qc5 19. O-O f6 20. Bxa4 Nxa4 21. Qxa4 Kf8 22. Nc4 Rd3 23. Ba1 Red8 24. Qc2 Rd2 25. Qc1 Re2 26. Qh6+ Kg8 27. Ne3 Rd3 28. Rb1 Rd8 29. e5 fxe5 30. Rf1 Rf8 31. h5 Rxe3 32. hxg6 hxg6 33. Qxg6+ Kh8 34. Qh5+ Kg8 35. Qg6+ Kh8 36. Qh5+ Kg8 37. Bd4 Qxd4 38. Qg6+ Kh8 39. Qh6+ Kg8 40. Qxf8+ Kxf8 41. fxe3+ Ke8 42. exd4 exd4 43. Rf5 Kd7 44. Rd5+ Kc6 45. Rxd4 Kc5 46. Rd7 c6 47. Rd1 a5 48. g4 a4 49. Kh2 a3 50. Re1 a2 51. Ra1 Kd4 52. Kg3 c5 53. g5 Ke5 54. Rxa2 Kf5 55. Kh4 e5 56. Kh5 e4 57. Rc2 e3 58. Rxc5+ Kf4 59. Rc7 e2 60. Re7 Kf3 61. g6 Kf2 62. g7 e1=Q 63. Rxe1 Kxe1 64. Kg5 Kd2 65. g8=Q Kd3 66. Kf5 Kd4 67. Qb3 Kc5 68. Kf4 Kd4 69. Qb5 Kc3 70. Ke3 Kc2 71. Qc5+ Kb3 72. Kd3 Kb2 73. Qb5+ Kc1 74. Qb6 Kd1 75. Qb2 Ke1 76. Qg2 Kd1 77. Qd2# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "33"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1-0"]
+[FEN "r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Italian, Giuoco Piano"]
+
+1. O-O Bb6 2. a4 O-O 3. b4 a5 4. b5 Na7 5. Bg5 Bd7 6. Nbd2 h6 7. Bh4 Re8 8. Qb3 Rf8 9. d4 Nc8 10. dxe5 g5 11. exf6 gxh4 12. e5 dxe5 13. Nxe5 Nd6 14. Ndf3 Bf5 15. Nxh4 Be4 16. Nxf7 Rxf7 17. Bxf7+ Nxf7 18. Qe6 Qd5 19. Qg4+ Ng5 20. Rad1 Qe6 21. Qxe6+ Nxe6 22. Rfe1 Nc5 23. Rd4 Re8 24. Nf5 Kf7 25. Nxh6+ Kxf6 26. h4 Re6 27. Ng4+ Kg7 28. h5 Bd5 29. Rxe6 Bxe6 30. Ne3 Nd7 31. Re4 Kf7 32. g4 Bc5 33. g5 Ba2 34. Rf4+ Ke6 35. g6 Ke5 36. Rf5+ Ke4 37. Rxc5 Nxc5 38. h6 Bb3 39. h7 Nd7 40. h8=Q Kd3 41. Qd4+ Ke2 42. Qxd7 Bxa4 43. g7 Bb3 44. g8=Q c5 45. Qxb3 Kf3 46. Qg4# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "34"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1-0"]
+[FEN "r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Italian, Giuoco Piano"]
+
+1. Nbd2 O-O 2. a4 a5 3. Ba2 Be6 4. Bb3 h6 5. O-O d5 6. h3 Qd7 7. exd5 Nxd5 8. Ne4 Bb6 9. Bxh6 gxh6 10. Bxd5 f5 11. Bxe6+ Qxe6 12. Ng3 Rad8 13. Qe2 e4 14. dxe4 f4 15. Nh1 Ne5 16. Nxe5 Qxe5 17. Rad1 f3 18. gxf3 Kh8 19. Rxd8 Rxd8 20. Kg2 Qg5+ 21. Ng3 Rd2 22. Qc4 Qe3 23. h4 Rxf2+ 24. Rxf2 Qxf2+ 25. Kh3 Qxf3 26. Qe6 Be3 27. Qe5+ Kg8 28. Qe8+ Kg7 29. Qe7+ Kg8 30. Qd8+ Kf7 31. Qxc7+ Ke6 32. Qc8+ Kd6 33. Qxb7 Bf4 34. e5+ Bxe5 35. Qxf3 Kc5 36. Qf5 Kd5 37. Qf7+ Kd6 38. Ne4+ Kc6 39. Qe6+ Kc7 40. Qe7+ Kc6 41. Qe6+ Kc7 42. Qc4+ Kd7 43. Qd5+ Ke7 44. Qxe5+ Kd7 45. Qd6+ Ke8 46. Qe6+ Kd8 47. Qd6+ Ke8 48. Qe6+ Kd8 49. Nf6 Kc7 50. Nd5+ Kb7 51. b3 h5 52. Kg3 Ka7 53. Kf4 Kb7 54. Kg5 Ka7 55. b4 axb4 56. Qe7+ Ka6 57. Qf6+ Ka5 58. Qd4 bxc3 59. Qb4+ Ka6 60. Qxc3 Kb7 61. Qc7+ Ka6 62. Qe7 Ka5 63. Qe1+ Ka6 64. Qe7 Ka5 65. Qa7# 1-0
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "35"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "0-1"]
+[FEN "r1bq1rk1/ppppbppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "Italian, Two Knights"]
+
+1. c3 d6 2. h3 Na5 3. Bb5 Be6 4. Re1 c6 5. Ba4 c5 6. d4 cxd4 7. cxd4 Rc8 8. Nc3 a6 9. Bc2 exd4 10. Nxd4 Bd7 11. Bf4 b5 12. Rc1 Nc4 13. b3 Ne5 14. Bb1 Re8 15. Nf5 Bxf5 16. exf5 Rc5 17. Ne4 Rc8 18. Qd2 h6 19. Rcd1 Qb6 20. Bxh6 gxh6 21. Qxh6 Nh7 22. Re3 Bf8 23. Rg3+ Kh8 24. Qh5 d5 25. Ng5 Qh6 26. Nxf7+ Nxf7 27. Qxf7 Ng5 28. Qxd5 Bg7 29. f6 Bxf6 30. Qf5 Rcd8 31. Rxd8 Bxd8 32. f4 Rf8 33. Qe5+ Bf6 34. Qe3 Ne6 35. Rg6 Qxg6 36. Bxg6 Bd4 37. Qxd4+ Nxd4 38. Kf2 Rc8 39. Ke3 Nc6 40. g4 a5 41. h4 Nb4 42. a4 bxa4 43. bxa4 Nd5+ 44. Ke4 Nf6+ 45. Kf5 Kg7 46. g5 Rc5+ 47. Ke6 Kxg6 48. gxf6 Rc6+ 49. Ke5 Kf7 50. Kd5 Re6 51. Kc5 Rxf6 52. Kb5 Rf5+ 53. Kb6 Kf6 54. h5 Rxh5 55. Ka6 Ke6 56. Kb6 Rf5 57. Ka6 Kd6 58. Kb6 Rc5 59. f5 Rd5 60. f6 Rf5 61. f7 Rxf7 62. Kxa5 Kc5 63. Ka6 Kc6 64. a5 Rf6 65. Ka7 Rf4 66. a6 Rf7+ 67. Kb8 Rh7 68. a7 Rh8# 0-1
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "36"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1/2-1/2"]
+[FEN "r1bq1rk1/ppppbppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - - 0 1"]
+[SetUp "1"]
+[Termination "threefold_repetition"]
+[Opening "Italian, Two Knights"]
+
+1. a4 d6 2. c3 Bg4 3. Re1 d5 4. exd5 Nxd5 5. a5 a6 6. Nbd2 Nf4 7. Ne4 Kh8 8. Bxf4 exf4 9. d4 f5 10. Ned2 Bf6 11. h3 Bh5 12. Qb3 Rb8 13. Qc2 Ne7 14. Be6 Qd6 15. Nc4 Qc6 16. Nfe5 Bxe5 17. Rxe5 f3 18. Qd3 Ng6 19. Rxf5 Nf4 20. d5 Qc5 21. Rxf4 Rxf4 22. Ne5 Qd6 23. g3 Rf6 24. Qe3 Re8 25. Kh2 c6 26. Re1 cxd5 27. Bg4 Bxg4 28. Nf7+ Rxf7 29. Qxe8+ Rf8 30. hxg4 Qc5 31. Kh3 h6 32. Qe3 Qxa5 33. Qe7 Qd8 34. Qxb7 Qg5 35. Qb4 Rf6 36. Qd4 Rg6 37. Re8+ Kh7 38. Kh2 h5 39. Re5 Qxg4 40. Qxd5 h4 41. Rh5+ Rh6 42. Qf5+ Qxf5 43. Rxf5 hxg3+ 44. Kxg3 Rb6 45. b4 Rc6 46. Rc5 Rf6 47. Rd5 Kg6 48. Rd3 Rc6 49. Kxf3 Kf5 50. Ke2 g5 51. Kd1 Ke4 52. Kc2 g4 53. Rd8 Rf6 54. Rd4+ Kf3 55. c4 Rg6 56. Rd2 Rc6 57. Rd4 Rg6 58. Rd2 Rc6 59. Kb3 Ke4 60. c5 a5 61. Ka4 axb4 62. Kb5 Rc8 63. Kxb4 Kf3 64. Rc2 Ke4 65. c6 Kd3 66. Rc4 Ke2 67. Rc2+ Kd3 68. Rc1 Ke2 69. Kb5 Kxf2 70. Rc4 g3 71. Rc1 g2 72. Kb6 g1=Q 73. Rxg1 Kxg1 74. Kb5 Kf2 75. Kb6 Ke3 76. Kc5 Ke4 77. Kd6 Rd8+ 78. Ke7 Rh8 79. Ke6 Rh6+ 80. Kd7 Kd5 81. c7 Rh7+ 82. Kd8 Kd6 83. c8=N+ Ke6 84. Nb6 Rb7 85. Nc8 Rd7+ 86. Ke8 Rc7 87. Kd8 Rd7+ 88. Ke8 Rd1 89. Na7 Rc1 90. Kd8 Kd6 91. Ke8 Ke6 92. Kd8 Kd6 93. Nb5+ Kc6 94. Na7+ Kb7 95. Nb5 Kb6 96. Nd6 Kc6 97. Nf7 Rd1+ 98. Ke7 Re1+ 99. Kf6 Rf1+ 100. Ke7 Kd5 101. Nh8 Ke5 102. Ng6+ Kd5 103. Nh8 Ke5 104. Nf7+ Kd5 105. Nh8 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "37"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "0-1"]
+[FEN "r1bqkb1r/pp3ppp/2n1pn2/2pp4/8/3P1NP1/PPP1PPBP/RNBQ1RK1 w kq - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "King's Indian Attack"]
+
+1. Nbd2 Qc7 2. e4 b6 3. Re1 dxe4 4. dxe4 Bb7 5. c3 e5 6. Qc2 g6 7. Nc4 Be7 8. Bh6 Ng4 9. Bg7 Rg8 10. h3 b5 11. hxg4 bxc4 12. Bh6 g5 13. Qd2 f6 14. Bf1 Rd8 15. Qe2 Ba6 16. Rad1 Rg6 17. Rxd8+ Nxd8 18. Nd2 Rxh6 19. Nxc4 Nf7 20. b3 Bb7 21. Ne3 Bxe4 22. f3 Bb7 23. Nf5 Kf8 24. Nxh6 Nxh6 25. Kf2 Kg7 26. Qc4 Bd6 27. Bd3 e4 28. Rxe4 Bxg3+ 29. Kg2 Bh4 30. Kf1 Qg3 31. Re7+ Kf8 32. Re8+ Kg7 33. Re7+ Kf8 34. Re8+ Kxe8 35. Qe6+ Kf8 36. Qxf6+ Nf7 37. Qxf7+ Kxf7 38. Bc4+ Ke7 39. Ke2 Qe1+ 40. Kd3 Qd1+ 41. Ke3 Qc1+ 42. Kd3 Bf2 43. Ke2 Qe1+ 44. Kd3 Qc1 45. Ke2 Qe1+ 46. Kd3 Be3 47. Kc2 Be4+ 48. Kb2 Qc1# 0-1
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "38"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "1/2-1/2"]
+[FEN "r1bqkb1r/pp3ppp/2n1pn2/2pp4/8/3P1NP1/PPP1PPBP/RNBQ1RK1 w kq - 0 1"]
+[SetUp "1"]
+[Termination "threefold_repetition"]
+[Opening "King's Indian Attack"]
+
+1. Nbd2 Be7 2. c3 O-O 3. Re1 b6 4. e4 Bb7 5. e5 Nd7 6. a3 Qc7 7. d4 cxd4 8. cxd4 Rac8 9. b4 a5 10. b5 Na7 11. a4 Qc2 12. Nf1 Qxd1 13. Rxd1 Rc2 14. h4 Rfc8 15. h5 h6 16. Ne3 R2c3 17. Ne1 Bb4 18. Rb1 Ba3 19. Bd2 R3c7 20. Bf1 Be7 21. Bh3 Nf8 22. Nd3 Nh7 23. f4 Rc4 24. Bxa5 bxa5 25. Nxc4 dxc4 26. b6 cxd3 27. bxa7 Bb4 28. Rbc1 Ra8 29. Rxd3 Rxa7 30. Rc7 Be4 31. Rc8+ Nf8 32. Rd1 Bf3 33. Rdc1 Rd7 34. Kf2 Bxh5 35. g4 Rxd4 36. Ke3 Rd7 37. Rxf8+ Kxf8 38. Rc8+ Ke7 39. gxh5 Bd2+ 40. Ke4 f5+ 41. exf6+ gxf6 42. Bf1 f5+ 43. Kf3 Rd4 44. Rc4 Rxc4 45. Bxc4 Kd6 46. Ba6 e5 47. Kf2 Bxf4 48. Bc8 e4 49. Bxf5 Ke5 50. Bc8 Kd4 51. Bd7 Kd3 52. Kf1 e3 53. Bg4 Kd2 54. Be2 Bg5 55. Bg4 Bf4 56. Be2 Bg5 57. Bb5 Bh4 58. Ba6 Bg3 59. Bc4 Bf2 60. Be2 Kc3 61. Kg2 Kd2 62. Kf1 Kc3 63. Kg2 Kb4 64. Bd1 Kc3 65. Kf3 Kd2 66. Be2 Ke1 67. Bc4 Kd2 68. Ba6 Ke1 69. Bc4 Kd2 70. Ba6 Ke1 71. Ke4 Kd2 72. Kf3 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "39"]
+[White "mcts-800"]
+[Black "stockfish-elo-2700"]
+[Result "1/2-1/2"]
+[FEN "rnbq1rk1/ppp1ppbp/3p1np1/8/2PPP3/2N2P2/PP4PP/R1BQKBNR w KQ - 0 1"]
+[SetUp "1"]
+[Termination "insufficient_material"]
+[Opening "King's Indian, Saemisch"]
+
+1. Be3 b6 2. Qd2 c5 3. d5 h5 4. Bd3 a6 5. Nge2 b5 6. cxb5 Nfd7 7. O-O Ne5 8. a4 Nbd7 9. h3 Nb6 10. b3 c4 11. bxc4 Nbxc4 12. Bxc4 Nxc4 13. Qd3 Nxe3 14. Qxe3 Rb8 15. Rab1 Qa5 16. Rfc1 Kh7 17. Nd4 Qb6 18. Nce2 axb5 19. axb5 Bd7 20. Kf2 Bh6 21. f4 Rb7 22. Nc6 Qxe3+ 23. Kxe3 Ra8 24. Ned4 Ra3+ 25. Rb3 Rxb3+ 26. Nxb3 Rxb5 27. Nbd4 Rb2 28. Kf3 Rd2 29. Rb1 Bc8 30. Nxe7 Bxh3 31. gxh3 Rd3+ 32. Ke2 Rxd4 33. Ke3 Ra4 34. Rb3 Ra2 35. Nc8 Rh2 36. Rb7 Rxh3+ 37. Kd4 Rh1 38. Rxf7+ Kg8 39. Nxd6 h4 40. f5 h3 41. fxg6 Bg7+ 42. e5 Rg1 43. Rf2 Rg2 44. Rf1 h2 45. Rh1 Rd2+ 46. Ke4 Re2+ 47. Kf3 Rd2 48. e6 Rd3+ 49. Ke4 Rd4+ 50. Kf3 Rd3+ 51. Kg4 Rd4+ 52. Kh3 Rd3+ 53. Kg4 Rd4+ 54. Kh3 Rd3+ 55. Kg2 Rd2+ 56. Kf1 Bf8 57. Ne4 Rd1+ 58. Kg2 Rxh1 59. Kxh1 Kg7 60. Kxh2 Kxg6 61. Kg3 Kf5 62. Nc3 Bc5 63. Kf3 Ke5 64. Ke2 Kd4 65. Kd2 Bd6 66. Kc2 Kc4 67. Kb2 Bf8 68. Kc2 Bb4 69. Na2 Kxd5 70. Nxb4+ Kxe6 1/2-1/2
+
+[Event "MCTS 800 vs Stockfish UCI_Elo 2700"]
+[Site "chessnet arena"]
+[Date "2026.11.28"]
+[Round "40"]
+[White "stockfish-elo-2700"]
+[Black "mcts-800"]
+[Result "0-1"]
+[FEN "rnbq1rk1/ppp1ppbp/3p1np1/8/2PPP3/2N2P2/PP4PP/R1BQKBNR w KQ - 0 1"]
+[SetUp "1"]
+[Termination "checkmate"]
+[Opening "King's Indian, Saemisch"]
+
+1. g4 c5 2. Nge2 cxd4 3. Nxd4 Nc6 4. Be3 Qb6 5. Ncb5 a6 6. Nc2 Qa5+ 7. Bd2 Qd8 8. Nc3 e6 9. Be3 d5 10. exd5 exd5 11. g5 d4 12. Nxd4 Re8 13. Nxc6 Rxe3+ 14. Kf2 Qe8 15. Nb4 Nh5 16. Nbd5 Re5 17. h4 Be6 18. Nc7 Qc6 19. Nxa8 Qc5+ 20. Kg2 Nf4+ 21. Kg3 Nh5+ 22. Kg2 Nf4+ 23. Kg3 Qe3 24. Nc7 Nh5+ 25. Kg2 Qf4 26. Qd8+ Bf8 27. Ne2 Rxe2+ 28. Bxe2 Qg3+ 29. Kf1 Nf4 30. Bd3 Bf5 31. Rh2 Qxh2 32. Qxf8+ Kxf8 33. Rd1 Bxd3+ 34. Rxd3 Nxd3 35. Ne6+ fxe6 36. c5 Qf2# 0-1

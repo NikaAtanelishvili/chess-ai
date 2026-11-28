@@ -30,7 +30,7 @@ Recipe and figures: [TRAINING.md](TRAINING.md#data-recipe).
 
 Supervised learning: policy cross-entropy (label smoothing 0.05) plus 0.5 x the WDL
 cross-entropy, AdamW (learning rate 1e-3, warmup and cosine decay), batch 2048, 5 epochs,
-fp16 on one Kaggle T4: 10.1 GPU hours (the whole project used about 22.5, mostly for
+fp16 on one Kaggle T4: 10.1 GPU hours (the whole project used about 24.5, the rest for
 evaluation; see [TRAINING.md](TRAINING.md#gpu-hours-used)). The checkpoint is the one with
 the lowest validation loss, at step 182,500 of 187,860.
 
@@ -165,8 +165,10 @@ wide-best vs base, 1 s per move each (laptop CPU) was played on 11th Gen Intel(R
 | 1900 (3.8) | 40 | 35 / 4 / 1 | 92.5% | +436 (+315 to +803) |
 | 2100 (4.6) | 40 | 33 / 2 / 5 | 85.0% | +301 (+186 to +531) |
 | 2300 (5.5) | 40 | 33 / 1 / 6 | 83.8% | +285 (+169 to +508) |
+| 2500 (6.8) | 40 | 20 / 7 / 13 | 58.8% | +61 (-35 to +169) |
+| 2700 (8.9) | 40 | 9 / 14 / 17 | 40.0% | -70 (-165 to +15) |
 
-**Rating of MCTS 800 on Stockfish's scale: 2493 (95% CI 2402 to 2595)**, the maximum-likelihood fit to all 200 ladder games. It scored 50% or more at every level, up to UCI_Elo 2300.
+**Rating of MCTS 800 on Stockfish's scale: 2556 (95% CI 2493 to 2622)**, the maximum-likelihood fit to all 280 ladder games. It scored 50% or more up to UCI_Elo 2500, and less from 2700.
 
 Strength against playouts, each budget against Stockfish at UCI_Elo 2300 (the level nearest 50% for MCTS 800 when the curve was played):
 
@@ -186,31 +188,56 @@ A straight line in log2(playouts) describes the points (fit p = 0.20): **+94 Elo
 The rating and the scaling points have likelihood-ratio intervals; the ladder table's intervals are the match tables' (normal approximation, Wilson for a sweep).
 
 The 800-playout point is the ladder's match at UCI_Elo 2300.
+
+Played in 2 runs: UCI_Elo 1500, 1700, 1900, 2100 and 2300 on 2026-11-27 (2 x Tesla T4, commit 9d55d22); UCI_Elo 2500 and 2700 on 2026-11-28 (2 x Tesla T4, commit 598b637).
 <!-- end eval: base-best ladder -->
 
-### What the ladder and the scaling curve show
+<!-- eval: base-best ladder-1600 -->
+### base-best.pt, Stockfish ladder, MCTS 1600
 
-- **Rating:** MCTS 800 scored 100%, 100%, 92.5%, 85% and 84% at UCI_Elo 1500 to 2300, so it
-  never fell to 50% and the ladder does not bracket it. Its rating, **2493 (95% CI 2402 to
-  2595) on Stockfish 16's UCI_Elo scale**, is the Elo model's estimate from above the top
-  level. One rating explains all five levels acceptably (chi-squared p = 0.20), but each
-  level alone implies a higher rating as the level rises (2336 at 1900, 2401 at 2100, 2585
-  at 2300). Levels of 2500 to 2700 would bracket it.
-- **What the number means:** it is on Stockfish's limited-strength UCI_Elo scale.
+2026-11-28, 2 x Tesla T4 (cuda, 4 worker(s)), chessnet 0.2.0.dev0. MCTS 1600 against Stockfish 16 with `UCI_LimitStrength`, 1 s per Stockfish move; 50 balanced openings, each played with both colours. Ratings are on Stockfish 16's UCI_Elo scale, which it anchors to CCRL engine ratings (goldfish 1.13 = 2000, games at 60 s + 0.6 s): an engine rating, not a FIDE or Lichess one.
+
+| Stockfish UCI_Elo (skill level) | Games | W / D / L | Score | Elo difference (95% CI) |
+|---------------------------------|------:|-----------|------:|-------------------------|
+| 2100 (4.6) | 40 | 37 / 2 / 1 | 95.0% | +512 (+367 to +inf) |
+| 2300 (5.5) | 40 | 34 / 2 / 4 | 87.5% | +338 (+218 to +613) |
+| 2500 (6.8) | 40 | 29 / 6 / 5 | 80.0% | +241 (+140 to +399) |
+| 2700 (8.9) | 40 | 12 / 14 / 14 | 47.5% | -17 (-107 to +70) |
+
+**Rating of MCTS 1600 on Stockfish's scale: 2688 (95% CI 2617 to 2762)**, the maximum-likelihood fit to all 160 ladder games. It scored 50% or more up to UCI_Elo 2500, and less from 2700.
+<!-- end eval: base-best ladder-1600 -->
+
+### What the ladders and the scaling curve show
+
+- **Ratings, now bracketed:** MCTS 800 scored 58.8% at UCI_Elo 2500 and 40% at 2700, and
+  MCTS 1600 scored 80% at 2500 and 47.5% at 2700, so both 50% points lie inside the tested
+  range. On Stockfish 16's limited-strength UCI_Elo scale, **MCTS 800 rates 2557 (95% CI
+  2493 to 2622)** from 280 games at seven levels, and **MCTS 1600 rates 2688 (95% CI 2617
+  to 2762)** from 160 games at four. (MCTS 800's first ladder, 1500 to 2300, had put it at
+  2493 from above its top level.)
+- **800 to 1,600 playouts: +131 Elo (95% CI +35 to +229)**, fitted to both ladders
+  together. That agrees with the scaling curve's +94 per doubling (95% CI +62 to +129):
+  no sign of flattening at the top. The curve's own 800 and 1,600 points, both 84%
+  against UCI_Elo 2300, looked flat because a score that high measures Elo poorly; the
+  ladders measure near 50%.
+- **The levels still disagree for MCTS 800:** 1900 and 2100 imply about 2340 and 2400,
+  while 2300, 2500 and 2700 agree at 2561 to 2630, and a single rating fits only
+  marginally (chi-squared p = 0.07). The implied rating rises with the level: the score
+  falls more slowly than the Elo model expects as Stockfish gets stronger, so UCI_Elo's
+  200-point steps do not act as 200 Elo against this engine. MCTS 1600's four levels agree
+  (p = 0.72).
+- **What the numbers mean:** they are on Stockfish's limited-strength UCI_Elo scale.
   Stockfish 16 turns UCI_Elo into a skill level fitted to CCRL engine ratings at 60 s +
-  0.6 s, and plays weaker by injecting deliberate mistakes. The per-level implied ratings
-  disagree (85% at UCI_Elo 2100 implies about 2400, 84% at 2300 about 2590), which fits
-  those injected mistakes being easy for a search engine to exploit. **The number is not
-  comparable with human FIDE or Lichess ratings**; a rating earned by a Lichess bot
-  account would be the real-world check.
+  0.6 s, and weakens itself by injecting deliberate mistakes, which a search engine
+  exploits in its own way; the disagreeing levels show that the scale is not calibrated
+  for this kind of opponent. **The numbers are not comparable with human FIDE or Lichess
+  ratings**; a rating earned by a Lichess bot account would be the real-world check.
 - **Scaling:** against UCI_Elo 2300, strength grows by **+94 Elo per doubling of the
-  playouts (95% CI +62 to +129)**: about 2120 at 50 playouts and 2590 at 1,600 on the
-  fitted line. A straight line in log2(playouts) fits the points (p = 0.20) and a curve
-  adds nothing significant (p = 0.21), so there is no sign of flattening up to 1,600
-  playouts. Single points are only +-120 to +-170 Elo with 32 games each; the 200-playout
-  point lies below the line, and the 800 and 1,600 points score 84% against the reference,
-  where each game tells little. The line puts 800 playouts at 2496, in line with the
-  ladder's 2493.
-- **For play:** strength depends on playouts, not hardware. 800 playouts take about 0.8 s
-  per move on a T4 and about 1.6 s on the laptop CPU (about 500 per second); each halving
-  of the playouts costs roughly 94 Elo.
+  playouts (95% CI +62 to +129)** from 50 to 1,600, on a straight line in log2(playouts)
+  fitted to every game (fit p = 0.20; a curve adds nothing significant, p = 0.21). Single
+  points are only +-120 to +-170 Elo with 32 games each.
+- **What 1,600 playouts cost:** on the laptop CPU (an i3-1115G4), a fresh search takes about
+  2.0 s per move at 800 playouts and 4.0 s at 1,600, about 400 playouts per second (less
+  within a game, where the tree and the cache carry over). On a T4, with two games sharing
+  each GPU, 800 took 0.75 to 0.8 s per move and 1,600 took 1.5 s. Each doubling of the
+  playouts doubles the thinking time for about +94 to +131 Elo.

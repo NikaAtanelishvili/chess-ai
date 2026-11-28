@@ -109,16 +109,19 @@ intervals and the interpretation.
 | Policy-safe vs a random mover, 100 games | 100% (the raw policy: 97.5%, 5 draws, no losses) |
 | MCTS 400 vs the raw policy, 100 games | 100% |
 | MCTS 800 vs Stockfish at its weakest (UCI_Elo 1320 = Skill Level 0), 100 games | 100% |
-| MCTS 800 on Stockfish's limited-strength UCI_Elo scale | 2493 (95% CI 2402 to 2595) |
+| MCTS 800 on Stockfish's limited-strength UCI_Elo scale (ladder 1500 to 2700) | 2557 (95% CI 2493 to 2622) |
+| MCTS 1600 on the same scale (ladder 2100 to 2700) | 2688 (95% CI 2617 to 2762) |
+| 800 to 1,600 playouts | +131 Elo (95% CI +35 to +229) |
 | Strength against playouts, 50 to 1,600 | +94 Elo per doubling (95% CI +62 to +129), no flattening |
 | Lichess puzzles, first move, by rating up to 1000 / 1500 / 2000 / above | policy 83 / 69 / 56 / 49%; MCTS 800 99 / 98 / 92 / 85% |
 | `wide` (7.6M parameters) vs `base`, equal playouts / 1 s per move (T4) / 1 s per move (laptop CPU) | 49% / 55% / 5% |
 
-**The rating is not a human rating.** It is on Stockfish's limited-strength UCI_Elo scale,
-which is not comparable with FIDE or Lichess ratings. Limited-strength Stockfish weakens
-itself by injecting mistakes, which a search engine exploits easily, and its levels
-disagree (85% at UCI_Elo 2100 implies about 2400, 84% at 2300 about 2590). A rating earned
-by a Lichess bot account would be the real-world check.
+**These ratings are not human ratings.** They are on Stockfish's limited-strength UCI_Elo
+scale, which is not comparable with FIDE or Lichess ratings. Limited-strength Stockfish
+weakens itself by injecting mistakes, which a search engine exploits in its own way, and
+its levels disagree: for MCTS 800, UCI_Elo 1900 and 2100 imply about 2340 and 2400, while
+the levels from 2300 to 2700 imply 2560 to 2630. A rating earned by a Lichess bot account
+would be the real-world check.
 
 ## Limitations
 

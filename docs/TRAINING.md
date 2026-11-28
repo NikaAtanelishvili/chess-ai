@@ -353,7 +353,8 @@ this project so far, from the kernel logs:
 | 2026-11-27 | `chessnet-eval`, full suite | T4 x2 | three matches in 20 min, then hung until stopped | about 8.8 |
 | 2026-11-27 | `chessnet-eval`, the missing parts | T4 x2 | Skill Level 0, wide vs base, puzzles | 1.65 |
 | 2026-11-27 | `chessnet-eval`, ladder | T4 x2 | UCI_Elo ladder and playout scaling | 1.81 |
-| | | | **Total** | **about 22.5** |
+| 2026-11-28 | `chessnet-eval`, bracket | T4 x2 | MCTS 800 at 2500 and 2700, MCTS 1600's ladder | 2.00 |
+| | | | **Total** | **about 24.5** |
 
 Training the released network took 10.1 GPU hours. The 8.5 hours lost to the hung
 evaluation led to the supervised workers (DECISIONS.md, "Hang-proof evaluation runs").

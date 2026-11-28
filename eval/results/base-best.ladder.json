@@ -16,7 +16,9 @@
       1700,
       1900,
       2100,
-      2300
+      2300,
+      2500,
+      2700
     ],
     "games": 40,
     "stop_below": 0.25,
@@ -323,16 +325,136 @@
       "workers": 4,
       "date": "2026-11-27",
       "git_commit": "9d55d22af4c4ac643cf1734d0d69c33e371ad4e2"
+    },
+    {
+      "slug": "ladder-2500",
+      "name": "MCTS 800 vs Stockfish UCI_Elo 2500",
+      "player": {
+        "name": "mcts-800",
+        "kind": "mcts",
+        "weights": "/tmp/tools/weights/base-best.pt",
+        "simulations": 800,
+        "leaf_batch": 32,
+        "timeout": 30.0
+      },
+      "opponent": {
+        "name": "stockfish-elo-2500",
+        "kind": "uci",
+        "movetime": 1.0,
+        "leaf_batch": 32,
+        "command": [
+          "/tmp/tools/stockfish/stockfish-ubuntu-x86-64-avx2"
+        ],
+        "options": {
+          "UCI_LimitStrength": true,
+          "UCI_Elo": 2500,
+          "Threads": 1,
+          "Hash": 16
+        },
+        "timeout": 30.0
+      },
+      "games": 40,
+      "wins": 20,
+      "draws": 7,
+      "losses": 13,
+      "score": 0.5875,
+      "elo": 61.4,
+      "elo_95": [
+        -35.3,
+        168.9
+      ],
+      "target": null,
+      "incomplete": false,
+      "errors": 0,
+      "failures": [],
+      "terminations": {
+        "threefold_repetition": 5,
+        "checkmate": 33,
+        "stalemate": 1,
+        "insufficient_material": 1
+      },
+      "mean_plies": 110.2,
+      "player_seconds_per_move": 0.748,
+      "opponent_seconds_per_move": 0.962,
+      "wall_seconds": 964.2,
+      "pgn": "eval/results/base-best.ladder/ladder-2500.pgn",
+      "level": 2500,
+      "skill_level": 6.85,
+      "device": "cuda",
+      "hardware": "2 x Tesla T4",
+      "workers": 4,
+      "date": "2026-11-28",
+      "git_commit": "598b63766c426e2090fed6348786cd2289c4f73f"
+    },
+    {
+      "slug": "ladder-2700",
+      "name": "MCTS 800 vs Stockfish UCI_Elo 2700",
+      "player": {
+        "name": "mcts-800",
+        "kind": "mcts",
+        "weights": "/tmp/tools/weights/base-best.pt",
+        "simulations": 800,
+        "leaf_batch": 32,
+        "timeout": 30.0
+      },
+      "opponent": {
+        "name": "stockfish-elo-2700",
+        "kind": "uci",
+        "movetime": 1.0,
+        "leaf_batch": 32,
+        "command": [
+          "/tmp/tools/stockfish/stockfish-ubuntu-x86-64-avx2"
+        ],
+        "options": {
+          "UCI_LimitStrength": true,
+          "UCI_Elo": 2700,
+          "Threads": 1,
+          "Hash": 16
+        },
+        "timeout": 30.0
+      },
+      "games": 40,
+      "wins": 9,
+      "draws": 14,
+      "losses": 17,
+      "score": 0.4,
+      "elo": -70.4,
+      "elo_95": [
+        -164.9,
+        14.6
+      ],
+      "target": null,
+      "incomplete": false,
+      "errors": 0,
+      "failures": [],
+      "terminations": {
+        "insufficient_material": 4,
+        "checkmate": 26,
+        "threefold_repetition": 9,
+        "stalemate": 1
+      },
+      "mean_plies": 114.0,
+      "player_seconds_per_move": 0.742,
+      "opponent_seconds_per_move": 0.977,
+      "wall_seconds": 1014.2,
+      "pgn": "eval/results/base-best.ladder/ladder-2700.pgn",
+      "level": 2700,
+      "skill_level": 8.86,
+      "device": "cuda",
+      "hardware": "2 x Tesla T4",
+      "workers": 4,
+      "date": "2026-11-28",
+      "git_commit": "598b63766c426e2090fed6348786cd2289c4f73f"
     }
   ],
   "rating": {
-    "rating": 2493.0,
-    "low": 2402.3,
-    "high": 2595.1,
-    "games": 200,
+    "rating": 2556.5,
+    "low": 2492.9,
+    "high": 2621.7,
+    "games": 280,
     "bracket": [
-      2300,
-      null
+      2500,
+      2700
     ]
   },
   "reference": 2300,
@@ -766,5 +888,37 @@
       ]
     ]
   },
+  "runs": [
+    {
+      "created": "2026-11-27T17:49:37+00:00",
+      "hardware": "2 x Tesla T4",
+      "git_commit": "9d55d22af4c4ac643cf1734d0d69c33e371ad4e2",
+      "levels": [
+        1500,
+        1700,
+        1900,
+        2100,
+        2300
+      ],
+      "scaling": [
+        50,
+        100,
+        200,
+        400,
+        800,
+        1600
+      ]
+    },
+    {
+      "created": "2026-11-28T17:40:24+00:00",
+      "hardware": "2 x Tesla T4",
+      "git_commit": "598b63766c426e2090fed6348786cd2289c4f73f",
+      "levels": [
+        2500,
+        2700
+      ],
+      "scaling": []
+    }
+  ],
   "chart": "eval/results/base-best.ladder.svg"
 }

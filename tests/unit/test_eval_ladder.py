@@ -300,6 +300,9 @@ def test_an_extension_is_merged_into_the_ladder_it_continues(
     assert merged["rating"]["bracket"] == [1900, 2100]
     assert merged["plan"]["levels"] == [1500, 1700, 1900, 2100]
     assert [run["levels"] for run in merged["runs"]] == [[1500, 1700], [1900, 2100]]
+    from chessnet.eval.ladder import ladder_table
+
+    assert "Played in 2 runs: UCI_Elo 1500 and 1700 on " in ladder_table(merged)
     assert (ours / "tiny.ladder" / "ladder-2100.pgn").exists()
     other = replace(more, simulations=1600, name="ladder")
     monkeypatch.setattr("chessnet.eval.ladder.run_match",

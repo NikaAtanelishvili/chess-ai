@@ -6,7 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-29
+
+The first release with a trained network, `chessnet-base-e1-20261126`: `base-best.pt`, its
+ONNX export, the dataset's `manifest.json` and `SHA256SUMS` are attached to the GitHub
+release, and `chessnet download-weights` fetches and checks them. The network predicts the
+move played 55% of the time on held-out games; with search it rates 2557 (MCTS 800) and
+2688 (MCTS 1600) on Stockfish's limited-strength UCI_Elo scale, which is not a FIDE or
+Lichess rating. Results and limitations: `docs/MODEL_CARD.md`.
+
 ### Added
+
+- `chessnet download-weights`: the released network (and with `--onnx` its ONNX export),
+  checked against the SHA-256 fixed in the code and saved where the engine looks, so a
+  fresh clone can play without training.
 
 - `chessnet train`: fp16 mixed-precision training on CUDA with warmup and cosine decay,
   validation on a fixed subset, wall-clock and end-of-epoch checkpoints, exact resume
@@ -90,6 +103,11 @@ All notable changes to this project are documented here. The format follows
 - `uv run kaggle` crashed because the Kaggle CLI imports `six` without declaring it; `six`
   is now in the `dev` group, and CI checks that the CLI starts.
 
+### Removed
+
+- The legacy code (`legacy/` and `scripts/legacy_bug_demo.py`); the `legacy-v0` tag keeps
+  it, and `docs/AUDIT.md` says how to run its demo from the tag.
+
 ## [0.1.0] - 2026-11-25
 
 First release of the rebuild: board and move encoding, the Lichess data pipeline and the
@@ -127,5 +145,6 @@ policy/value network. There are no trained weights yet.
 - The legacy PyQt GUI.
 - Tracked Lichess PGN dumps (still available in history and in the `legacy-v0` tag).
 
-[Unreleased]: https://github.com/NikaAtanelishvili/chess-ai/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/NikaAtanelishvili/chess-ai/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/NikaAtanelishvili/chess-ai/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/NikaAtanelishvili/chess-ai/releases/tag/v0.1.0

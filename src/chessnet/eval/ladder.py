@@ -588,6 +588,14 @@ def ladder_table(results: dict[str, Any], card: Path | None = None) -> str:
     if reused:
         notes.append(f"The {reused[0]}-playout point is the ladder's match at UCI_Elo "
                      f"{results['reference']}.")  # fmt: skip
+    runs = results.get("runs", [])
+    if len(runs) > 1:
+        played = [
+            f"UCI_Elo {_listed(run['levels'])} on {run['created'][:10]} "
+            f"({run['hardware']}, commit {run['git_commit'][:7]})"
+            for run in runs
+        ]
+        notes.append(f"Played in {len(runs)} runs: {'; '.join(played)}.")
     if results["not_climbed"]:
         notes.append("Not climbed: UCI_Elo " + ", ".join(map(str, results["not_climbed"])) + ".")
     errors = sum(e.get("errors", 0) for e in [*results["ladder"], *results["scaling"]])
@@ -600,6 +608,12 @@ def ladder_table(results: dict[str, Any], card: Path | None = None) -> str:
     for note in notes:
         lines += ["", note]
     return "\n".join(lines) + "\n"
+
+
+def _listed(values: Sequence[int]) -> str:
+    """'1500', '1500 and 1700', '1500, 1700 and 1900'."""
+    words = [str(value) for value in values]
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 
 def _rating_sentence(rating: dict[str, Any], simulations: int) -> str:

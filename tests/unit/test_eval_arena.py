@@ -7,7 +7,15 @@ import chess
 import chess.pgn
 import pytest
 
-from chessnet.eval.arena import GameRecord, play_game, run_match, schedule, write_pgn
+from chessnet.eval.arena import (
+    GameRecord,
+    MatchResult,
+    play_game,
+    run_match,
+    schedule,
+    write_pgn,
+)
+from chessnet.eval.elo import format_elo
 from chessnet.eval.openings import Opening, load_openings
 from chessnet.eval.players import PlayerSpec, UCIPlayer
 
@@ -70,6 +78,17 @@ def test_points_from_the_players_side() -> None:
     drawn = GameRecord(1, "o", chess.STARTING_FEN, True, ("e2e4", "e7e5"), "1/2-1/2", "x", 0, 0)
     assert drawn.player_points == 0.5
     assert drawn.player_moves == 1
+
+
+def test_an_elo_difference_is_rounded_once() -> None:
+    # 7 draws and 6 losses are -173.46 Elo. Stored to 0.1 (-173.5), the tables rounded it
+    # again, half to even, and showed -174.
+    records = [
+        GameRecord(i, "o", chess.STARTING_FEN, True, (), "1/2-1/2" if i < 7 else "0-1", "x", 0, 0)
+        for i in range(13)
+    ]
+    summary = MatchResult("draws and losses", RANDOM_A, RANDOM_B, records).summary()
+    assert format_elo(summary["elo"]) == "-173"
 
 
 def test_two_games_of_the_tiny_network_against_random(weights: Path, tmp_path: Path) -> None:

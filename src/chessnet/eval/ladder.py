@@ -141,7 +141,8 @@ def ladder_rating(games: Sequence[tuple[float, float, int]]) -> dict[str, float 
 
 
 def _rounded(value: float | None) -> float | None:
-    return None if value is None else round(value, 1)
+    """Stored to 0.01, the fit's precision, so the tables round once (to whole Elo)."""
+    return None if value is None else round(value, 2)
 
 
 def rate_ladder(entries: Sequence[dict[str, Any]]) -> dict[str, Any] | None:
@@ -386,7 +387,7 @@ def scaling_fit(points: Sequence[dict[str, Any]], reference: int) -> dict[str, A
     expected = games / (1 + np.exp(-(beta[0] + beta[1] * xs - reference) * _LN10_400))
     pearson = float(np.sum((won - expected) ** 2 / (expected * (1 - expected / games))))
     return {
-        "elo_per_doubling": round(float(beta[1]), 1),
+        "elo_per_doubling": _rounded(float(beta[1])),
         "low": _rounded(low),
         "high": _rounded(high),
         "curvature_p": round(_chi2_sf(max(2 * (curved - best), 0.0), 1), 3),

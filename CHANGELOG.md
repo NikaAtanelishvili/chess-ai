@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Ratings and Elo differences were stored to 0.1 and rounded again for the tables, half to
+  even, so a value like 2556.506 (stored as 2556.5) showed as 2556. They are now stored to
+  0.01. The model card's ladder table now gives MCTS 800's rating as 2557, as the rest of
+  the docs do.
+
 ## [1.0.0] - 2026-11-29
 
 The first release with a trained network, `chessnet-base-e1-20261126`: `base-best.pt`, its

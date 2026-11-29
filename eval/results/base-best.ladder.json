@@ -448,9 +448,9 @@
     }
   ],
   "rating": {
-    "rating": 2556.5,
+    "rating": 2556.51,
     "low": 2492.9,
-    "high": 2621.7,
+    "high": 2621.66,
     "games": 280,
     "bracket": [
       2500,
@@ -519,10 +519,10 @@
       "date": "2026-11-27",
       "git_commit": "9d55d22af4c4ac643cf1734d0d69c33e371ad4e2",
       "simulations": 50,
-      "rating": 2150.2,
+      "rating": 2150.22,
       "rating_95": [
-        2009.9,
-        2276.8
+        2009.95,
+        2276.77
       ]
     },
     {
@@ -584,10 +584,10 @@
       "date": "2026-11-27",
       "git_commit": "9d55d22af4c4ac643cf1734d0d69c33e371ad4e2",
       "simulations": 100,
-      "rating": 2267.3,
+      "rating": 2267.33,
       "rating_95": [
-        2143.9,
-        2388.1
+        2143.86,
+        2388.14
       ]
     },
     {
@@ -649,10 +649,10 @@
       "date": "2026-11-27",
       "git_commit": "9d55d22af4c4ac643cf1734d0d69c33e371ad4e2",
       "simulations": 200,
-      "rating": 2199.6,
+      "rating": 2199.58,
       "rating_95": [
-        2068.4,
-        2322.1
+        2068.43,
+        2322.12
       ]
     },
     {
@@ -714,10 +714,10 @@
       "date": "2026-11-27",
       "git_commit": "9d55d22af4c4ac643cf1734d0d69c33e371ad4e2",
       "simulations": 400,
-      "rating": 2354.7,
+      "rating": 2354.74,
       "rating_95": [
-        2233.9,
-        2480.1
+        2233.85,
+        2480.13
       ]
     },
     {
@@ -779,10 +779,10 @@
       "git_commit": "9d55d22af4c4ac643cf1734d0d69c33e371ad4e2",
       "reused": "the ladder's match at this level",
       "simulations": 800,
-      "rating": 2584.9,
+      "rating": 2584.85,
       "rating_95": [
-        2450.5,
-        2747.3
+        2450.46,
+        2747.28
       ]
     },
     {
@@ -844,9 +844,9 @@
       "date": "2026-11-27",
       "git_commit": "9d55d22af4c4ac643cf1734d0d69c33e371ad4e2",
       "simulations": 1600,
-      "rating": 2593.0,
+      "rating": 2592.96,
       "rating_95": [
-        2442.0,
+        2442.04,
         2780.9
       ]
     }
@@ -857,8 +857,8 @@
   "wall_seconds": 6491.8,
   "scaling_fit": {
     "elo_per_doubling": 94.2,
-    "low": 61.6,
-    "high": 129.3,
+    "low": 61.58,
+    "high": 129.26,
     "curvature_p": 0.207,
     "fit_p": 0.202,
     "line": [

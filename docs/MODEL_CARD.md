@@ -6,6 +6,11 @@ The network the engine plays with, released as **`chessnet-base-e1-20261126`** (
 [v1.0.0 release](https://github.com/NikaAtanelishvili/chess-ai/releases/tag/v1.0.0) with its
 ONNX export and the dataset's `manifest.json`. `chessnet download-weights` fetches and
 checks it; [TRAINING.md](TRAINING.md#reproducing-the-released-network) says how it was made.
+The same weights are on Hugging Face as
+[nikaata007/chessnet-base](https://huggingface.co/nikaata007/chessnet-base)
+(`model.safetensors`, `config.json` and the same ONNX file, tag `v1.0.0`), with a card
+generated from the recorded values (`chessnet hf-card`); `wide` is
+[nikaata007/chessnet-wide](https://huggingface.co/nikaata007/chessnet-wide).
 
 ## Model
 
@@ -38,7 +43,7 @@ On 51,200 positions from held-out games:
 
 | Metric | Value |
 |--------|------:|
-| Top-1 / top-3 / top-5 move accuracy | 54.7% / 83.0% / 91.6% |
+| Top-1 / top-3 / top-5 move accuracy | 54.7% / 82.9% / 91.6% |
 | Top-1, White / Black to move | 54.3% / 55.2% |
 | WDL accuracy | 57.7% (always "win": 45.4%) |
 | Value loss (cross-entropy) | 0.848 (constant label frequencies: 0.961) |

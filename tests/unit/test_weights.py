@@ -9,7 +9,15 @@ import pytest
 from typer.testing import CliRunner
 
 from chessnet.cli import app
-from chessnet.weights import RELEASE_FILES, RELEASE_URL, fetch, sha256_of
+from chessnet.weights import (
+    HUB_MODELS,
+    RELEASE_FILES,
+    RELEASE_URL,
+    fetch,
+    fetch_from_hub,
+    hub_url,
+    sha256_of,
+)
 
 REPO = Path(__file__).parents[2]
 PAYLOAD = b"released weights" * 1000
@@ -86,3 +94,84 @@ def test_cli_download_weights(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     failed = CliRunner().invoke(app, ["download-weights", "--out", str(target)])
     assert failed.exit_code == 1
     assert "SHA-256 is wrong" in failed.output
+
+
+def test_the_pinned_wide_checkpoint_hash_is_the_one_in_the_training_docs() -> None:
+    docs = (REPO / "docs" / "TRAINING.md").read_text(encoding="utf-8")
+    row = next(line for line in docs.splitlines() if line.startswith("| `wide-best.pt`"))
+    found = re.search(r"`([0-9a-f]{64})`", row)
+    assert found is not None
+    assert found.group(1) == HUB_MODELS["wide"].checkpoint_sha256
+
+
+def test_the_hub_holds_the_released_onnx_and_manifest() -> None:
+    base = HUB_MODELS["base"]
+    assert base.files["model.onnx"] == RELEASE_FILES["base-best.onnx"]
+    assert base.checkpoint_sha256 == RELEASE_FILES["base-best.pt"]
+    for spec in HUB_MODELS.values():
+        assert spec.files["manifest.json"] == RELEASE_FILES["manifest.json"]
+        assert set(spec.files) == {"model.safetensors", "config.json", "model.onnx",
+                                   "manifest.json"}  # fmt: skip
+
+
+class Hub:
+    """An opener that serves each Hub URL its own payload."""
+
+    def __init__(self, payloads: dict[str, bytes]) -> None:
+        self.payloads = payloads
+        self.urls: list[str] = []
+
+    def __call__(self, url: str, timeout: float) -> io.BytesIO:
+        self.urls.append(url)
+        return io.BytesIO(self.payloads[url])
+
+
+def test_hub_downloads_are_pinned_to_the_tag_and_checked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace
+
+    names = ("config.json", "model.safetensors", "model.onnx")
+    payloads = {name: name.encode() * 100 for name in names}
+    spec = replace(HUB_MODELS["wide"], files={n: hashlib.sha256(p).hexdigest()
+                                              for n, p in payloads.items()})  # fmt: skip
+    monkeypatch.setitem(HUB_MODELS, "wide", spec)
+    hub = Hub({hub_url(spec.repo, name): payload for name, payload in payloads.items()})
+    weights = tmp_path / "wide" / "model.safetensors"
+    paths = fetch_from_hub("wide", weights, onnx=True, opener=hub, report=lambda line: None)
+    assert paths == [weights.with_name("config.json"), weights, weights.with_suffix(".onnx")]
+    assert hub.urls == [
+        f"https://huggingface.co/nikaata007/chessnet-wide/resolve/v1.0.0/{name}" for name in names
+    ]
+    assert all(path.read_bytes() == payloads[path.name] for path in paths)
+    hub.payloads[hub_url(spec.repo, "config.json")] = b"tampered"
+    with pytest.raises(ValueError, match="is not the released"):
+        fetch_from_hub("wide", tmp_path / "other" / "model.safetensors", opener=hub,
+                       report=lambda line: None)  # fmt: skip
+
+
+def test_cli_download_weights_from_the_hub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from chessnet.engine.uci import repository_hub_weights
+
+    calls: list[tuple[str, Path, bool]] = []
+    monkeypatch.setattr(
+        "chessnet.weights.fetch_from_hub",
+        lambda model, weights, *, onnx, force, report: calls.append((model, weights, onnx)),
+    )
+    runner = CliRunner()
+    done = runner.invoke(app, ["download-weights", "--source", "hf"])
+    assert done.exit_code == 0, done.output
+    target = tmp_path / "w" / "model.safetensors"
+    done = runner.invoke(app, ["download-weights", "--source", "hf", "--model", "wide",
+                               "--out", str(target), "--onnx"])  # fmt: skip
+    assert done.exit_code == 0, done.output
+    assert f"--weights {target}" in done.output  # not where the engine looks by itself
+    assert calls == [("base", repository_hub_weights("base"), False), ("wide", target, True)]
+    for arguments, problem in (
+        (["--model", "wide"], "only base"),
+        (["--source", "s3"], "'github' or 'hf'"),
+        (["--source", "hf", "--model", "huge"], "'base' or 'wide'"),
+    ):
+        refused = runner.invoke(app, ["download-weights", *arguments])
+        assert refused.exit_code != 0
+        assert problem in refused.output

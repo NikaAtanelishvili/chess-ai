@@ -269,6 +269,187 @@ def export_onnx(
     typer.echo(f"wrote {written}")
 
 
+@app.command("export-safetensors")
+def export_safetensors(
+    weights: Annotated[
+        Path, typer.Option(exists=True, dir_okay=False, help="Checkpoint to export.")
+    ],
+    out: Annotated[Path, typer.Option(file_okay=False, help="Directory to write into.")],
+) -> None:
+    """Write a checkpoint's network as model.safetensors and config.json (no pickle)."""
+    from chessnet.model.safetensors_format import export_safetensors as run_export
+
+    for path in run_export(weights, out):
+        typer.echo(f"wrote {path}")
+
+
+def _hub_model(model: str) -> str:
+    from chessnet.weights import HUB_MODELS
+
+    if model not in HUB_MODELS:
+        raise typer.BadParameter(f"use {' or '.join(map(repr, HUB_MODELS))}", param_hint="--model")
+    return model
+
+
+def _model_kind(kind: str) -> None:
+    if kind != "model":
+        raise typer.BadParameter("only 'model' is supported", param_hint="--kind")
+
+
+HubModelOption = Annotated[
+    str, typer.Option(help="The published network: 'base' or 'wide'.", callback=_hub_model)
+]
+KindOption = Annotated[str, typer.Option(help="What to publish: 'model'.")]
+CheckpointOption = Annotated[
+    Path | None,
+    typer.Option(
+        exists=True,
+        dir_okay=False,
+        help="Its training checkpoint (default: checkpoints/session2/<model>-best.pt).",
+    ),
+]
+ManifestOption = Annotated[
+    Path | None,
+    typer.Option(
+        exists=True,
+        dir_okay=False,
+        help="The dataset's manifest.json (default: the GitHub release's, downloaded).",
+    ),
+]
+WebAppOption = Annotated[
+    str | None, typer.Option(help="URL of the web app, to link from the card.")
+]
+
+
+def _staging(model: str, staging: Path | None) -> Path:
+    from chessnet.engine.uci import REPOSITORY_ROOT
+
+    return staging or REPOSITORY_ROOT / "runs" / "hf" / f"chessnet-{model}"
+
+
+def _checkpoint(model: str, weights: Path | None) -> Path:
+    from chessnet.engine.uci import REPOSITORY_ROOT
+    from chessnet.weights import HUB_MODELS
+
+    path = weights or REPOSITORY_ROOT / "checkpoints" / "session2" / HUB_MODELS[model].checkpoint
+    if not path.is_file():
+        raise typer.BadParameter(f"no checkpoint at {path}", param_hint="--weights")
+    return path
+
+
+@app.command("hf-card")
+def hf_card(
+    kind: KindOption = "model",
+    model: HubModelOption = "base",
+    weights: CheckpointOption = None,
+    manifest: ManifestOption = None,
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            dir_okay=False, help="Card to write (default: runs/hf/chessnet-<model>/README.md)."
+        ),
+    ] = None,
+    web_app: WebAppOption = None,
+) -> None:
+    """Write a network's Hugging Face model card, from recorded values only."""
+    from chessnet.engine.uci import REPOSITORY_ROOT
+    from chessnet.hf.card import CardError, CardSources, model_card
+    from chessnet.weights import RELEASE_FILES, fetch
+
+    _model_kind(kind)
+    folder, checkpoint = _staging(model, None), _checkpoint(model, weights)
+    try:
+        if manifest is None:
+            manifest = folder / "manifest.json"
+            fetch("manifest.json", manifest, expected=RELEASE_FILES["manifest.json"],
+                  force=True, report=typer.echo)  # fmt: skip
+        card = model_card(model, CardSources(checkpoint, manifest, REPOSITORY_ROOT),
+                          web_app=web_app)  # fmt: skip
+    except (CardError, ValueError, OSError) as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(1) from error
+    target = out or folder / "README.md"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(card.text, encoding="utf-8")
+    typer.echo(f"wrote {target}")
+    typer.echo("not recorded: " + (", ".join(card.not_recorded) or "nothing"))
+
+
+@app.command("hf-upload")
+def hf_upload(
+    kind: KindOption = "model",
+    model: HubModelOption = "base",
+    weights: CheckpointOption = None,
+    manifest: ManifestOption = None,
+    onnx: Annotated[
+        Path | None,
+        typer.Option(
+            exists=True,
+            dir_okay=False,
+            help="The ONNX export to publish (default: export the checkpoint; needs the onnx "
+            "extra).",
+        ),
+    ] = None,
+    staging: Annotated[
+        Path | None,
+        typer.Option(
+            file_okay=False, help="Folder to stage in (default: runs/hf/chessnet-<model>)."
+        ),
+    ] = None,
+    repo: Annotated[
+        str | None,
+        typer.Option(help="Hub repository (default: <HF_USERNAME>/chessnet-<model>)."),
+    ] = None,
+    dry_run: Annotated[
+        bool, typer.Option(help="Stage and compare with the Hub, but upload nothing.")
+    ] = False,
+    web_app: WebAppOption = None,
+) -> None:
+    """Publish a network to its Hugging Face repository and tag it (re-running uploads
+    nothing new). Needs the hf extra, and HF_TOKEN in the environment."""
+    import os
+
+    from chessnet.engine.uci import REPOSITORY_ROOT
+    from chessnet.hf.card import CardError
+    from chessnet.weights import HUB_MODELS, HUB_REVISION
+
+    _model_kind(kind)
+    try:
+        from chessnet.hf.upload import HfHub, UploadError, plan_upload, stage_model, upload_model
+    except ModuleNotFoundError as error:
+        raise typer.BadParameter(
+            f"{error.name} is missing: install the hf extra (uv sync --extra hf)"
+        ) from error
+    spec = HUB_MODELS[model]
+    user = os.environ.get("HF_USERNAME")
+    target = repo or (f"{user}/chessnet-{model}" if user else spec.repo)
+    if target != spec.repo:
+        typer.echo(f"note: download-weights --source hf reads {spec.repo}, not {target}")
+    token = os.environ.get("HF_TOKEN")
+    if not token and not dry_run:
+        raise typer.BadParameter(
+            "set HF_TOKEN in the environment (e.g. uv run --env-file .env chessnet hf-upload ...)"
+        )
+    folder = _staging(model, staging)
+    try:
+        card = stage_model(
+            model, folder, checkpoint=_checkpoint(model, weights), repository=REPOSITORY_ROOT,
+            manifest=manifest, onnx=onnx, web_app=web_app, report=typer.echo,
+        )  # fmt: skip
+        typer.echo(f"staged {folder}; not recorded: {', '.join(card.not_recorded) or 'nothing'}")
+        hub = HfHub(token or None)
+        if dry_run:
+            plan = plan_upload(hub, target, folder)
+            typer.echo(f"would upload to {target}: {', '.join(plan.changed) or 'nothing'}")
+            return
+        upload_model(hub, target, folder, tag=HUB_REVISION, immutable=spec.files,
+                     report=typer.echo)  # fmt: skip
+    except (CardError, UploadError, ValueError, OSError) as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(1) from error
+    typer.echo(f"https://huggingface.co/{target}")
+
+
 @app.command("eval")
 def evaluate(
     suite: Annotated[
@@ -519,31 +700,58 @@ def ladder(
 
 @app.command("download-weights")
 def download_weights(
+    source: Annotated[
+        str,
+        typer.Option(
+            help="'github': the release's training checkpoint (base-best.pt). 'hf': Hugging "
+            "Face's model.safetensors and config.json."
+        ),
+    ] = "github",
+    model: Annotated[
+        str, typer.Option(help="'base' or 'wide' (wide is only on Hugging Face).")
+    ] = "base",
     out: Annotated[
         Path | None,
         typer.Option(
             dir_okay=False,
-            help="Where to save base-best.pt (default: where the engine looks, "
-            "checkpoints/session2/ in this checkout).",
+            help="Where to save the weights (default: where the engine looks in this checkout: "
+            "checkpoints/session2/base-best.pt, or for Hugging Face "
+            "checkpoints/hf/chessnet-<model>/model.safetensors, with config.json beside it).",
         ),
     ] = None,
     onnx: Annotated[
-        bool, typer.Option(help="Also fetch the ONNX export, saved next to the checkpoint.")
+        bool, typer.Option(help="Also fetch the ONNX export, saved next to the weights.")
     ] = False,
     force: Annotated[
         bool, typer.Option(help="Replace a file that is there with another SHA-256.")
     ] = False,
 ) -> None:
-    """Download the released network and check its SHA-256, so the engine can play."""
-    from chessnet.engine.uci import REPOSITORY_WEIGHTS
-    from chessnet.weights import RELEASE_TAG, fetch
+    """Download a released network and check its SHA-256, so the engine can play."""
+    from chessnet.engine.uci import REPOSITORY_WEIGHTS, repository_hub_weights
+    from chessnet.weights import HUB_MODELS, HUB_REVISION, RELEASE_TAG, fetch, fetch_from_hub
 
-    target = out or REPOSITORY_WEIGHTS
-    typer.echo(f"chessnet {RELEASE_TAG} weights")
+    if source not in ("github", "hf"):
+        raise typer.BadParameter("use 'github' or 'hf'", param_hint="--source")
+    if model not in HUB_MODELS:
+        raise typer.BadParameter(f"use {' or '.join(map(repr, HUB_MODELS))}", param_hint="--model")
+    if source == "github" and model != "base":
+        raise typer.BadParameter(
+            f"the GitHub release holds only base; {model} is on Hugging Face (--source hf)",
+            param_hint="--model",
+        )
     try:
-        fetch("base-best.pt", target, force=force, report=typer.echo)
-        if onnx:
-            fetch("base-best.onnx", target.with_suffix(".onnx"), force=force, report=typer.echo)
+        if source == "github":
+            target = out or REPOSITORY_WEIGHTS
+            typer.echo(f"chessnet {RELEASE_TAG} weights")
+            fetch("base-best.pt", target, force=force, report=typer.echo)
+            if onnx:
+                fetch("base-best.onnx", target.with_suffix(".onnx"), force=force, report=typer.echo)
+        else:
+            target = out or repository_hub_weights(model)
+            typer.echo(f"{HUB_MODELS[model].repo} at {HUB_REVISION} (Hugging Face)")
+            fetch_from_hub(model, target, onnx=onnx, force=force, report=typer.echo)
     except (FileExistsError, ValueError, OSError) as error:
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(1) from error
+    if source == "hf" and target != repository_hub_weights():
+        typer.echo(f"use it with --weights {target} (or the Weights UCI option)")

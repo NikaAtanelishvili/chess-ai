@@ -1,0 +1,119 @@
+{
+  "encoding_version": 1,
+  "record_size": 106,
+  "record_dtype": [
+    [
+      "bb",
+      "<u8",
+      [
+        12
+      ]
+    ],
+    [
+      "castle",
+      "|u1"
+    ],
+    [
+      "ep",
+      "|i1"
+    ],
+    [
+      "halfmove",
+      "|u1"
+    ],
+    [
+      "move",
+      "<u2"
+    ],
+    [
+      "wdl",
+      "|u1"
+    ],
+    [
+      "ply",
+      "<u2"
+    ],
+    [
+      "elo",
+      "<u2"
+    ]
+  ],
+  "chessnet_version": "0.1.0",
+  "git_commit": "873a1af741407d94bcd2c20a0de915574caa6f96",
+  "created_at": "2026-11-24T22:53:21+00:00",
+  "elapsed_seconds": 3329.5,
+  "config": {
+    "filters": {
+      "min_elo": 2000,
+      "min_base_time": 180,
+      "terminations": [
+        "Normal",
+        "Time forfeit"
+      ],
+      "min_plies": 20
+    },
+    "max_games": 1000000,
+    "shard_size": 1000000,
+    "num_buckets": 80,
+    "seed": 20261125
+  },
+  "assumptions": [
+    "The source is a rated-games dump (lichess_db_standard_rated_*), so every game is rated and the Event header is not checked. Rated Swiss games, whose Event reads e.g. 'Blitz swiss ...' without 'Rated', are kept; casual games in another source would be too."
+  ],
+  "source": {
+    "location": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-10.pgn.zst",
+    "kind": "url",
+    "compressed": true,
+    "bytes_read": 5178916864,
+    "bytes_decompressed": 36930846720,
+    "stopped_because": "max_games"
+  },
+  "games": {
+    "scanned": 15800813,
+    "passed_header_filter": 1014144,
+    "kept": 1000000,
+    "rejected": {
+      "elo": 9013617,
+      "result": 1733,
+      "termination": 45146,
+      "time_control": 5726173,
+      "too_short": 13651
+    }
+  },
+  "skipped_positions": 0,
+  "splits": {
+    "train": {
+      "games": 979935,
+      "positions": 77107653,
+      "shards": [
+        {
+          "file": "train-00000.npy",
+          "positions": 1000000,
+          "sha256": "2433b9bf277dde0ded5da90bc58d358cfd7217bf53bc5d63d90dfc35321e43fc"
+        }
+      ]
+    },
+    "val": {
+      "games": 9983,
+      "positions": 785383,
+      "shards": [
+        {
+          "file": "val-00000.npy",
+          "positions": 785383,
+          "sha256": "d01f399a04a8711b97a4bb02a6504e12051a4f7c90758324c4d69927d25275c7"
+        }
+      ]
+    },
+    "test": {
+      "games": 10082,
+      "positions": 799013,
+      "shards": [
+        {
+          "file": "test-00000.npy",
+          "positions": 799013,
+          "sha256": "c2d43fc654a9ab542cf3ad27d036f05b39f0fea9d4071293a48b54c4df44fb81"
+        }
+      ]
+    }
+  }
+}

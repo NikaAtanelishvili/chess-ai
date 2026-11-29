@@ -370,3 +370,24 @@ def test_policy_mode_plays_policy_safe(weights: Path, fen: str, mate: str) -> No
     session = Session(weights)
     session.send("setoption name Mode value policy", f"position fen {fen}", "go")
     assert session.best_move() == mate
+
+
+def test_the_default_weights_fall_back_to_the_hub_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from chessnet.engine import uci
+
+    monkeypatch.delenv("CHESSNET_WEIGHTS", raising=False)
+    monkeypatch.setattr(uci, "REPOSITORY_ROOT", tmp_path)
+    monkeypatch.setattr(uci, "REPOSITORY_WEIGHTS", tmp_path / "checkpoints/session2/base-best.pt")
+    assert uci.default_weights() == str(uci.REPOSITORY_WEIGHTS)  # neither: the usual path
+    hub = uci.repository_hub_weights()
+    assert hub == tmp_path / "checkpoints/hf/chessnet-base/model.safetensors"
+    hub.parent.mkdir(parents=True)
+    hub.touch()
+    assert uci.default_weights() == str(hub)  # only the Hub copy was downloaded
+    uci.REPOSITORY_WEIGHTS.parent.mkdir(parents=True)
+    uci.REPOSITORY_WEIGHTS.touch()
+    assert uci.default_weights() == str(uci.REPOSITORY_WEIGHTS)  # the checkpoint comes first
+    monkeypatch.setenv("CHESSNET_WEIGHTS", "/elsewhere/net.pt")
+    assert uci.default_weights() == "/elsewhere/net.pt"

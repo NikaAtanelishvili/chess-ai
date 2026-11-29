@@ -28,6 +28,14 @@ files are attached to the [v1.0.0 release](https://github.com/NikaAtanelishvili/
 with their SHA-256. To use another network, pass `--weights`, set the `Weights` UCI option,
 or set `CHESSNET_WEIGHTS`.
 
+The same weights are on Hugging Face as
+[nikaata007/chessnet-base](https://huggingface.co/nikaata007/chessnet-base), in
+safetensors (loaded without pickle) and ONNX. `download-weights --source hf` fetches
+`model.safetensors` and `config.json` at the tag `v1.0.0`, checks their SHA-256 and saves
+them in `checkpoints/hf/chessnet-base/`, where the engine also looks. `--model wide` fetches
+[chessnet-wide](https://huggingface.co/nikaata007/chessnet-wide), the wider network
+trained for the equal-compute comparison (use it with `--weights`).
+
 ### In the terminal
 
 ```bash
@@ -187,6 +195,12 @@ uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
 | Type check | `uv run mypy` |
 | Fast tests | `uv run pytest -m "not slow"` |
 | All tests | `uv run pytest` |
+
+**Publishing on Hugging Face** (maintainers): `uv run chessnet hf-card --model base` writes
+the model card from the recorded values to `runs/hf/chessnet-base/README.md` and lists any
+value that is not recorded. `uv run --env-file .env chessnet hf-upload --model base` stages
+every file (`--dry-run` stops there and shows what would change) and uploads only what
+differs, then tags `v1.0.0`; it needs the `hf` and `onnx` extras and `HF_TOKEN` in `.env`.
 
 PyTorch is installed from the CPU wheel index by default. Dependencies are declared in
 `pyproject.toml` and pinned in `uv.lock`; add them with `uv add` (or `uv add --group dev`).

@@ -197,7 +197,15 @@ def restore_training_state(
 
 
 def load_network(path: str | Path, *, map_location: str | torch.device = "cpu") -> ChessNet:
-    """Build a network from a checkpoint's model config and load its weights."""
+    """Build a network from a checkpoint's model config and load its weights.
+
+    A ``.safetensors`` file is read with the ``config.json`` next to it (see
+    :mod:`chessnet.model.safetensors_format`); anything else is read as a checkpoint.
+    """
+    if Path(path).suffix == ".safetensors":
+        from chessnet.model.safetensors_format import load_safetensors
+
+        return load_safetensors(path, map_location=map_location)
     checkpoint = load_checkpoint(path, map_location=map_location)
     network = ChessNet(checkpoint.model_config)
     network.load_state_dict(checkpoint.model_state)

@@ -6,7 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Hugging Face model release. `chessnet export-safetensors` writes a checkpoint's network as
+  `model.safetensors` plus `config.json`, which load without pickle and reproduce the
+  checkpoint's outputs bit for bit; every `--weights` option and the UCI `Weights` option
+  take them. `chessnet hf-card` writes a model card from recorded values only, listing any
+  that are not recorded, and `chessnet hf-upload` (the new `hf` extra) stages and publishes
+  a network, uploading only what changed and tagging it once.
+- `chessnet download-weights --source hf` fetches `model.safetensors` and `config.json` from
+  [nikaata007/chessnet-base](https://huggingface.co/nikaata007/chessnet-base) at the tag
+  `v1.0.0`, SHA-256 checked; `--model wide` fetches chessnet-wide. The engine finds the
+  Hugging Face copy when the training checkpoint is not there.
+
+### Changed
+
+- The `onnx` extra pins `onnxruntime` 1.32.0 and `onnxscript` 0.7.2, versions published
+  before their GitHub repositories disappeared.
+
 ### Fixed
+
+- The model card gave base-best.pt's validation top-3 as 83.0% (the final step's); it is
+  82.9%.
 
 - Ratings and Elo differences were stored to 0.1 and rounded again for the tables, half to
   even, so a value like 2556.506 (stored as 2556.5) showed as 2556. They are now stored to

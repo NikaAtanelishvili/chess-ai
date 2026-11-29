@@ -201,6 +201,18 @@ file cannot run code. **A checkpoint whose `encoding_version` differs from the c
 refused** (`EncodingVersionError`), as is data built with another version.
 `load_network(path)` rebuilds the network from the stored model config.
 
+### Published weights (`model.safetensors` + `config.json`)
+
+`model/safetensors_format.py` writes a checkpoint's network for publishing: the state dict
+(parameters and batch-norm buffers) as `model.safetensors`, whose only metadata is
+`{"format": "pt"}` so an export is byte-for-byte reproducible, and `config.json` (format 1):
+the preset and sizes, input planes, policy size, value head and classes, `encoding_version`,
+and where the weights came from (training commit, step, dataset manifest hash). Loading
+refuses another config format, another encoding version or other input and output sizes.
+`load_network` reads a `.safetensors` path with the `config.json` next to it, so the engine,
+`chessnet play` and every `--weights` option take published weights as they are; outputs
+match the checkpoint's bit for bit on the CPU (a test checks).
+
 ### Inference and export
 
 - `InferenceModel` puts a network in eval mode and runs it under `torch.inference_mode()`,

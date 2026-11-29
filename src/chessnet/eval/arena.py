@@ -199,8 +199,9 @@ class MatchResult:
 
 
 def _finite(value: float) -> float | None:
-    """JSON has no infinity: an unbounded Elo becomes null."""
-    return None if value in (float("inf"), float("-inf")) else round(value, 1)
+    """JSON has no infinity: an unbounded Elo becomes null. Stored to 0.01, so the tables
+    round once (to whole Elo)."""
+    return None if value in (float("inf"), float("-inf")) else round(value, 2)
 
 
 def run_match(

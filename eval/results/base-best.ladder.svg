@@ -60,8 +60,8 @@
 <circle class="dot" cx="182.9" cy="228.5" r="5"/>
 <rect class="hit" x="168.9" y="64" width="28" height="260"/></g>
 <g><title>200 playouts: 2200 (2068 to 2322), 32 games, 7 / 9 / 16</title>
-<line class="whisker" x1="265.0" x2="265.0" y1="214.3" y2="280.2"/>
-<line class="whisker" x1="260.0" x2="270.0" y1="214.3" y2="214.3"/>
+<line class="whisker" x1="265.0" x2="265.0" y1="214.2" y2="280.2"/>
+<line class="whisker" x1="260.0" x2="270.0" y1="214.2" y2="214.2"/>
 <line class="whisker" x1="260.0" x2="270.0" y1="280.2" y2="280.2"/>
 <circle class="dot" cx="265.0" cy="246.1" r="5"/>
 <rect class="hit" x="251.0" y="64" width="28" height="260"/></g>

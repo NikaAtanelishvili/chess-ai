@@ -221,6 +221,18 @@ def test_cli_ladder(weights: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert bad.exit_code != 0
 
 
+def test_a_rating_is_rounded_once() -> None:
+    from chessnet.eval.ladder import _rating_sentence
+
+    # The released network's MCTS 800 ladder: the fit is 2556.506. Stored to 0.1 (2556.5),
+    # the model card rounded it again, half to even, and showed 2556.
+    rating = rate_ladder([entry(1500, 40, 0, 0), entry(1700, 40, 0, 0), entry(1900, 35, 4, 1),
+                          entry(2100, 33, 2, 5), entry(2300, 33, 1, 6), entry(2500, 20, 7, 13),
+                          entry(2700, 9, 14, 17)])  # fmt: skip
+    assert rating is not None
+    assert "2557 (95% CI 2493 to 2622)" in _rating_sentence(rating, 800)
+
+
 def test_a_sweep_on_the_ladder_is_reported_as_a_bound() -> None:
     from chessnet.eval.ladder import _rating_sentence
 

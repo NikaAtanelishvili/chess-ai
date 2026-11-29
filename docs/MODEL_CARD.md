@@ -168,7 +168,7 @@ wide-best vs base, 1 s per move each (laptop CPU) was played on 11th Gen Intel(R
 | 2500 (6.8) | 40 | 20 / 7 / 13 | 58.8% | +61 (-35 to +169) |
 | 2700 (8.9) | 40 | 9 / 14 / 17 | 40.0% | -70 (-165 to +15) |
 
-**Rating of MCTS 800 on Stockfish's scale: 2556 (95% CI 2493 to 2622)**, the maximum-likelihood fit to all 280 ladder games. It scored 50% or more up to UCI_Elo 2500, and less from 2700.
+**Rating of MCTS 800 on Stockfish's scale: 2557 (95% CI 2493 to 2622)**, the maximum-likelihood fit to all 280 ladder games. It scored 50% or more up to UCI_Elo 2500, and less from 2700.
 
 Strength against playouts, each budget against Stockfish at UCI_Elo 2300 (the level nearest 50% for MCTS 800 when the curve was played):
 

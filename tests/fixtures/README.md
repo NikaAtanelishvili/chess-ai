@@ -54,3 +54,13 @@ standard chess). Rated-ness is not checked; the source is assumed to be a rated-
 Totals: 20 games scanned, 13 pass the header filter, 12 kept. Positions: 1098
 (train 942 from 10 games, val 95, test 61). Rejections: time control 2, termination 2,
 Elo 1, too short 1, result 1, variant 1.
+
+## `hf/`
+
+Sources for the Hugging Face card and upload tests. `repository/` stands in for a checkout:
+short `README.md`, `LICENSE`, `docs/TRAINING.md` and `docs/MODEL_CARD.md` with the sections
+the card reads, and copies of the released network's evaluation results (`eval/results/`,
+their `sha256` rewritten by the tests to the test checkpoint's). `manifest.json` is the
+released dataset's manifest with one shard listed per split. `model-card-base.md` and
+`model-card-wide.md` are the cards' snapshots; after a deliberate change, rewrite them with
+`CHESSNET_UPDATE_SNAPSHOTS=1 uv run pytest tests/unit/test_hf_card.py` and review the diff.

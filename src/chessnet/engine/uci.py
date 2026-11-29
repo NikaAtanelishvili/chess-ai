@@ -28,10 +28,9 @@ if TYPE_CHECKING:
 
 NAME = f"chessnet {__version__}"
 AUTHOR = "Nikoloz Atanelishvili"
+REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 #: The chosen network (docs/TRAINING.md) where it lives in a checkout of the repository.
-REPOSITORY_WEIGHTS = (
-    Path(__file__).resolve().parents[3] / "checkpoints" / "session2" / "base-best.pt"
-)
+REPOSITORY_WEIGHTS = REPOSITORY_ROOT / "checkpoints" / "session2" / "base-best.pt"
 #: Lichess's model of winning chances, ``v = 2 / (1 + exp(-k * cp)) - 1``, gives the slope.
 CP_SLOPE = 0.00368208
 #: ``|v|`` is clipped to this before conversion, so scores stay within about 2,000 cp.
@@ -44,9 +43,20 @@ MODES = ("mcts", "policy")
 DEVICES = ("auto", "cpu", "cuda")
 
 
+def repository_hub_weights(model: str = "base") -> Path:
+    """Where ``chessnet download-weights --source hf`` puts a Hub model in this repository."""
+    return REPOSITORY_ROOT / "checkpoints" / "hf" / f"chessnet-{model}" / "model.safetensors"
+
+
 def default_weights() -> str:
-    """``CHESSNET_WEIGHTS`` if set, else the chosen network in this repository."""
-    return os.environ.get("CHESSNET_WEIGHTS") or str(REPOSITORY_WEIGHTS)
+    """``CHESSNET_WEIGHTS`` if set, else the chosen network in this repository: the training
+    checkpoint, or its Hugging Face copy when only that was downloaded."""
+    configured = os.environ.get("CHESSNET_WEIGHTS")
+    if configured:
+        return configured
+    if not REPOSITORY_WEIGHTS.is_file() and repository_hub_weights().is_file():
+        return str(repository_hub_weights())
+    return str(REPOSITORY_WEIGHTS)
 
 
 def value_to_cp(value: float) -> int:

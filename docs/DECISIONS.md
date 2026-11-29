@@ -790,3 +790,74 @@ Versions move; check again before relying on them.
   of its own, triggered by changes under `web/`, so the Python CI stays independent.
 - No UI framework: TypeScript with cm-chessboard and chess.js, and the engine in a Web
   Worker. React would bring react-chessboard, but the app does not need it.
+
+## 2026-11-29: Hugging Face model release
+
+**Context.** The released network (`base`, weights `chessnet-base-e1-20261126`) and the
+equal-compute comparison network (`wide`) are published on the Hugging Face Hub, with cards
+others can rely on. The owner decided (2026-11-29): the repositories
+`nikaata007/chessnet-base`, `nikaata007/chessnet-wide` and the dataset
+`nikaata007/chessnet-lichess-2000plus`, created empty with the owner's token; weights under
+MIT, the dataset under CC0-1.0 with attribution to Lichess; `wide` with a shorter card that
+base's card links to; `huggingface_hub` as an optional extra.
+
+**Weights format.** `model.safetensors` (the state dict, batch-norm buffers included) plus
+`config.json` (format 1: preset and sizes, input planes, policy size, value head, encoding
+version, and the training commit, step and dataset manifest hash). Loading needs no pickle
+and refuses another config format, encoding version or input and output sizes, as
+checkpoints do. The safetensors file's only metadata is `{"format": "pt"}`, so an export is
+byte-for-byte reproducible (a test checks), which lets the SHA-256 of the published files be
+fixed in the code. Outputs match the `.pt` checkpoint bit for bit on the CPU.
+
+**Dependencies.** `safetensors` 0.8.0 (Apache-2.0, abi3 wheels, no required dependencies)
+is a core dependency, because the engine loads `.safetensors` files. `huggingface_hub` is
+the `hf` extra: only `chessnet hf-upload` imports it. Downloading needs neither:
+`download-weights --source hf` fetches the Hub's `resolve/v1.0.0/<file>` URLs with plain
+HTTPS and checks the SHA-256 fixed in `chessnet.weights.HUB_MODELS`, exactly like the GitHub
+path. Without `checkpoints/session2/base-best.pt` the engine's default falls back to
+`checkpoints/hf/chessnet-base/model.safetensors`, so a fresh clone plays after either
+download.
+
+**The ONNX files.** Re-exporting `base-best.pt` reproduces the release's `base-best.onnx`
+byte for byte (same SHA-256), so base's `model.onnx` is the released file. `wide`'s is a new
+export. Staging compares ONNX Runtime with PyTorch on 256 positions from random legal games
+(largest difference allowed 1e-4; measured 9e-6 for base and 6e-6 for wide). Uniformly random
+planes are not positions: on them the two differ by up to 3e-3, so they are not used.
+
+**The cards** (`chessnet hf-card`) are written from recorded values only: the checkpoint
+(configuration, optimizer settings, training state, validation metrics), the dataset
+manifest (which must have the SHA-256 the checkpoint records), `docs/TRAINING.md` (the
+session results that name the checkpoint's commit, and the GPU hours table), `docs/MODEL_CARD.md`
+(the 800 to 1,600 playouts gap, the comparison with wide), `README.md` (the rating caveat and
+the limitations, verbatim), `LICENSE` (the author) and the evaluation results (which must
+carry the checkpoint's SHA-256), whose tables are drawn by the code that writes
+`docs/MODEL_CARD.md`. A missing value stops the card, except for the few in
+`MAY_BE_UNRECORDED` (hardware, wall time, GPU hours, Adam's betas, the gap), which are
+written as "not recorded" and listed. Tests: a snapshot of both cards from fixture sources,
+each missing-value case, and the parsers against this repository's real docs, so an edit
+that breaks a card fails CI. For `wide`, GPU hours are not recorded separately (it trained
+next to base in one 10.10-GPU-hour session); its card says so and gives its 8.73 h run time.
+
+- **Evaluation metadata: none in the YAML.** The Hub's current format for evaluation
+  results (`.eval_results/` files) accepts only Hub datasets registered as benchmarks (an
+  allow-list, in beta); `model-index` was the spec made for Papers with Code's leaderboards.
+  Neither fits a Stockfish ladder or puzzle accuracy, so the results are in the card's
+  tables.
+- `library_name: chessnet` (the library that loads the files; the Hub knows no such
+  library, so there is no "use this model" snippet), the tags `chess`, `game-playing`,
+  `alphazero`, `mcts`, `pytorch`, `onnx`, the dataset in `datasets:`, and no `pipeline_tag`
+  (no Hub task fits a supervised policy-value network).
+
+**Uploads** (`chessnet hf-upload`, `HfApi.upload_folder`): the staged folder is compared
+with the repository's `main`, file by file (SHA-256 for LFS files, the git blob id for the
+others), and only what differs is committed, in one commit; a re-run uploads nothing. The
+tag `v1.0.0` is created once and never moved: an existing tag must hold the same weights,
+and otherwise nothing is uploaded (new weights get a new tag). Later card edits go to
+`main` only. The repository must exist; the token comes from `HF_TOKEN` in the environment
+only (`uv run --env-file .env ...`) and is never printed. Tests use an in-memory Hub.
+
+**Supply chain.** Besides `microsoft/onnxruntime`, the GitHub repository of `onnxscript`
+(`microsoft/onnxscript`), which the ONNX export uses, returns 404. Their PyPI packages are
+still served, so the `onnx` extra pins the versions locked before the removal:
+`onnxruntime==1.32.0` (uploaded 2026-11-13) and `onnxscript==0.7.2` (2026-09-09), with the
+lockfile's hashes.

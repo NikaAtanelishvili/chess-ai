@@ -704,3 +704,89 @@ engine ships, scores 100%. The ladder rated MCTS 800 above its top level (84% at
   that a Lichess bot rating would be the real-world check.
 - `chessnet ladder --name` gives a run its own results file and model card section, and
   `--import-results --merge` adds the levels of a later run to an earlier ladder.
+
+## 2026-11-29: Groundwork for v1.1 (Hugging Face releases, browser app): checked facts
+
+**Context.** v1.1 adds Hugging Face releases of the model and the dataset, and an app that
+plays in the browser: the network in ONNX Runtime Web, the search in TypeScript in a Web
+Worker, hosted on GitHub Pages. These facts were checked on 2026-11-29 against the PyPI and
+npm registries, the libraries themselves, the vendors' docs and direct HTTP requests.
+Versions move; check again before relying on them.
+
+**Hugging Face Hub.**
+- `huggingface_hub` 2.5.0 (PyPI, 2026-11-26), Apache-2.0, Python 3.10 or later. The CLI
+  is `hf`: `hf auth login|whoami`, `hf repos create`, `hf repos tag create`, `hf upload`,
+  `hf download`. In 2.x there is no `upload_large_folder` and no `upload-large-folder`
+  command.
+- Large, resumable uploads: `HfApi.upload_folder` (or `hf upload`) with `hf_xet`, which is
+  installed by default. It streams the files, splits large folders into several commits,
+  and resumes on a re-run: committed files are skipped and uploaded data is deduplicated.
+  `upload_file` takes files up to 50 GB; `HfApi.create_tag` tags a revision.
+- Credentials: the gitignored `.env` defines `HF_TOKEN` and `HF_USERNAME`, and `whoami`
+  through the library and through the CLI returns that user. The token is fine-grained,
+  with write access to all of the user's repositories (user-scoped `repo.write`).
+- Browsers can fetch files from the Hub. With an `Origin` header for the Pages site,
+  `https://huggingface.co/<repo>/resolve/<revision>/<file>` answers with
+  `Access-Control-Allow-Origin` set to that origin, both directly and on the redirect for
+  large files; the CDN behind the redirect (`us.aws.cdn.hf.co`, Xet storage) answers with
+  `Access-Control-Allow-Origin: *`, and a preflight for `Range` requests is allowed.
+
+**ONNX Runtime Web.**
+- `onnxruntime-web` 1.31.1 (npm, 2026-10-26), MIT. Execution providers: `wasm` (the CPU,
+  default, every operator), `webgpu`, `webnn` and `webgl`, which support a subset of the
+  operators.
+- Multithreaded WASM runs only when the browser supports WebAssembly threads and the page
+  is `crossOriginIsolated`, which needs `Cross-Origin-Opener-Policy: same-origin` and
+  `Cross-Origin-Embedder-Policy: require-corp` (or `credentialless`). `env.wasm.numThreads`
+  defaults to 0, automatic (in browsers the smaller of 4 and half the logical cores); 1
+  forces one thread. The docs imply, without stating it, that a page that is not isolated
+  runs on one thread: to be measured.
+- `env.wasm.proxy` runs inference in a worker of its own, but not with WebGPU and not
+  under a strict content security policy; the app runs the engine in its own worker.
+- WebGPU: out of the box in Chrome and Edge on Windows, macOS, Android and ChromeOS (the
+  ONNX Runtime docs). caniuse: Chrome and Edge 113 and later, Chrome for Android, Safari 26
+  on iOS (partial on macOS); Firefox only behind a flag. Secure contexts only; Pages serves
+  HTTPS.
+- **Risk:** the project's GitHub repository (github.com/microsoft/onnxruntime) answers
+  404 since about 2026-11-18, without an official statement (press reports). The npm
+  packages (`onnxruntime-web`, `-common` and `-node` 1.31.1) and the docs at
+  onnxruntime.ai are still available. Mitigation: pin 1.31.1 in the lockfile, serve its
+  WASM files from the app's own origin, and look again at the browser speed test.
+
+**GitHub Pages.**
+- It cannot set response headers, so no COOP or COEP: a feature request has been open
+  since 2022, and GitHub staff wrote in 2023 that there is no ETA. If multithreaded WASM is
+  needed, the options are the `coi-serviceworker` workaround (MIT: a service worker adds
+  the headers; it reloads the page on the first visit, must be a separate file on the same
+  origin, and users report reload loops and breakage), single-threaded WASM, WebGPU, or a
+  host that sets headers (Cloudflare Pages or Netlify, with a `_headers` file).
+- Limits: a published site of at most 1 GB, a soft bandwidth limit of 100 GB a month, and
+  a 10-minute deployment timeout; the soft limit of 10 builds an hour does not apply to
+  Actions workflows. The 14 MB model would fit if it had to be bundled.
+
+**Web libraries** (licences from npm and from each repository's licence file):
+
+| Library | Version | Licence | Note |
+|---------|---------|---------|------|
+| chess.js | 1.4.0 | BSD-2-Clause | rules, SAN, FEN, PGN; no dependencies |
+| cm-chessboard | 8.15.8 | MIT | board UI without a framework or dependencies; extensions for markers, promotion, arrows, accessibility |
+| react-chessboard | 5.12.4 | MIT | needs React (and dnd-kit) |
+| chessboard-element | 1.2.0 | MIT | a web component (Lit) |
+| chessboardjs | 1.0.0 | MIT | needs jQuery |
+| chessground | 9.2.1 / 10.5.0 (`@lichess-org/chessground`) | GPL-3.0-or-later | excluded: copyleft |
+| chessops | 0.15.2 | GPL-3.0-or-later | excluded: copyleft |
+| onnxruntime-web | 1.31.1 | MIT | |
+| coi-serviceworker | 0.1.7 | MIT | only if cross-origin isolation is needed |
+
+**Proposed frontend toolchain** (pending the owner's decision):
+- Vite 8.4 (MIT) and TypeScript 7.0 (Apache-2.0, the native compiler) in strict mode;
+  Vitest 5.1 (MIT) with V8 coverage for unit and parity tests; Playwright 1.65
+  (Apache-2.0) for end-to-end tests in Chromium and Firefox.
+- Biome 2.6 (MIT or Apache-2.0) to lint and format: one tool, independent of the
+  TypeScript compiler's API. typescript-eslint 8.74 accepts only TypeScript below 6.1, so
+  ESLint with Prettier would hold the project at TypeScript 6.0.
+- pnpm 12 (MIT; 12.15 installed, 12.23 current), pinned with `packageManager` in
+  `web/package.json`, and Node 24 (24.22.1 installed) in `web/.nvmrc`. A web CI workflow
+  of its own, triggered by changes under `web/`, so the Python CI stays independent.
+- No UI framework: TypeScript with cm-chessboard and chess.js, and the engine in a Web
+  Worker. React would bring react-chessboard, but the app does not need it.

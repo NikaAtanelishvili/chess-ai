@@ -14,7 +14,7 @@ datasets:
 
 # chessnet-base
 
-The policy-value network of [chessnet](https://github.com/NikaAtanelishvili/chess-ai), an AlphaZero-style chess engine. Unlike AlphaZero, it learned by supervised learning from 77,107,653 positions of 979,935 Lichess games between players rated 2000 or more, not by self-play. Weights `chessnet-base-e1-20261126`, released with chessnet 1.0.0 (tag `v1.0.0` here and on GitHub).
+The policy-value network of [chessnet](https://github.com/NikaAtanelishvili/chess-ai), an AlphaZero-style chess engine. Unlike AlphaZero, it learned by supervised learning from 77,107,653 positions of 979,935 Lichess games between players rated 2000 or more, not by self-play. Weights `chessnet-base-e1-20261126` (`e1` is input encoding version 1, not an epoch: the checkpoint is from epoch 5 of 5), released with chessnet 1.0.0 (tag `v1.0.0` here and on GitHub).
 
 Given a position, the network returns a probability for each of its 4,672 move slots (the policy) and the chances of a win, a draw and a loss for the side to move (the value). Monte Carlo tree search (PUCT) uses both: the policy steers which moves the search explores, and the value scores the positions it reaches, in place of playing games out. The network alone predicts the move a 2000+ player made 54.7% of the time; with 800 playouts of search per move it rates 2557 on Stockfish's limited-strength UCI_Elo scale, which is not a human rating (see the caveat below).
 
@@ -134,14 +134,14 @@ Generated from the results files by the code that writes the repository's [docs/
 
 | Match | Games | W / D / L | Score | Elo (95% CI) | Target |
 |-------|------:|-----------|------:|--------------|--------|
-| policy vs random | 100 | 95 / 5 / 0 | 97.5% | +636 (+525 to +975) | score >= 98% |
-| policy-safe vs random | 100 | 100 / 0 / 0 | 100.0% | +inf (+566 to +inf) | score >= 98% |
-| MCTS 400 vs policy | 100 | 100 / 0 / 0 | 100.0% | +inf (+566 to +inf) | score > 55% |
-| MCTS 800 vs Stockfish UCI_Elo 1320 | 50 | 50 / 0 / 0 | 100.0% | +inf (+446 to +inf) | non-zero score |
-| MCTS 800 vs Stockfish Skill Level 0 | 50 | 50 / 0 / 0 | 100.0% | +inf (+446 to +inf) | - |
+| policy vs random (see the note below) | 100 | 95 / 5 / 0 | 97.5% | +636 (+525 to +975) | score >= 98% |
+| policy-safe vs random | 100 | 100 / 0 / 0 | 100.0% | ≥ +566 (perfect score, upper bound undefined) | score >= 98% |
+| MCTS 400 vs policy | 100 | 100 / 0 / 0 | 100.0% | ≥ +566 (perfect score, upper bound undefined) | score > 55% |
+| MCTS 800 vs Stockfish UCI_Elo 1320 | 50 | 50 / 0 / 0 | 100.0% | ≥ +446 (perfect score, upper bound undefined) | non-zero score |
+| MCTS 800 vs Stockfish Skill Level 0 | 50 | 50 / 0 / 0 | 100.0% | ≥ +446 (perfect score, upper bound undefined) | - |
 | wide-best vs base, 800 playouts each | 50 | 12 / 25 / 13 | 49.0% | -7 (-76 to +62) | - |
 | wide-best vs base, 1 s per move each | 50 | 13 / 29 / 8 | 55.0% | +35 (-27 to +99) | - |
-| wide-best vs base, 1 s per move each (laptop CPU) | 20 | 0 / 2 / 18 | 5.0% | -512 (-inf to -353) | - |
+| wide-best vs base, 1 s per move each (laptop CPU) | 20 | 0 / 2 / 18 | 5.0% | -512 (≤ -353, lower bound undefined) | - |
 
 Puzzles, first move: 2000 sampled from lichess_db_puzzle.csv.zst (seed 0).
 
@@ -151,6 +151,8 @@ Puzzles, first move: 2000 sampled from lichess_db_puzzle.csv.zst (seed 0).
 | mcts-800 | 99.4% | 98.0% | 92.2% | 84.6% | 93.5% |
 
 The Kaggle run hung after MCTS 800 vs Stockfish UCI_Elo 1320 (fixed since). That match's results were recovered from the kernel log; its PGN was lost.
+
+**Against a random mover** the policy scores well.
 
 policy-safe vs random was played on 11th Gen Intel(R) Core(TM) i3-1115G4 @ 3.00GHz (cpu), 1 game at a time.
 
@@ -164,8 +166,8 @@ wide-best vs base, 1 s per move each (laptop CPU) was played on 11th Gen Intel(R
 
 | Stockfish UCI_Elo (skill level) | Games | W / D / L | Score | Elo difference (95% CI) |
 |---------------------------------|------:|-----------|------:|-------------------------|
-| 1500 (1.5) | 40 | 40 / 0 / 0 | 100.0% | +inf (+407 to +inf) |
-| 1700 (2.8) | 40 | 40 / 0 / 0 | 100.0% | +inf (+407 to +inf) |
+| 1500 (1.5) | 40 | 40 / 0 / 0 | 100.0% | ≥ +407 (perfect score, upper bound undefined) |
+| 1700 (2.8) | 40 | 40 / 0 / 0 | 100.0% | ≥ +407 (perfect score, upper bound undefined) |
 | 1900 (3.8) | 40 | 35 / 4 / 1 | 92.5% | +436 (+315 to +803) |
 | 2100 (4.6) | 40 | 33 / 2 / 5 | 85.0% | +301 (+186 to +531) |
 | 2300 (5.5) | 40 | 33 / 1 / 6 | 83.8% | +285 (+169 to +508) |
@@ -199,7 +201,7 @@ Played in 2 runs: UCI_Elo 1500, 1700, 1900, 2100 and 2300 on 2026-11-27 (2 x Tes
 
 | Stockfish UCI_Elo (skill level) | Games | W / D / L | Score | Elo difference (95% CI) |
 |---------------------------------|------:|-----------|------:|-------------------------|
-| 2100 (4.6) | 40 | 37 / 2 / 1 | 95.0% | +512 (+367 to +inf) |
+| 2100 (4.6) | 40 | 37 / 2 / 1 | 95.0% | +512 (≥ +367, upper bound undefined) |
 | 2300 (5.5) | 40 | 34 / 2 / 4 | 87.5% | +338 (+218 to +613) |
 | 2500 (6.8) | 40 | 29 / 6 / 5 | 80.0% | +241 (+140 to +399) |
 | 2700 (8.9) | 40 | 12 / 14 / 14 | 47.5% | -17 (-107 to +70) |
@@ -208,7 +210,7 @@ Played in 2 runs: UCI_Elo 1500, 1700, 1900, 2100 and 2300 on 2026-11-27 (2 x Tes
 
 ## How to use
 
-With [chessnet](https://github.com/NikaAtanelishvili/chess-ai), which needs [uv](https://docs.astral.sh/uv/):
+With [chessnet](https://github.com/NikaAtanelishvili/chess-ai), which needs [uv](https://docs.astral.sh/uv/). `download-weights --source hf` needs chessnet ≥ 1.1. Until v1.1.0 is released, install chessnet from `main`, as below (`git clone` checks out `main`).
 
 ```bash
 git clone https://github.com/NikaAtanelishvili/chess-ai && cd chess-ai
@@ -217,7 +219,7 @@ uv run chessnet download-weights --source hf  # nikaata007/chessnet-base at v1.0
 uv run chessnet play                           # play it in the terminal
 ```
 
-`download-weights --source hf` saves `model.safetensors` and `config.json` in `checkpoints/hf/chessnet-base/`, where the engine finds them. For a chess GUI, add the UCI engine `.venv/bin/chessnet-uci` (`realpath .venv/bin/chessnet-uci` prints its full path); the [README](https://github.com/NikaAtanelishvili/chess-ai#in-a-chess-gui-uci) shows how for En Croissant and Cute Chess. The Hugging Face source needs chessnet 1.1 or later (the `main` branch until 1.1.0 is released); chessnet 1.0.0 gets the same weights from the GitHub release (`download-weights` without `--source`).
+`download-weights --source hf` saves `model.safetensors` and `config.json` in `checkpoints/hf/chessnet-base/`, where the engine finds them. For a chess GUI, add the UCI engine `.venv/bin/chessnet-uci` (`realpath .venv/bin/chessnet-uci` prints its full path); the [README](https://github.com/NikaAtanelishvili/chess-ai#in-a-chess-gui-uci) shows how for En Croissant and Cute Chess. chessnet 1.0.0 gets the same weights from the GitHub release (`download-weights` without `--source`).
 
 In Python, `load_network` builds the network from `config.json` and loads `model.safetensors`:
 

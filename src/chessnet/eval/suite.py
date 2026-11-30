@@ -25,7 +25,7 @@ from typing import Any
 
 from chessnet import __version__
 from chessnet.eval.arena import run_match, write_pgn
-from chessnet.eval.elo import format_elo
+from chessnet.eval.elo import format_elo_interval
 from chessnet.eval.openings import load_openings
 from chessnet.eval.players import PlayerSpec, uci_option_range
 from chessnet.eval.puzzles import BUCKETS, Puzzle, read_puzzles, sample_puzzles, solve_puzzles
@@ -521,10 +521,8 @@ def summary_table(results: dict[str, Any]) -> str:
         if match["score"] is None:
             score, elo = "-", "-"
         else:
-            low, high = match["elo_95"]
-            interval = f"{_elo_text(low, False)} to {_elo_text(high, True)}"
             score = f"{match['score']:.1%}"
-            elo = f"{_elo_text(match['elo'], match['score'] >= 0.5)} ({interval})"
+            elo = format_elo_interval(match["elo"], match["elo_95"], match["score"])
         lines.append(
             f"| {name} | {match['games']} | {match['wins']} / {match['draws']} / "
             f"{match['losses']} | {score} | {elo} | {match['target'] or '-'} |"
@@ -595,12 +593,6 @@ def _percent(value: float | None) -> str:
 def _first_error(failures: list[dict[str, Any]]) -> str:
     """The first reason a game did not finish other than the wall-time limit."""
     return next(failure["reason"] for failure in failures if not failure["stopped"])
-
-
-def _elo_text(value: float | None, positive: bool) -> str:
-    if value is None:
-        return "+inf" if positive else "-inf"
-    return format_elo(value)
 
 
 def update_model_card(

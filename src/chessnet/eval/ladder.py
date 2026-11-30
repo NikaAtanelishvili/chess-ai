@@ -33,7 +33,7 @@ import numpy as np
 
 from chessnet import __version__
 from chessnet.eval.arena import run_match, write_pgn
-from chessnet.eval.elo import format_elo
+from chessnet.eval.elo import format_elo_estimate, format_elo_interval
 from chessnet.eval.openings import load_openings
 from chessnet.eval.players import PlayerSpec
 from chessnet.eval.suite import (
@@ -493,15 +493,6 @@ def _run_summary(results: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _elo_range(low: float | None, high: float | None) -> str:
-    def text(value: float | None, positive: bool) -> str:
-        if value is None:
-            return "+inf" if positive else "-inf"
-        return format_elo(value)
-
-    return f"{text(low, False)} to {text(high, True)}"
-
-
 def _rating_text(value: float | None) -> str:
     return "-" if value is None else f"{value:.0f}"
 
@@ -538,7 +529,7 @@ def ladder_table(results: dict[str, Any], card: Path | None = None) -> str:
         score = "-" if entry["score"] is None else f"{entry['score']:.1%}"
         elo = "-"
         if entry["score"] is not None:
-            elo = f"{format_elo(_infinite(entry))} ({_elo_range(*entry['elo_95'])})"
+            elo = format_elo_interval(entry["elo"], entry["elo_95"], entry["score"])
         lines.append(f"| {name} | {entry['games']} | {entry['wins']} / {entry['draws']} / "
                      f"{entry['losses']} | {score} | {elo} |")  # fmt: skip
     rating = results.get("rating")
@@ -559,7 +550,7 @@ def ladder_table(results: dict[str, Any], card: Path | None = None) -> str:
             score = "-" if point["score"] is None else f"{point['score']:.1%}"
             elo = rating_cell = "-"
             if point["score"] is not None:
-                elo = format_elo(_infinite(point))
+                elo = format_elo_estimate(point["elo"], point["elo_95"], point["score"])
                 rating_cell = (f"{_rating_text(point['rating'])} "
                                f"({_rating_range(*point['rating_95'])})")  # fmt: skip
             lines.append(f"| {point['simulations']} | {point['games']} | {point['wins']} / "
@@ -636,13 +627,6 @@ def _rating_sentence(rating: dict[str, Any], simulations: int) -> str:
     if top is not None:
         return head + f" It scored 50% or more at every level, up to UCI_Elo {top}."
     return head + f" It scored below 50% from the first level, UCI_Elo {bottom}."
-
-
-def _infinite(entry: dict[str, Any]) -> float:
-    """The entry's Elo, with a sweep's unbounded estimate as +-inf."""
-    if entry["elo"] is not None:
-        return float(entry["elo"])
-    return math.inf if entry["score"] > 0.5 else -math.inf
 
 
 # The chart: one series, its 95% intervals, light and dark ink from the reference palette.

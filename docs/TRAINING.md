@@ -356,8 +356,10 @@ this project so far, from the kernel logs:
 | 2026-11-28 | `chessnet-eval`, bracket | T4 x2 | MCTS 800 at 2500 and 2700, MCTS 1600's ladder | 2.00 |
 | | | | **Total** | **about 24.5** |
 
-Training the released network took 10.1 GPU hours. The 8.5 hours lost to the hung
-evaluation led to the supervised workers (DECISIONS.md, "Hang-proof evaluation runs").
+Training the released network took 10.1 GPU hours. Training `wide` took 8.73 GPU-hours on
+the second T4, in the same Kaggle session as base (quota counted once: 10.1 h total). The
+8.5 hours lost to the hung evaluation led to the supervised workers (DECISIONS.md,
+"Hang-proof evaluation runs").
 
 ### Steps
 

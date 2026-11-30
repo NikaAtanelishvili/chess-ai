@@ -14,7 +14,7 @@ datasets:
 
 # chessnet-wide
 
-A wider version of [chessnet-base](https://huggingface.co/nikaata007/chessnet-base), the network chessnet plays with, trained on the same data with the same recipe for an equal-compute comparison: 4 residual blocks of 64 filters (626,380 parameters), trained on the second GPU of the session that trained base. Weights `chessnet-wide-e1-20261126`, published with chessnet 1.0.0's evaluation (tag `v1.0.0`). The input encoding, the heads, the data, the usage and the limitations are those of [chessnet-base](https://huggingface.co/nikaata007/chessnet-base); this card gives what differs.
+A wider version of [chessnet-base](https://huggingface.co/nikaata007/chessnet-base), the network chessnet plays with, trained on the same data with the same recipe for an equal-compute comparison: 4 residual blocks of 64 filters (626,380 parameters), trained on the second GPU of the session that trained base. Weights `chessnet-wide-e1-20261126` (`e1` is input encoding version 1, not an epoch: the checkpoint is from epoch 2 of 2), published with chessnet 1.0.0's evaluation (tag `v1.0.0`). The input encoding, the heads, the data, the usage and the limitations are those of [chessnet-base](https://huggingface.co/nikaata007/chessnet-base); this card gives what differs.
 
 | File | Contents |
 |------|----------|
@@ -57,7 +57,7 @@ Supervised learning on human games: the policy learns the move played (cross-ent
 | Seed | 0 |
 | Hardware | one T4 GPU (GPU 1 of Kaggle's T4 x2 machine) |
 | Wall time | 8.73 h |
-| GPU hours | not recorded separately: this run took 8.73 h on its GPU, next to another run on the session's other GPU; the session counted 10.10 GPU hours |
+| GPU hours | 8.73 on the second T4, in the same Kaggle session as base (quota counted once: 10.1 h total) |
 
 ## Results
 
@@ -91,7 +91,7 @@ The matches, from base's full evaluation suite:
 |-------|------:|-----------|------:|--------------|--------|
 | wide-best vs base, 800 playouts each | 50 | 12 / 25 / 13 | 49.0% | -7 (-76 to +62) | - |
 | wide-best vs base, 1 s per move each | 50 | 13 / 29 / 8 | 55.0% | +35 (-27 to +99) | - |
-| wide-best vs base, 1 s per move each (laptop CPU) | 20 | 0 / 2 / 18 | 5.0% | -512 (-inf to -353) | - |
+| wide-best vs base, 1 s per move each (laptop CPU) | 20 | 0 / 2 / 18 | 5.0% | -512 (≤ -353, lower bound undefined) | - |
 
 wide-best vs base, 1 s per move each was played 2 games at a time.
 
@@ -99,7 +99,7 @@ wide-best vs base, 1 s per move each (laptop CPU) was played on 11th Gen Intel(R
 
 ## How to use
 
-With [chessnet](https://github.com/NikaAtanelishvili/chess-ai), which needs [uv](https://docs.astral.sh/uv/):
+With [chessnet](https://github.com/NikaAtanelishvili/chess-ai), which needs [uv](https://docs.astral.sh/uv/). `download-weights --source hf` needs chessnet ≥ 1.1. Until v1.1.0 is released, install chessnet from `main`, as below (`git clone` checks out `main`).
 
 ```bash
 git clone https://github.com/NikaAtanelishvili/chess-ai && cd chess-ai
@@ -108,7 +108,7 @@ uv run chessnet download-weights --source hf --model wide  # nikaata007/chessnet
 uv run chessnet play --weights checkpoints/hf/chessnet-wide/model.safetensors
 ```
 
-The UCI engine `.venv/bin/chessnet-uci` takes the same path in its `Weights` option. The Hugging Face source needs chessnet 1.1 or later (the `main` branch until 1.1.0 is released).
+The UCI engine `.venv/bin/chessnet-uci` takes the same path in its `Weights` option.
 
 In Python, `load_network` builds the network from `config.json` and loads `model.safetensors`:
 

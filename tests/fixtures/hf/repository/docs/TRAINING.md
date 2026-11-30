@@ -8,7 +8,8 @@
 | 2026-11-25 | `chessnet-train`, session 2 | T4 x2 | base (10.08 h) and wide (8.73 h) at once | 10.10 |
 | | | | **Total** | **about 10.2** |
 
-Training the released network took 10.1 GPU hours.
+Training the released network took 10.1 GPU hours. Training `wide` took 8.73 GPU-hours on the second T4, in the
+same Kaggle session as base (quota counted once: 10.1 h total).
 
 ## Session 1 results (2026-11-25)
 

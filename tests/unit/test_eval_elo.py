@@ -4,7 +4,14 @@ import math
 
 import pytest
 
-from chessnet.eval.elo import MatchStats, elo_from_score, format_elo, score_interval
+from chessnet.eval.elo import (
+    MatchStats,
+    elo_from_score,
+    format_elo,
+    format_elo_estimate,
+    format_elo_interval,
+    score_interval,
+)
 
 
 def test_elo_from_score() -> None:
@@ -62,3 +69,27 @@ def test_match_stats() -> None:
     assert format_elo(-35.4) == "-35"
     with pytest.raises(ValueError, match="no games"):
         score_interval(0, 0, 0)
+
+
+@pytest.mark.parametrize(
+    ("wins", "draws", "losses", "cell", "estimate"),
+    [
+        (95, 5, 0, "+636 (+525 to +975)", "+636"),
+        (100, 0, 0, "≥ +566 (perfect score, upper bound undefined)", "≥ +566"),
+        (0, 0, 100, "≤ -566 (zero score, lower bound undefined)", "≤ -566"),
+        (37, 2, 1, "+512 (≥ +367, upper bound undefined)", "+512"),
+        (0, 2, 18, "-512 (≤ -353, lower bound undefined)", "-512"),
+    ],
+)
+def test_open_intervals_are_shown_in_words(
+    wins: int, draws: int, losses: int, cell: str, estimate: str
+) -> None:
+    """Results files store an unbounded end as null; tables never print +inf or -inf."""
+    stats = MatchStats(wins, draws, losses)
+
+    def stored(value: float) -> float | None:
+        return None if math.isinf(value) else value
+
+    elo, interval = stored(stats.elo), [stored(end) for end in stats.elo_interval]
+    assert format_elo_interval(elo, interval, stats.score) == cell
+    assert format_elo_estimate(elo, interval, stats.score) == estimate

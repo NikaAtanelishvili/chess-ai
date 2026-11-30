@@ -92,6 +92,14 @@ def test_the_base_card_holds_every_required_value(sources: dict[str, CardSources
         "**+94 Elo per doubling** (95% CI +62 to +129)",
         f"![Rating against playouts on Stockfish's scale]({CHART_PATH})",
         "  author = {Test Author},",
+        "Weights `chessnet-base-e1-20261126` (`e1` is input encoding version 1, not an epoch: "
+        "the checkpoint is from epoch 5 of 5)",
+        "| policy vs random (see the note below) | 100 | 95 / 5 / 0 | 97.5% |",
+        "\n**Against a random mover** the policy scores well.\n",
+        "| policy-safe vs random | 100 | 100 / 0 / 0 | 100.0% | ≥ +566 (perfect score, upper "
+        "bound undefined) |",
+        "`download-weights --source hf` needs chessnet ≥ 1.1. Until v1.1.0 is released, "
+        "install chessnet from `main`",
     ):
         assert expected in text, expected
     caveat = (sources["base"].repository / "README.md").read_text().split("\n\n")[3]
@@ -100,17 +108,26 @@ def test_the_base_card_holds_every_required_value(sources: dict[str, CardSources
     assert text.count(f"]({CHART_PATH})") == 1  # the chart once, not again in the full tables
 
 
-def test_the_wide_card_says_what_it_does_not_record(sources: dict[str, CardSources]) -> None:
+def test_the_wide_card_reads_its_gpu_hours(sources: dict[str, CardSources]) -> None:
     card = model_card("wide", sources["wide"])
-    assert card.not_recorded == ("GPU hours",)
+    assert card.not_recorded == ()
     assert (
-        "| GPU hours | not recorded separately: this run took 8.73 h on its GPU, next to another "
-        "run on the session's other GPU; the session counted 10.10 GPU hours |"
+        "| GPU hours | 8.73 on the second T4, in the same Kaggle session as base (quota counted "
+        "once: 10.1 h total) |"
     ) in card.text
+    assert "the checkpoint is from epoch 2 of 2)" in card.text
+    assert "-512 (≤ -353, lower bound undefined)" in card.text
     assert "| Hardware | one T4 GPU (GPU 1 of Kaggle's T4 x2 machine) |" in card.text
     assert "- **Wide vs base at equal time:** on a T4, wide scores 55%" in card.text
     assert card.text.count("| wide-best vs base") == 3  # only wide's matches
     assert card.files == {}
+    edit(sources["wide"].repository / "docs/TRAINING.md", "Training `wide` took", "Wide took")
+    unrecorded = model_card("wide", sources["wide"])
+    assert unrecorded.not_recorded == ("GPU hours",)
+    assert (
+        "| GPU hours | not recorded separately: this run took 8.73 h on its GPU, next to another "
+        "run on the session's other GPU; the session counted 10.10 GPU hours |"
+    ) in unrecorded.text
 
 
 def edit(path: Path, old: str, new: str) -> None:
@@ -162,6 +179,9 @@ def other_results(sources: CardSources) -> None:
          "README.md has no section '## Limitations'"),
         (lambda s: (s.repository / "LICENSE").write_text("MIT License\n"),
          "LICENSE names no copyright holder"),
+        (lambda s: edit(s.repository / "docs/MODEL_CARD.md", "- **Against a random mover**",
+                        "- **Random mover**"),
+         "no note on the matches against a random mover"),
     ],
 )  # fmt: skip
 def test_a_missing_required_value_stops_the_card(
@@ -195,13 +215,19 @@ def test_the_card_reads_the_repository_docs() -> None:
     assert (base.gpu, base.machine, base.wall_time) == ("GPU 0", "T4 x2", "10.08 h")
     assert (base.epochs_steps, base.gpu_hours) == ("5, 187,860 (completed)", "10.1")
     wide = card_module._training_run(REPO, "wide", commit, released=False)
-    assert (wide.gpu, wide.wall_time, wide.gpu_hours) == ("GPU 1", "8.73 h", None)
+    assert (wide.gpu, wide.wall_time, wide.gpu_hours) == ("GPU 1", "8.73 h", "8.73")
+    assert wide.gpu_hours_note == (
+        "on the second T4, in the same Kaggle session as base (quota counted once: 10.1 h total)"
+    )
     assert wide.session_gpu_hours == "10.10"
     readme = (REPO / "README.md").read_text()
     caveat = card_module._paragraph(readme, CAVEAT_START, "the caveat", "README.md")
     assert "Lichess bot account" in caveat
     assert card_module._author(REPO) == "Nikoloz Atanelishvili"
     assert len(card_module._wide_bullets(REPO)) == 2
+    full = json.loads((REPO / "eval/results/base-best.full.json").read_text())
+    noted = card_module._with_random_note(full, REPO)
+    assert "the 1.0.0 release counts policy-safe" in noted["notes"][-1]
     ladders = card_module._ladders(REPO / "eval/results", "base-best",
                                    card_module.HUB_MODELS["base"].checkpoint_sha256)  # fmt: skip
     gap = card_module._gap(REPO, ladders, card_module._Unrecorded())

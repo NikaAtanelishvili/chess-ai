@@ -835,8 +835,9 @@ carry the checkpoint's SHA-256), whose tables are drawn by the code that writes
 `MAY_BE_UNRECORDED` (hardware, wall time, GPU hours, Adam's betas, the gap), which are
 written as "not recorded" and listed. Tests: a snapshot of both cards from fixture sources,
 each missing-value case, and the parsers against this repository's real docs, so an edit
-that breaks a card fails CI. For `wide`, GPU hours are not recorded separately (it trained
-next to base in one 10.10-GPU-hour session); its card says so and gives its 8.73 h run time.
+that breaks a card fails CI. `wide` trained next to base in the same Kaggle session; at the
+owner's request `docs/TRAINING.md` records its GPU hours (8.73 on the second T4, the quota
+counted once), and its card reads them from there.
 
 - **Evaluation metadata: none in the YAML.** The Hub's current format for evaluation
   results (`.eval_results/` files) accepts only Hub datasets registered as benchmarks (an

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 #: Two-sided 95% quantile of the normal distribution.
@@ -77,3 +78,40 @@ def format_elo(value: float) -> str:
     if math.isinf(value):
         return "+inf" if value > 0 else "-inf"
     return f"{value:+.0f}"
+
+
+def format_elo_estimate(elo: float | None, interval: Sequence[float | None], score: float) -> str:
+    """An Elo difference as the tables show it: ``+285``, or for a perfect (zero) score,
+    which has no estimate, its bound ``≥ +566`` (``≤ -566``).
+
+    ``None`` stands for an unbounded value: results files hold no infinity.
+    """
+    low, high = interval
+    if score >= 1.0 and low is not None:
+        return f"≥ {format_elo(low)}"
+    if score <= 0.0 and high is not None:
+        return f"≤ {format_elo(high)}"
+    return format_elo(math.nan if elo is None else elo)
+
+
+def format_elo_interval(elo: float | None, interval: Sequence[float | None], score: float) -> str:
+    """An Elo difference and its 95% interval, as the tables show them.
+
+    ``+636 (+525 to +975)``. A perfect score has no estimate and no upper bound:
+    ``≥ +566 (perfect score, upper bound undefined)``, and a zero score likewise
+    ``≤ -566 (zero score, lower bound undefined)``. Otherwise an interval that is open at
+    one end reads ``+512 (≥ +367, upper bound undefined)``.
+    """
+    low, high = interval
+    estimate = format_elo_estimate(elo, interval, score)
+    if score >= 1.0:
+        return f"{estimate} (perfect score, upper bound undefined)"
+    if score <= 0.0:
+        return f"{estimate} (zero score, lower bound undefined)"
+    if high is None and low is not None:
+        return f"{estimate} (≥ {format_elo(low)}, upper bound undefined)"
+    if low is None and high is not None:
+        return f"{estimate} (≤ {format_elo(high)}, lower bound undefined)"
+    if low is None or high is None:
+        return f"{estimate} (interval undefined)"
+    return f"{estimate} ({format_elo(low)} to {format_elo(high)})"

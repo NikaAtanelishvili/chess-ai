@@ -83,8 +83,8 @@ on Stockfish's UCI_Elo scale and measures strength against playouts (last sectio
 | Match | Games | W / D / L | Score | Elo (95% CI) | Target |
 |-------|------:|-----------|------:|--------------|--------|
 | policy vs random | 20 | 16 / 4 / 0 | 90.0% | +382 (+255 to +761) | score >= 98% |
-| policy-safe vs random | 20 | 20 / 0 / 0 | 100.0% | +inf (+287 to +inf) | score >= 98% |
-| MCTS 400 vs policy | 20 | 20 / 0 / 0 | 100.0% | +inf (+287 to +inf) | score > 55% |
+| policy-safe vs random | 20 | 20 / 0 / 0 | 100.0% | ≥ +287 (perfect score, upper bound undefined) | score >= 98% |
+| MCTS 400 vs policy | 20 | 20 / 0 / 0 | 100.0% | ≥ +287 (perfect score, upper bound undefined) | score > 55% |
 
 Puzzles, first move: 500 from lichess_puzzles_500.csv.
 
@@ -102,13 +102,13 @@ Puzzles, first move: 500 from lichess_puzzles_500.csv.
 | Match | Games | W / D / L | Score | Elo (95% CI) | Target |
 |-------|------:|-----------|------:|--------------|--------|
 | policy vs random | 100 | 95 / 5 / 0 | 97.5% | +636 (+525 to +975) | score >= 98% |
-| policy-safe vs random | 100 | 100 / 0 / 0 | 100.0% | +inf (+566 to +inf) | score >= 98% |
-| MCTS 400 vs policy | 100 | 100 / 0 / 0 | 100.0% | +inf (+566 to +inf) | score > 55% |
-| MCTS 800 vs Stockfish UCI_Elo 1320 | 50 | 50 / 0 / 0 | 100.0% | +inf (+446 to +inf) | non-zero score |
-| MCTS 800 vs Stockfish Skill Level 0 | 50 | 50 / 0 / 0 | 100.0% | +inf (+446 to +inf) | - |
+| policy-safe vs random | 100 | 100 / 0 / 0 | 100.0% | ≥ +566 (perfect score, upper bound undefined) | score >= 98% |
+| MCTS 400 vs policy | 100 | 100 / 0 / 0 | 100.0% | ≥ +566 (perfect score, upper bound undefined) | score > 55% |
+| MCTS 800 vs Stockfish UCI_Elo 1320 | 50 | 50 / 0 / 0 | 100.0% | ≥ +446 (perfect score, upper bound undefined) | non-zero score |
+| MCTS 800 vs Stockfish Skill Level 0 | 50 | 50 / 0 / 0 | 100.0% | ≥ +446 (perfect score, upper bound undefined) | - |
 | wide-best vs base, 800 playouts each | 50 | 12 / 25 / 13 | 49.0% | -7 (-76 to +62) | - |
 | wide-best vs base, 1 s per move each | 50 | 13 / 29 / 8 | 55.0% | +35 (-27 to +99) | - |
-| wide-best vs base, 1 s per move each (laptop CPU) | 20 | 0 / 2 / 18 | 5.0% | -512 (-inf to -353) | - |
+| wide-best vs base, 1 s per move each (laptop CPU) | 20 | 0 / 2 / 18 | 5.0% | -512 (≤ -353, lower bound undefined) | - |
 
 Puzzles, first move: 2000 sampled from lichess_db_puzzle.csv.zst (seed 0).
 
@@ -165,8 +165,8 @@ wide-best vs base, 1 s per move each (laptop CPU) was played on 11th Gen Intel(R
 
 | Stockfish UCI_Elo (skill level) | Games | W / D / L | Score | Elo difference (95% CI) |
 |---------------------------------|------:|-----------|------:|-------------------------|
-| 1500 (1.5) | 40 | 40 / 0 / 0 | 100.0% | +inf (+407 to +inf) |
-| 1700 (2.8) | 40 | 40 / 0 / 0 | 100.0% | +inf (+407 to +inf) |
+| 1500 (1.5) | 40 | 40 / 0 / 0 | 100.0% | ≥ +407 (perfect score, upper bound undefined) |
+| 1700 (2.8) | 40 | 40 / 0 / 0 | 100.0% | ≥ +407 (perfect score, upper bound undefined) |
 | 1900 (3.8) | 40 | 35 / 4 / 1 | 92.5% | +436 (+315 to +803) |
 | 2100 (4.6) | 40 | 33 / 2 / 5 | 85.0% | +301 (+186 to +531) |
 | 2300 (5.5) | 40 | 33 / 1 / 6 | 83.8% | +285 (+169 to +508) |
@@ -204,7 +204,7 @@ Played in 2 runs: UCI_Elo 1500, 1700, 1900, 2100 and 2300 on 2026-11-27 (2 x Tes
 
 | Stockfish UCI_Elo (skill level) | Games | W / D / L | Score | Elo difference (95% CI) |
 |---------------------------------|------:|-----------|------:|-------------------------|
-| 2100 (4.6) | 40 | 37 / 2 / 1 | 95.0% | +512 (+367 to +inf) |
+| 2100 (4.6) | 40 | 37 / 2 / 1 | 95.0% | +512 (≥ +367, upper bound undefined) |
 | 2300 (5.5) | 40 | 34 / 2 / 4 | 87.5% | +338 (+218 to +613) |
 | 2500 (6.8) | 40 | 29 / 6 / 5 | 80.0% | +241 (+140 to +399) |
 | 2700 (8.9) | 40 | 12 / 14 / 14 | 47.5% | -17 (-107 to +70) |

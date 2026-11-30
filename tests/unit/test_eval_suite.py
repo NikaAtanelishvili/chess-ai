@@ -114,7 +114,10 @@ def test_summary_table_shows_unbounded_elo() -> None:
         ],
     }  # fmt: skip
     table = summary_table(results)
-    assert "| 100 / 0 / 0 | 100.0% | +inf (+553 to +inf) | score >= 98% |" in table
+    assert (
+        "| 100 / 0 / 0 | 100.0% | ≥ +553 (perfect score, upper bound undefined) | score >= 98% |"
+        in table
+    )
 
 
 def test_summary_table_says_where_and_how_many_at_a_time_a_match_was_played() -> None:

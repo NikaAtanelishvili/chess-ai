@@ -30,6 +30,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Final
 
+from chessnet import __version__
 from chessnet.encoding.board import NUM_PLANES
 from chessnet.encoding.moves import (
     KNIGHT_PLANE_OFFSET,
@@ -192,6 +193,8 @@ class _Run:
     wall_time: str | None
     epochs_steps: str | None
     gpu_hours: str | None
+    #: What the docs add to the GPU hours, e.g. on which GPU and how the quota counted them.
+    gpu_hours_note: str
     session_gpu_hours: str | None
 
 
@@ -227,13 +230,16 @@ def _training_run(repository: Path, preset: str, commit: str, *, released: bool)
         row = next((r for r in used_rows if f"session {number}" in r[kernel]), None)
         if row is not None:
             machine, session_hours = row[where], row[hours]
-    released_hours = re.search(r"Training the released network took ([\d.]+) GPU hours", text)
+    subject = "the released network" if released else f"`?{re.escape(preset)}`?"
+    sentence = rf"Training {subject} took ([\d.]+) GPU[ -]hours(.*?)\.(?=\s|$)"
+    recorded = re.search(sentence, text, re.S)
     return _Run(
         gpu=gpu.group(0) if gpu else None,
         machine=machine,
         wall_time=wall.group(1) if wall else None,
         epochs_steps=cell("Epochs, steps"),
-        gpu_hours=released_hours.group(1) if released and released_hours else None,
+        gpu_hours=recorded.group(1) if recorded else None,
+        gpu_hours_note=" ".join(recorded.group(2).split()) if recorded else "",
         session_gpu_hours=session_hours,
     )
 
@@ -316,6 +322,19 @@ def _weights_name(checkpoint: Checkpoint, preset: str) -> str:
     """The weights' name: preset, encoding version and training date (as in MODEL_CARD.md)."""
     day = checkpoint.created_at[:10].replace("-", "")
     return f"chessnet-{preset}-e{checkpoint.encoding_version}-{day}"
+
+
+def _weights_text(checkpoint: Checkpoint, preset: str) -> str:
+    """The weights' name, with what its "e" means (an encoding version, not an epoch)."""
+    train = checkpoint.config.get("train") or {}
+    state = checkpoint.extra.get("train_state") or {}
+    version = checkpoint.encoding_version
+    epoch = f"epoch {state['epoch'] + 1}" if "epoch" in state else "its last epoch"
+    of = f" of {train['epochs']:g}" if "epochs" in train and "epoch" in state else ""
+    return (
+        f"Weights `{_weights_name(checkpoint, preset)}` (`e{version}` is input encoding version "
+        f"{version}, not an epoch: the checkpoint is from {epoch}{of})"
+    )
 
 
 def _hub_link(model: str) -> str:
@@ -466,7 +485,7 @@ def _hyperparameters(
     else:
         hardware = unrecorded("hardware")
     if run.gpu_hours:
-        gpu_hours = run.gpu_hours
+        gpu_hours = f"{run.gpu_hours} {run.gpu_hours_note}".strip()
     else:
         gpu_hours = unrecorded("GPU hours")
         if run.session_gpu_hours and run.wall_time:
@@ -654,11 +673,30 @@ def _strength(
         f"[docs/MODEL_CARD.md]({GITHUB_REPOSITORY}/blob/main/docs/MODEL_CARD.md), where "
         "`base-best.pt` is this network's training checkpoint.",
         "",
-        _demoted(summary_table(full)),
+        _demoted(summary_table(_with_random_note(full, repository))),
     ]
     for ladder in ladders:
         lines += ["", _demoted(ladder_table({**ladder, "chart": None}))]
     return lines, files
+
+
+def _with_random_note(full: dict[str, Any], repository: Path) -> dict[str, Any]:
+    """The full suite with MODEL_CARD.md's note on the matches against a random mover
+    (raw policy and policy-safe, and the decision about which counts), pointed to from the
+    policy's row."""
+    shows = _section(_read(repository, _MODEL_CARD_DOC), "### What the full suite shows",
+                     _MODEL_CARD_DOC)  # fmt: skip
+    note = next((item for item in _list_items(shows) if item.startswith("- **Against a random")),
+                None)  # fmt: skip
+    if note is None:
+        raise CardError(f"{_MODEL_CARD_DOC} has no note on the matches against a random mover")
+    matches = [
+        {**match, "name": f"{match['name']} (see the note below)"}
+        if match["name"] == "policy vs random"
+        else match
+        for match in full["matches"]
+    ]
+    return {**full, "matches": matches, "notes": [*full["notes"], " ".join(note[2:].split())]}
 
 
 def _wide_matches(full: dict[str, Any], checkpoint: str) -> dict[str, Any]:
@@ -680,6 +718,15 @@ def _wide_bullets(repository: Path) -> list[str]:
     return bullets
 
 
+def _hub_source_note() -> str:
+    """Which chessnet ``download-weights --source hf`` needs (from 1.1.0, released or not)."""
+    note = "`download-weights --source hf` needs chessnet ≥ 1.1."
+    if tuple(int(part) for part in re.findall(r"\d+", __version__)[:2]) < (1, 1):
+        note += (" Until v1.1.0 is released, install chessnet from `main`, as below (`git clone` "
+                 "checks out `main`).")  # fmt: skip
+    return note
+
+
 def _usage(model: str) -> list[str]:
     repo = HUB_MODELS[model].repo
     flag = "" if model == "base" else f" --model {model}"
@@ -687,7 +734,10 @@ def _usage(model: str) -> list[str]:
     lines = [
         "## How to use",
         "",
-        "With [chessnet](" + GITHUB_REPOSITORY + "), which needs [uv](https://docs.astral.sh/uv/):",
+        "With [chessnet]("
+        + GITHUB_REPOSITORY
+        + "), which needs [uv](https://docs.astral.sh/uv/). "
+        + _hub_source_note(),
         "",
         "```bash",
         f"git clone {GITHUB_REPOSITORY} && cd chess-ai",
@@ -704,18 +754,15 @@ def _usage(model: str) -> list[str]:
             f"`{folder}/`, where the engine finds them. For a chess GUI, add the UCI engine "
             "`.venv/bin/chessnet-uci` (`realpath .venv/bin/chessnet-uci` prints its full path); "
             f"the [README]({GITHUB_REPOSITORY}#in-a-chess-gui-uci) shows how for En Croissant "
-            "and Cute Chess. The Hugging Face source needs chessnet 1.1 or later (the `main` "
-            "branch until 1.1.0 is released); chessnet 1.0.0 gets the same weights from the "
-            "GitHub release (`download-weights` without `--source`).",
+            "and Cute Chess. chessnet 1.0.0 gets the same weights from the GitHub release "
+            "(`download-weights` without `--source`).",
         ]
     else:
         lines += [
             f"uv run chessnet play --weights {folder}/model.safetensors",
             "```",
             "",
-            "The UCI engine `.venv/bin/chessnet-uci` takes the same path in its `Weights` option. "
-            "The Hugging Face source needs chessnet 1.1 or later (the `main` branch until 1.1.0 "
-            "is released).",
+            "The UCI engine `.venv/bin/chessnet-uci` takes the same path in its `Weights` option.",
         ]
     lines += [
         "",
@@ -843,8 +890,8 @@ def _base_card(
         f"{splits['train']['positions']:,} positions of {splits['train']['games']:,} Lichess "
         "games between "
         "players rated "
-        f"{manifest['config']['filters']['min_elo']} or more, not by self-play. Weights "
-        f"`{_weights_name(checkpoint, 'base')}`, released with chessnet 1.0.0 (tag "
+        f"{manifest['config']['filters']['min_elo']} or more, not by self-play. "
+        f"{_weights_text(checkpoint, 'base')}, released with chessnet 1.0.0 (tag "
         f"`{HUB_REVISION}` here and on GitHub).",
         "",
         "Given a position, the network returns a probability for each of its "
@@ -913,10 +960,10 @@ def _wide_card(
         f"A wider version of {base_link}, the network chessnet plays with, trained on the same "
         f"data with the same recipe for an equal-compute comparison: {model.blocks} residual "
         f"blocks of {model.filters} filters ({parameters:,} parameters), trained on the "
-        "second GPU of the session that trained base. Weights "
-        f"`{_weights_name(checkpoint, 'wide')}`, published with chessnet 1.0.0's evaluation "
-        f"(tag `{HUB_REVISION}`). The input encoding, the heads, the data, the usage and the "
-        f"limitations are those of {base_link}; this card gives what differs.",
+        f"second GPU of the session that trained base. {_weights_text(checkpoint, 'wide')}, "
+        f"published with chessnet 1.0.0's evaluation (tag `{HUB_REVISION}`). The input "
+        f"encoding, the heads, the data, the usage and the limitations are those of "
+        f"{base_link}; this card gives what differs.",
         "",
         "| File | Contents |",
         "|------|----------|",

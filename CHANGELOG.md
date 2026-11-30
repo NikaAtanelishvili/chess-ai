@@ -23,6 +23,13 @@ All notable changes to this project are documented here. The format follows
 
 - The `onnx` extra pins `onnxruntime` 1.32.0 and `onnxscript` 0.7.2, versions published
   before their GitHub repositories disappeared.
+- Evaluation tables write an open-ended Elo interval in words: a perfect score reads
+  `≥ +566 (perfect score, upper bound undefined)` instead of `+inf (+566 to +inf)`, and an
+  interval open at one end `+512 (≥ +367, upper bound undefined)`.
+- The Hugging Face cards say that the `e1` in a weights name is the encoding version, not
+  an epoch; carry the model card's note on the matches against a random mover (policy-safe
+  counts for 1.0.0); and say that `download-weights --source hf` needs chessnet 1.1 or later.
+  `docs/TRAINING.md` records wide's GPU hours, which its card now shows.
 
 ### Fixed
 

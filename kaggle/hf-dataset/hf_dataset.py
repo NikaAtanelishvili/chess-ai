@@ -33,7 +33,7 @@ import time
 from pathlib import Path
 
 REPOSITORY = "https://github.com/NikaAtanelishvili/chess-ai"
-CHESSNET_REF = "<commit to pin>"
+CHESSNET_REF = "556fa1847611a9c42c1316dee989aa57927aaef9"  # main: the dataset release (#29)
 CHECKOUT = Path("/tmp/chessnet")  # outside /kaggle/working, so it is not saved as output
 INPUT = Path("/kaggle/input")
 STAGING = Path("/kaggle/working/hf")

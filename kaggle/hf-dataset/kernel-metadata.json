@@ -1,0 +1,17 @@
+{
+  "id": "nikaatanelishvili/chessnet-hf-dataset",
+  "title": "chessnet-hf-dataset",
+  "code_file": "hf_dataset.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "nikaatanelishvili/chessnet-lichess-2000plus-v1"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

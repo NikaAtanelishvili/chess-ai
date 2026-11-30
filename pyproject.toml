@@ -36,6 +36,9 @@ onnx = [
 hf = [
     "huggingface-hub>=2.5",
 ]
+dataset = [
+    "pyarrow>=26",
+]
 
 [project.scripts]
 chessnet = "chessnet.cli:app"
@@ -83,6 +86,8 @@ torch = [{ index = "pytorch-cpu" }]
 line-length = 100
 src = ["src", "tests"]
 force-exclude = true
+# Fixtures are compared byte for byte (snapshots); ruff would reformat their code blocks.
+extend-exclude = ["tests/fixtures"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "PT", "RUF", "N"]
@@ -116,9 +121,9 @@ extra_checks = true
 no_implicit_reexport = true
 warn_return_any = true
 
-# W&B is an optional, lazily imported logger.
+# W&B is an optional, lazily imported logger; pyarrow (the dataset extra) ships no types.
 [[tool.mypy.overrides]]
-module = ["wandb", "wandb.*"]
+module = ["wandb", "wandb.*", "pyarrow", "pyarrow.*"]
 ignore_missing_imports = true
 
 # --- pytest / coverage -------------------------------------------------------

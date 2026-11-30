@@ -57,8 +57,11 @@ class Hub(Protocol):
 
     def files(self, repo: str, revision: str) -> dict[str, RemoteFile]: ...
 
-    def upload(self, repo: str, folder: Path, paths: list[str], message: str) -> str:
-        """Commit ``paths`` (relative to ``folder``) to ``main``; return the commit id."""
+    def upload(
+        self, repo: str, folder: Path, paths: list[str], message: str, path_in_repo: str = ""
+    ) -> str:
+        """Commit ``paths`` (relative to ``folder``, placed under ``path_in_repo``) to
+        ``main``; return the commit id."""
         ...
 
     def head(self, repo: str) -> str: ...
@@ -94,10 +97,13 @@ class HfHub:
             if isinstance(item, RepoFile)
         }
 
-    def upload(self, repo: str, folder: Path, paths: list[str], message: str) -> str:
+    def upload(
+        self, repo: str, folder: Path, paths: list[str], message: str, path_in_repo: str = ""
+    ) -> str:
         info: Any = self.api.upload_folder(
             repo_id=repo,
             folder_path=folder,
+            path_in_repo=path_in_repo or None,
             allow_patterns=paths,
             commit_message=message,
             repo_type=self.repo_type,
@@ -123,9 +129,12 @@ def git_blob_id(path: Path) -> str:
     return hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
 
 
-def same_file(local: Path, remote: RemoteFile) -> bool:
+def same_file(local: Path, remote: RemoteFile, sha256: str | None = None) -> bool:
+    """Whether ``local`` holds what ``remote`` holds (``sha256``: the local file's, if known)."""
     if remote.sha256 is not None:
-        return remote.size == local.stat().st_size and sha256_of(local) == remote.sha256
+        if remote.size != local.stat().st_size:
+            return False
+        return (sha256 or sha256_of(local)) == remote.sha256
     return git_blob_id(local) == remote.git_oid
 
 
@@ -139,6 +148,27 @@ def local_files(folder: Path) -> dict[str, Path]:
 
 
 @dataclass(frozen=True)
+class Source:
+    """Files to publish: those under ``folder`` (or only ``names``), at ``prefix`` in the
+    repository."""
+
+    folder: Path
+    prefix: str = ""
+    names: tuple[str, ...] | None = None
+
+    def files(self) -> dict[str, Path]:
+        """The files, by their path in the repository."""
+        found = local_files(self.folder)
+        if self.names is not None:
+            missing = [name for name in self.names if name not in found]
+            if missing:
+                raise UploadError(f"{self.folder} lacks {', '.join(missing[:5])}")
+            found = {name: found[name] for name in self.names}
+        return {f"{self.prefix}/{name}" if self.prefix else name: path
+                for name, path in found.items()}  # fmt: skip
+
+
+@dataclass(frozen=True)
 class UploadPlan:
     """How a staged folder differs from a repository's ``main``."""
 
@@ -148,14 +178,29 @@ class UploadPlan:
     extra: tuple[str, ...]
 
 
-def plan_upload(hub: Hub, repo: str, folder: Path) -> UploadPlan:
-    remote = hub.files(repo, "main")
+def plan_upload(
+    hub: Hub, repo: str, sources: Path | list[Source], known: dict[str, str] | None = None
+) -> UploadPlan:
+    """How the files of ``sources`` (a folder, or several) differ from ``repo``'s ``main``.
+
+    ``known`` gives the SHA-256 of local files that are already checked, by repository path.
+    """
+    files = _files(sources)
+    remote, known = hub.files(repo, "main"), known or {}
     changed: list[str] = []
     unchanged: list[str] = []
-    for name, path in local_files(folder).items():
-        (unchanged if name in remote and same_file(path, remote[name]) else changed).append(name)
-    extra = sorted(set(remote) - set(local_files(folder)) - {".gitattributes"})
+    for name, path in files.items():
+        same = name in remote and same_file(path, remote[name], known.get(name))
+        (unchanged if same else changed).append(name)
+    extra = sorted(set(remote) - set(files) - {".gitattributes"})
     return UploadPlan(tuple(changed), tuple(unchanged), tuple(extra))
+
+
+def _files(sources: Path | list[Source]) -> dict[str, Path]:
+    found: dict[str, Path] = {}
+    for source in [Source(sources)] if isinstance(sources, Path) else sources:
+        found.update(source.files())
+    return found
 
 
 @dataclass(frozen=True)
@@ -164,6 +209,68 @@ class UploadResult:
     #: The commit made, or None when every file was there already.
     commit: str | None
     tag_created: bool
+
+
+def publish(
+    hub: Hub,
+    repo: str,
+    sources: list[Source],
+    *,
+    tag: str,
+    immutable: Collection[str],
+    known: dict[str, str] | None = None,
+    report: Callable[[str], None] = print,
+) -> UploadResult:
+    """Upload the files of ``sources`` that differ from ``repo``'s ``main``, then tag.
+
+    ``immutable`` names the files a tag must keep (the weights or the data), by repository
+    path. If the tag exists with other versions of them, nothing is uploaded and
+    :class:`UploadError` is raised: tags are never moved, so new files need a new tag.
+    """
+    if not hub.exists(repo):
+        raise UploadError(f"{repo} does not exist on the Hub; create it first")
+    files, known = _files(sources), known or {}
+    tags = hub.tags(repo)
+    if tag in tags:
+        tagged = hub.files(repo, tag)
+        moved = [
+            name
+            for name in sorted(immutable)
+            if name not in tagged or not same_file(files[name], tagged[name], known.get(name))
+        ]
+        if moved:
+            raise UploadError(
+                f"{repo}'s tag {tag} holds other versions of {', '.join(moved[:5])}; a tag is "
+                "never moved, so publish new files under a new tag"
+            )
+    plan = plan_upload(hub, repo, sources, known)
+    commit = None
+    verb = "Update" if tag in tags else f"Publish {tag}:"
+    for source in sources:
+        names = [name for name in plan.changed if name in source.files()]
+        if not names:
+            continue
+        inside = [name.removeprefix(f"{source.prefix}/") if source.prefix else name
+                  for name in names]  # fmt: skip
+        shown = (
+            ", ".join(names)
+            if len(names) <= 6
+            else f"{len(names)} files under {source.prefix or '/'}"
+        )
+        report(f"uploading to {repo}: {shown}")
+        commit = hub.upload(repo, source.folder, inside, f"{verb} {shown}", source.prefix)
+        report(f"committed {commit[:8]}")
+    if commit is None:
+        report(f"{repo}: nothing to upload, every file is there")
+    for name in plan.extra:
+        report(f"note: {name} is on the Hub but not among the files to publish; it is kept")
+    if tag in tags:
+        report(f"tag {tag} is there and holds these files")
+        return UploadResult(plan, commit, tag_created=False)
+    revision = commit or hub.head(repo)
+    hub.tag(repo, tag, revision, f"chessnet {tag}")
+    report(f"tagged {revision[:8]} as {tag}")
+    return UploadResult(plan, commit, tag_created=True)
 
 
 def upload_model(
@@ -175,44 +282,39 @@ def upload_model(
     immutable: Collection[str],
     report: Callable[[str], None] = print,
 ) -> UploadResult:
-    """Upload the files of ``folder`` that differ from ``repo``'s ``main``, then tag.
+    """Publish a staged model folder (see :func:`publish`)."""
+    return publish(hub, repo, [Source(folder)], tag=tag, immutable=immutable, report=report)
 
-    ``immutable`` names the files a tag must keep (the weights). If the tag exists with other
-    versions of them, nothing is uploaded and :class:`UploadError` is raised: tags are never
-    moved, so new weights need a new tag.
+
+def dataset_sources(shards: Path, staged: Path) -> tuple[list[Source], dict[str, str]]:
+    """The dataset's files: the shards and their manifest under ``shards/``, and the staged
+    ``data/`` and card at the top; plus the shards' SHA-256 from the manifest."""
+    from chessnet.data.shards import MANIFEST_NAME, read_manifest
+
+    manifest = read_manifest(shards)
+    listed = [shard for info in manifest.splits.values() for shard in info.shards]
+    names = (MANIFEST_NAME, *(shard.file for shard in listed))
+    known = {f"shards/{shard.file}": shard.sha256 for shard in listed}
+    return [Source(shards, "shards", names), Source(staged)], known
+
+
+def upload_dataset(
+    hub: Hub,
+    repo: str,
+    shards: Path,
+    staged: Path,
+    *,
+    tag: str,
+    report: Callable[[str], None] = print,
+) -> UploadResult:
+    """Publish the dataset: shards, manifest, Parquet files and card; tag them once.
+
+    The shards' SHA-256 come from the manifest, which the export has checked them against.
     """
-    if not hub.exists(repo):
-        raise UploadError(f"{repo} does not exist on the Hub; create it first")
-    tags = hub.tags(repo)
-    if tag in tags:
-        tagged = hub.files(repo, tag)
-        moved = [
-            name
-            for name in sorted(immutable)
-            if name not in tagged or not same_file(folder / name, tagged[name])
-        ]
-        if moved:
-            raise UploadError(
-                f"{repo}'s tag {tag} holds other versions of {', '.join(moved)}; a tag is never "
-                "moved, so publish new weights under a new tag"
-            )
-    plan = plan_upload(hub, repo, folder)
-    commit = None
-    if plan.changed:
-        report(f"uploading to {repo}: {', '.join(plan.changed)}")
-        commit = hub.upload(repo, folder, list(plan.changed), f"{tag}: {', '.join(plan.changed)}")
-        report(f"committed {commit[:8]}")
-    else:
-        report(f"{repo}: nothing to upload, every file is there")
-    for name in plan.extra:
-        report(f"note: {name} is on the Hub but not in {folder}; it is kept")
-    if tag in tags:
-        report(f"tag {tag} is there ({tags[tag][:8]}) and holds these weights")
-        return UploadResult(plan, commit, tag_created=False)
-    revision = commit or hub.head(repo)
-    hub.tag(repo, tag, revision, f"chessnet weights {tag}")
-    report(f"tagged {revision[:8]} as {tag}")
-    return UploadResult(plan, commit, tag_created=True)
+    sources, known = dataset_sources(shards, staged)
+    immutable = [name for name in _files(sources) if name != CARD_NAME]
+    return publish(hub, repo, sources, tag=tag, immutable=immutable, known=known,
+                   report=report)  # fmt: skip
 
 
 # --- Staging -------------------------------------------------------------------------------

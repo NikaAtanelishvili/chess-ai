@@ -140,6 +140,16 @@ Measured on the development machine (4 CPU cores): `encode_board` about 20 µs p
 position, `legal_mask` about 31 µs, `pack_into` about 17 µs including the legality check,
 and batching plus unpacking about 230k positions/s on the CPU.
 
+### Parquet export
+
+`data/parquet.py` turns records back into rows a person or any tool can read, for the
+published dataset: the FEN in the game's own colours (an odd `ply` means Black was to move,
+because `ply` is python-chess's `Board.ply()`), the move in UCI and SAN, both results, the
+ply, the rating, the policy index and the split. The move is decoded by `encoding/moves.py`
+and must be legal in the position. Files of four shards each, one row group per shard,
+zstd; worker processes, a heartbeat, a wall-time limit and resumable, byte-identical
+output.
+
 ### Versioning
 
 Any change to the planes, the move index or the packed format bumps `ENCODING_VERSION`

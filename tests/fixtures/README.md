@@ -62,5 +62,8 @@ short `README.md`, `LICENSE`, `docs/TRAINING.md` and `docs/MODEL_CARD.md` with t
 the card reads, and copies of the released network's evaluation results (`eval/results/`,
 their `sha256` rewritten by the tests to the test checkpoint's). `manifest.json` is the
 released dataset's manifest with one shard listed per split. `model-card-base.md` and
-`model-card-wide.md` are the cards' snapshots; after a deliberate change, rewrite them with
-`CHESSNET_UPDATE_SNAPSHOTS=1 uv run pytest tests/unit/test_hf_card.py` and review the diff.
+`model-card-wide.md` are the cards' snapshots, and `dataset-card.md` the dataset card's;
+after a deliberate change, rewrite them with `CHESSNET_UPDATE_SNAPSHOTS=1 uv run pytest
+tests/unit/test_hf_card.py tests/unit/test_hf_dataset_card.py` and review the diff.
+`repository/docs/ARCHITECTURE.md` holds the packed-record table the dataset card copies.
+Ruff leaves `tests/fixtures/` alone, so the snapshots stay byte for byte.

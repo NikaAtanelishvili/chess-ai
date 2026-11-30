@@ -420,7 +420,9 @@ def test_cli_hf_upload_for_the_dataset(
     monkeypatch.setenv("HF_TOKEN", "a-token")
     runner = CliRunner()
     base = ["hf-upload", "--kind", "dataset"]
-    assert "--shards" in runner.invoke(app, base).output
+    missing = runner.invoke(app, base)
+    assert missing.exit_code != 0
+    assert "give the dataset" in missing.output  # (CI colours the option names)
     empty = runner.invoke(app, [*base, "--shards", str(shards), "--staging", str(tmp_path / "x")])
     assert empty.exit_code == 1
     assert "needs data/*.parquet" in empty.output

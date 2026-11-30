@@ -33,9 +33,15 @@ def run_script(code: str, timeout: float) -> subprocess.CompletedProcess[str]:
 
 def test_a_match_with_an_external_engine_in_worker_processes_returns(tmp_path: Path) -> None:
     """Regression: workers holding a python-chess engine never exited, so the match hung
-    after its last game (the Kaggle full suite, after the Stockfish UCI_Elo match)."""
+    after its last game (the Kaggle full suite, after the Stockfish UCI_Elo match).
+
+    The engine is chessnet's own, which imports PyTorch and loads the network when the game
+    starts. On a busy machine that took longer than python-chess's 30 s per call, and the
+    game failed: every process here runs one thread, and the engine gets 120 s."""
     result = run_script(
         f"""
+        import os
+        os.environ["OMP_NUM_THREADS"] = "1"  # inherited by the workers and the engines
         import sys
         sys.path.insert(0, "tests")
         from pathlib import Path
@@ -49,7 +55,7 @@ def test_a_match_with_an_external_engine_in_worker_processes_returns(tmp_path: P
             command = (sys.executable, "-m", "chessnet", "uci", "--weights", str(weights),
                        "--device", "cpu")
             engine = PlayerSpec("engine", "uci", command=command, options=(("Mode", "policy"),),
-                                movetime=0.05)
+                                movetime=0.05, timeout=120)
             player = PlayerSpec("random", "random", seed=0)
             result = run_match("m", player, engine, games=2, openings=load_openings(),
                                workers=2, max_plies=20, report=print)

@@ -213,6 +213,26 @@ the kernel stops before doing anything.
    the page, or push again).
 3. Follow it in the log, or with `uv run kaggle kernels status nikaatanelishvili/chessnet-hf-dataset`.
 
+**The run (2026-11-30, kernel at `556fa18`)** finished in 1.56 h, without a wall-time stop
+or an error:
+
+| Step | Time |
+|------|-----:|
+| Install (clone, pip) | 22 s |
+| Check the 80 shards against the manifest | 24 s |
+| Export: 22 files, 78,692,049 positions, 4 workers | 91.5 min (14,400 positions/s) |
+| Card | 5 s |
+| Upload: 81 files under `shards/` (8.34 GB), then 23 files (2.07 GB) | 74 s + 17 s (about 110 MB/s) |
+
+The export took longer than the middle of the estimate: Kaggle's 4 CPUs ran at 0.44 times
+this laptop's throughput, not the 0.6 assumed from the preprocessing run. The Hub then held,
+at tag `v1` (`ecba752c`): the 80 shards, each with the SHA-256 of the manifest, the
+manifest itself (SHA-256 `88d5cddd...6793ea`, the one the checkpoints record), and 2.065 GB
+of Parquet whose row counts equal the manifest's (train 20 files, 2.024 GB, 77,107,653 rows;
+validation 1 file, 20 MB, 785,383 rows; test 1 file, 21 MB, 799,013 rows). The viewer shows
+the three splits, and rows streamed with `datasets` from a clean environment pass the
+legality check.
+
 ## Training
 
 ```bash

@@ -37,7 +37,7 @@ CHESSNET_REF = "556fa1847611a9c42c1316dee989aa57927aaef9"  # main: the dataset r
 CHECKOUT = Path("/tmp/chessnet")  # outside /kaggle/working, so it is not saved as output
 INPUT = Path("/kaggle/input")
 STAGING = Path("/kaggle/working/hf")
-#: The export stops cleanly at this wall time (estimate: 1 to 1.5 h on Kaggle's 4 CPUs).
+#: The export stops cleanly at this wall time (it took 1.52 h on Kaggle's 4 CPUs).
 EXPORT_WALL_TIME = "5h"
 #: The upload (about 10.4 GB) is stopped after this many seconds; a re-run continues it.
 UPLOAD_TIMEOUT = 3 * 3600

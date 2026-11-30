@@ -17,7 +17,6 @@ import json
 import logging
 import math
 import random
-import re
 import signal
 import time
 from collections.abc import Iterator, Sequence
@@ -34,7 +33,11 @@ import torch
 from torch import nn
 
 from chessnet import __version__
-from chessnet.config import MODEL_PRESETS, TrainConfig
+from chessnet.config import (
+    MODEL_PRESETS,
+    TrainConfig,
+    parse_duration,  # noqa: F401 (re-exported)
+)
 from chessnet.data.dataset import ShardDataset, make_loader
 from chessnet.data.shards import Split, manifest_hash, read_manifest
 from chessnet.encoding.packed import PackedBatch, unpack_batch_torch
@@ -54,21 +57,6 @@ log = logging.getLogger("chessnet.train")
 
 CHECKPOINT_DIR = "checkpoints"
 BEST_CHECKPOINT = "best.pt"
-_DURATION = re.compile(
-    r"^(?:(?P<h>\d+(?:\.\d+)?)h)?(?:(?P<m>\d+(?:\.\d+)?)m)?(?:(?P<s>\d+(?:\.\d+)?)s)?$"
-)
-
-
-def parse_duration(text: str) -> float:
-    """Seconds in a duration like ``11h15m``, ``90m``, ``45s`` or ``3600``."""
-    text = text.strip().lower()
-    if re.fullmatch(r"\d+(?:\.\d+)?", text):
-        return float(text)
-    match = _DURATION.fullmatch(text)
-    if not text or match is None or not any(match.groupdict().values()):
-        raise ValueError(f"not a duration: {text!r} (examples: 11h15m, 90m, 45s)")
-    hours, minutes, seconds = (float(match[group] or 0) for group in ("h", "m", "s"))
-    return hours * 3600 + minutes * 60 + seconds
 
 
 def warmup_cosine(step: int, *, warmup: int, total: int, min_ratio: float) -> float:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -116,3 +117,20 @@ def load_model_config(path: str | Path) -> ModelConfig:
 def load_train_config(path: str | Path) -> TrainConfig:
     """Read a :class:`TrainConfig` from a YAML file."""
     return TrainConfig.model_validate(_read_yaml(path) or {})
+
+
+_DURATION = re.compile(
+    r"^(?:(?P<h>\d+(?:\.\d+)?)h)?(?:(?P<m>\d+(?:\.\d+)?)m)?(?:(?P<s>\d+(?:\.\d+)?)s)?$"
+)
+
+
+def parse_duration(text: str) -> float:
+    """Seconds in a duration like ``11h15m``, ``90m``, ``45s`` or ``3600``."""
+    text = text.strip().lower()
+    if re.fullmatch(r"\d+(?:\.\d+)?", text):
+        return float(text)
+    match = _DURATION.fullmatch(text)
+    if not text or match is None or not any(match.groupdict().values()):
+        raise ValueError(f"not a duration: {text!r} (examples: 11h15m, 90m, 45s)")
+    hours, minutes, seconds = (float(match[group] or 0) for group in ("h", "m", "s"))
+    return hours * 3600 + minutes * 60 + seconds

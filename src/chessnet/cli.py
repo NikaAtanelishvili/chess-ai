@@ -269,6 +269,54 @@ def export_onnx(
     typer.echo(f"wrote {written}")
 
 
+@app.command("export-parquet")
+def export_parquet(
+    shards: Annotated[
+        Path,
+        typer.Option(exists=True, file_okay=False, help="Dataset directory (shards and manifest)."),
+    ],
+    out: Annotated[Path, typer.Option(file_okay=False, help="Directory for the Parquet files.")],
+    workers: Annotated[
+        int | None, typer.Option(min=1, help="Worker processes (default: one per CPU).")
+    ] = None,
+    verify: Annotated[
+        bool, typer.Option(help="Check the shards' SHA-256 against the manifest first.")
+    ] = True,
+    max_wall_time: Annotated[
+        str | None, typer.Option(help="Stop cleanly after this long, e.g. 5h (resumable).")
+    ] = None,
+    heartbeat: Annotated[float, typer.Option(min=1, help="Seconds between progress lines.")] = 60.0,
+) -> None:
+    """Write the dataset's positions as Parquet files (needs the dataset extra)."""
+    try:
+        from chessnet.data.parquet import export_parquet as run_export
+    except ModuleNotFoundError as error:  # pragma: no cover - pyarrow is imported lazily
+        raise typer.BadParameter(f"{error.name} is missing: install the dataset extra") from error
+    try:
+        import pyarrow  # noqa: F401
+    except ModuleNotFoundError as error:
+        raise typer.BadParameter(
+            "pyarrow is missing: install the dataset extra (uv sync --extra dataset)"
+        ) from error
+    from chessnet.config import parse_duration
+
+    try:
+        seconds = parse_duration(max_wall_time) if max_wall_time else None
+    except ValueError as error:
+        raise typer.BadParameter(str(error), param_hint="--max-wall-time") from error
+    try:
+        result = run_export(shards, out, workers=workers, verify=verify, max_wall_time=seconds,
+                            heartbeat=heartbeat, report=typer.echo)  # fmt: skip
+    except ValueError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(1) from error
+    rows = sum(result.files.values())
+    typer.echo(f"{len(result.files)} of {result.planned} files, {rows:,} positions, "
+               f"{result.seconds / 60:.1f} min")  # fmt: skip
+    if not result.complete:
+        raise typer.Exit(3)
+
+
 @app.command("export-safetensors")
 def export_safetensors(
     weights: Annotated[
@@ -291,15 +339,18 @@ def _hub_model(model: str) -> str:
     return model
 
 
-def _model_kind(kind: str) -> None:
-    if kind != "model":
-        raise typer.BadParameter("only 'model' is supported", param_hint="--kind")
+def _kind(kind: str) -> str:
+    if kind not in ("model", "dataset"):
+        raise typer.BadParameter("use 'model' or 'dataset'", param_hint="--kind")
+    return kind
 
 
 HubModelOption = Annotated[
     str, typer.Option(help="The published network: 'base' or 'wide'.", callback=_hub_model)
 ]
-KindOption = Annotated[str, typer.Option(help="What to publish: 'model'.")]
+KindOption = Annotated[
+    str, typer.Option(help="What to publish: 'model' or 'dataset'.", callback=_kind)
+]
 CheckpointOption = Annotated[
     Path | None,
     typer.Option(
@@ -321,10 +372,18 @@ WebAppOption = Annotated[
 ]
 
 
-def _staging(model: str, staging: Path | None) -> Path:
+def _staging(name: str, staging: Path | None) -> Path:
     from chessnet.engine.uci import REPOSITORY_ROOT
 
-    return staging or REPOSITORY_ROOT / "runs" / "hf" / f"chessnet-{model}"
+    return staging or REPOSITORY_ROOT / "runs" / "hf" / name
+
+
+def _release_manifest(folder: Path) -> Path:
+    """The GitHub release's dataset manifest, downloaded into ``folder`` and checked."""
+    from chessnet.weights import RELEASE_FILES, fetch
+
+    return fetch("manifest.json", folder / "manifest.json", expected=RELEASE_FILES["manifest.json"],
+                 force=True, report=typer.echo)  # fmt: skip
 
 
 def _checkpoint(model: str, weights: Path | None) -> Path:
@@ -337,34 +396,55 @@ def _checkpoint(model: str, weights: Path | None) -> Path:
     return path
 
 
+RepositoryOption = Annotated[
+    Path | None,
+    typer.Option(
+        exists=True,
+        file_okay=False,
+        help="The chessnet checkout whose docs the card reads (default: this one).",
+    ),
+]
+
+
 @app.command("hf-card")
 def hf_card(
     kind: KindOption = "model",
     model: HubModelOption = "base",
     weights: CheckpointOption = None,
     manifest: ManifestOption = None,
+    parquet: Annotated[
+        Path | None,
+        typer.Option(exists=True, file_okay=False, help="Dataset: the Parquet files, counted."),
+    ] = None,
+    built_with: Annotated[
+        str | None, typer.Option(help="Dataset: the commit or tag that wrote the Parquet files.")
+    ] = None,
+    repository: RepositoryOption = None,
     out: Annotated[
         Path | None,
-        typer.Option(
-            dir_okay=False, help="Card to write (default: runs/hf/chessnet-<model>/README.md)."
-        ),
+        typer.Option(dir_okay=False, help="Card to write (default: runs/hf/<repo>/README.md)."),
     ] = None,
     web_app: WebAppOption = None,
 ) -> None:
-    """Write a network's Hugging Face model card, from recorded values only."""
+    """Write a Hugging Face card (a network's or the dataset's), from recorded values only."""
     from chessnet.engine.uci import REPOSITORY_ROOT
     from chessnet.hf.card import CardError, CardSources, model_card
-    from chessnet.weights import RELEASE_FILES, fetch
 
-    _model_kind(kind)
-    folder, checkpoint = _staging(model, None), _checkpoint(model, weights)
+    checkout = repository or REPOSITORY_ROOT
+    folder = _staging("chessnet-lichess-2000plus" if kind == "dataset" else f"chessnet-{model}",
+                      None)  # fmt: skip
     try:
-        if manifest is None:
-            manifest = folder / "manifest.json"
-            fetch("manifest.json", manifest, expected=RELEASE_FILES["manifest.json"],
-                  force=True, report=typer.echo)  # fmt: skip
-        card = model_card(model, CardSources(checkpoint, manifest, REPOSITORY_ROOT),
-                          web_app=web_app)  # fmt: skip
+        source = manifest or _release_manifest(folder)
+        if kind == "dataset":
+            from chessnet.data.shards import Manifest
+            from chessnet.hf.dataset_card import dataset_card
+
+            described = Manifest.model_validate_json(source.read_text(encoding="utf-8"))
+            card = dataset_card(described, repository=checkout, parquet=parquet,
+                                built_with=built_with)  # fmt: skip
+        else:
+            sources = CardSources(_checkpoint(model, weights), source, checkout)
+            card = model_card(model, sources, web_app=web_app)
     except (CardError, ValueError, OSError) as error:
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(1) from error
@@ -390,64 +470,100 @@ def hf_upload(
             "extra).",
         ),
     ] = None,
+    shards: Annotated[
+        Path | None,
+        typer.Option(
+            exists=True, file_okay=False, help="Dataset: the shards and manifest to publish."
+        ),
+    ] = None,
     staging: Annotated[
         Path | None,
         typer.Option(
-            file_okay=False, help="Folder to stage in (default: runs/hf/chessnet-<model>)."
+            file_okay=False,
+            help="Folder of the other files: staged here for a model; for the dataset it holds "
+            "data/ (export-parquet) and README.md (hf-card). Default: runs/hf/<repo>.",
         ),
     ] = None,
     repo: Annotated[
         str | None,
-        typer.Option(help="Hub repository (default: <HF_USERNAME>/chessnet-<model>)."),
+        typer.Option(help="Hub repository (default: <HF_USERNAME>/<name>)."),
     ] = None,
     dry_run: Annotated[
-        bool, typer.Option(help="Stage and compare with the Hub, but upload nothing.")
+        bool, typer.Option(help="Compare with the Hub (after staging), but upload nothing.")
     ] = False,
+    repository: RepositoryOption = None,
     web_app: WebAppOption = None,
 ) -> None:
-    """Publish a network to its Hugging Face repository and tag it (re-running uploads
-    nothing new). Needs the hf extra, and HF_TOKEN in the environment."""
+    """Publish a network or the dataset to its Hugging Face repository and tag it once
+    (re-running uploads nothing new). Needs the hf extra, and HF_TOKEN in the environment."""
     import os
 
     from chessnet.engine.uci import REPOSITORY_ROOT
     from chessnet.hf.card import CardError
-    from chessnet.weights import HUB_MODELS, HUB_REVISION
+    from chessnet.weights import HUB_DATASET, HUB_DATASET_REVISION, HUB_MODELS, HUB_REVISION
 
-    _model_kind(kind)
     try:
-        from chessnet.hf.upload import HfHub, UploadError, plan_upload, stage_model, upload_model
+        from chessnet.hf import upload
     except ModuleNotFoundError as error:
         raise typer.BadParameter(
             f"{error.name} is missing: install the hf extra (uv sync --extra hf)"
         ) from error
-    spec = HUB_MODELS[model]
+    name = "chessnet-lichess-2000plus" if kind == "dataset" else f"chessnet-{model}"
+    pinned = HUB_DATASET if kind == "dataset" else HUB_MODELS[model].repo
     user = os.environ.get("HF_USERNAME")
-    target = repo or (f"{user}/chessnet-{model}" if user else spec.repo)
-    if target != spec.repo:
-        typer.echo(f"note: download-weights --source hf reads {spec.repo}, not {target}")
+    target = repo or (f"{user}/{name}" if user else pinned)
+    if target != pinned:
+        typer.echo(f"note: chessnet's pinned repository is {pinned}, not {target}")
     token = os.environ.get("HF_TOKEN")
     if not token and not dry_run:
         raise typer.BadParameter(
             "set HF_TOKEN in the environment (e.g. uv run --env-file .env chessnet hf-upload ...)"
         )
-    folder = _staging(model, staging)
+    folder = _staging(name, staging)
     try:
-        card = stage_model(
-            model, folder, checkpoint=_checkpoint(model, weights), repository=REPOSITORY_ROOT,
-            manifest=manifest, onnx=onnx, web_app=web_app, report=typer.echo,
+        if kind == "dataset":
+            if shards is None:
+                raise typer.BadParameter("give the dataset's --shards", param_hint="--shards")
+            if not (folder / "README.md").is_file() or not any(folder.glob("data/*.parquet")):
+                raise upload.UploadError(
+                    f"{folder} needs data/*.parquet (chessnet export-parquet) and README.md "
+                    "(chessnet hf-card --kind dataset)"
+                )
+            hub = upload.HfHub(token or None, repo_type="dataset")
+            if dry_run:
+                sources, known = upload.dataset_sources(shards, folder)
+                plan = upload.plan_upload(hub, target, sources, known)
+                listed = f": {', '.join(plan.changed[:8])}" if plan.changed else ""
+                typer.echo(f"would upload to {target}: {len(plan.changed)} file(s){listed}")
+                return
+            upload.upload_dataset(hub, target, shards, folder, tag=HUB_DATASET_REVISION,
+                                  report=typer.echo)  # fmt: skip
+            typer.echo(f"https://huggingface.co/datasets/{target}")
+            return
+        card = upload.stage_model(
+            model, folder, checkpoint=_checkpoint(model, weights),
+            repository=repository or REPOSITORY_ROOT, manifest=manifest, onnx=onnx,
+            web_app=web_app, report=typer.echo,
         )  # fmt: skip
         typer.echo(f"staged {folder}; not recorded: {', '.join(card.not_recorded) or 'nothing'}")
-        hub = HfHub(token or None)
+        hub = upload.HfHub(token or None)
         if dry_run:
-            plan = plan_upload(hub, target, folder)
+            plan = upload.plan_upload(hub, target, folder)
             typer.echo(f"would upload to {target}: {', '.join(plan.changed) or 'nothing'}")
             return
-        upload_model(hub, target, folder, tag=HUB_REVISION, immutable=spec.files,
-                     report=typer.echo)  # fmt: skip
-    except (CardError, UploadError, ValueError, OSError) as error:
+        upload.upload_model(hub, target, folder, tag=HUB_REVISION, immutable=spec_files(model),
+                            report=typer.echo)  # fmt: skip
+    except (CardError, upload.UploadError, ValueError, OSError) as error:
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(1) from error
     typer.echo(f"https://huggingface.co/{target}")
+
+
+def spec_files(model: str) -> list[str]:
+    """The files a model's tag must keep (its weights, config and manifest)."""
+    from chessnet.weights import HUB_MODELS
+
+    return list(HUB_MODELS[model].files)
 
 
 @app.command("eval")

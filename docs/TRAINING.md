@@ -174,6 +174,45 @@ Built by the Kaggle CPU kernel at v0.1.0 (`873a1af`) and published as the privat
 
 Encoding version 1, no skipped positions, a SHA-256 per shard in the manifest.
 
+## The dataset on Hugging Face
+
+The same positions are published as
+[nikaata007/chessnet-lichess-2000plus](https://huggingface.co/datasets/nikaata007/chessnet-lichess-2000plus)
+(CC0-1.0), tag `v1`, in two formats: the shards and `manifest.json` under `shards/`, and
+Parquet files under `data/`, with readable columns (FEN in the game's own colours, the move
+in UCI and SAN, the result for the side to move and for White, the ply, the mover's rating,
+the policy index and the split). `chessnet hf-card --kind dataset` writes the card from the
+manifest.
+
+**Parquet export.** `chessnet export-parquet --shards <dir> --out <dir>/data` (the
+`dataset` extra) first checks every shard against the manifest's SHA-256, then writes one
+file per four shards of a split (`train-00000-of-00020.parquet` and so on), one row group
+per shard, zstd level 9. Every move is checked to be legal in its position. Workers write
+the files, largest first; a heartbeat line appears every minute, `--max-wall-time` stops
+cleanly, and a re-run skips complete files and writes the same bytes. Measured on the real
+validation shard (785,383 positions, laptop CPU): 66 µs per position in one process, 32,500
+positions/s with four (two cores), and 25.9 bytes per row.
+
+**Estimate for the whole dataset:** about 2.0 GB of Parquet in 22 files (20 train), so
+about 10.4 GB with the shards. On Kaggle's 4 CPUs, assumed 0.6 times this laptop as in the
+preprocessing run: about 75 min for the export (55 to 100), a minute or two to check the
+shards, a few minutes to upload, about 1.3 h in all (at most around 2 h).
+
+**The kernel** (`kaggle/hf-dataset/`, CPU, internet on, input: the Kaggle Dataset
+`nikaatanelishvili/chessnet-lichess-2000plus-v1`) does all of this on Kaggle, so nothing
+large passes through a home connection. It installs chessnet at `CHESSNET_REF`, exports the
+Parquet files (`EXPORT_WALL_TIME`, 5 h), writes the card, and uploads only the files that
+are not on the Hub yet (`UPLOAD_TIMEOUT`, 3 h), then tags `v1`. An interrupted run is
+resumed by running the kernel again. The token is the Kaggle Secret `HF_TOKEN`; without it
+the kernel stops before doing anything.
+
+1. Push: `uv run kaggle kernels push -p kaggle/hf-dataset`.
+2. The first push creates the kernel, whose run stops at once because the secret is not
+   attached yet. On the kernel's page, open *Add-ons > Secrets* and attach `HF_TOKEN` (a
+   token with write access to the dataset repository), then start the run again (*Run* on
+   the page, or push again).
+3. Follow it in the log, or with `uv run kaggle kernels status nikaatanelishvili/chessnet-hf-dataset`.
+
 ## Training
 
 ```bash

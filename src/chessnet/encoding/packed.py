@@ -25,6 +25,8 @@ Unpacking runs on whatever device the batch is on, typically the GPU.
 
 from __future__ import annotations
 
+import functools
+import operator
 from dataclasses import dataclass, fields, replace
 from typing import TYPE_CHECKING, Any, Final
 
@@ -134,11 +136,15 @@ def unpack_board(record: np.void) -> chess.Board:
     square, the halfmove clock (clipped at 255) and the move number derived from ``ply``.
     """
     board = chess.Board.empty()
-    for index, bitboard in enumerate(record["bb"].tolist()):
-        color = chess.WHITE if index < len(PIECE_TYPES) else chess.BLACK
-        piece = chess.Piece(PIECE_TYPES[index % len(PIECE_TYPES)], color)
-        for square in chess.SquareSet(bitboard):
-            board.set_piece_at(square, piece)
+    # The bitboards go straight into python-chess's board (much faster than one square at a
+    # time): one per piece type for both colours, and the occupancy of each colour.
+    bitboards: list[int] = record["bb"].tolist()
+    mover, opponent = bitboards[: len(PIECE_TYPES)], bitboards[len(PIECE_TYPES) :]
+    for piece_type, ours, theirs in zip(PIECE_TYPES, mover, opponent, strict=True):
+        setattr(board, f"{chess.piece_name(piece_type)}s", ours | theirs)
+    board.occupied_co[chess.WHITE] = functools.reduce(operator.or_, mover)
+    board.occupied_co[chess.BLACK] = functools.reduce(operator.or_, opponent)
+    board.occupied = board.occupied_co[chess.WHITE] | board.occupied_co[chess.BLACK]
     castle = int(record["castle"])
     rights = "".join(symbol for bit, symbol in enumerate("KQkq") if castle >> bit & 1)
     board.set_castling_fen(rights or "-")

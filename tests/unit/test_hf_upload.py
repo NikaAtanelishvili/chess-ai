@@ -40,6 +40,7 @@ class FakeHub:
         self.main: dict[str, str] = {}
         self.refs: dict[str, dict[str, str]] = {}
         self.uploads: list[list[str]] = []
+        self.messages: list[str] = []
         for repo in repos:
             self._commit(repo, {".gitattributes": b"*.onnx filter=lfs\n"})
             self.refs[repo] = {}
@@ -60,10 +61,15 @@ class FakeHub:
             listing[path] = RemoteFile(len(data), sha256, blob(data))
         return listing
 
-    def upload(self, repo: str, folder: Path, paths: list[str], message: str) -> str:
-        self.uploads.append(paths)
+    def upload(
+        self, repo: str, folder: Path, paths: list[str], message: str, path_in_repo: str = ""
+    ) -> str:
+        placed = [f"{path_in_repo}/{path}" if path_in_repo else path for path in paths]
+        self.uploads.append(placed)
+        self.messages.append(message)
         files = dict(self.commits[self.main[repo]])
-        files.update({path: (folder / path).read_bytes() for path in paths})
+        for name, path in zip(placed, paths, strict=True):
+            files[name] = (folder / path).read_bytes()
         return self._commit(repo, files)
 
     def head(self, repo: str) -> str:
@@ -293,10 +299,13 @@ def test_hf_hub_speaks_to_huggingface_hub(monkeypatch: pytest.MonkeyPatch, tmp_p
         "args": (),
         "repo_id": REPO,
         "folder_path": tmp_path,
+        "path_in_repo": None,
         "allow_patterns": ["README.md"],
         "commit_message": "v1: README.md",
         "repo_type": "dataset",
     }
+    hub.upload(REPO, tmp_path, ["a.npy"], "shards", "shards")
+    assert hub.api.calls[-1][1]["path_in_repo"] == "shards"
     assert calls["create_tag"] == {
         "args": (REPO,),
         "tag": "v2",
@@ -324,7 +333,7 @@ def test_cli_hf_upload(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     assert dry.exit_code == 0, dry.output
     assert "not recorded: GPU hours" in dry.output
     assert "would upload to someone/chessnet-base: README.md, model.safetensors" in dry.output
-    assert "download-weights --source hf reads nikaata007/chessnet-base" in dry.output
+    assert "pinned repository is nikaata007/chessnet-base, not someone/chessnet-base" in dry.output
     assert hub.uploads == []
     monkeypatch.setenv("HF_TOKEN", "a-token")
     done = runner.invoke(app, arguments)
@@ -355,3 +364,73 @@ def test_cli_hf_card_and_export(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     assert exported.exit_code == 0, exported.output
     assert sorted(p.name for p in (tmp_path / "published").iterdir()) == [
         "config.json", "model.safetensors"]  # fmt: skip
+
+
+@pytest.fixture
+def dataset(tmp_path: Path) -> tuple[Path, Path]:
+    """A small dataset's shards, and a staged folder with its Parquet files and a card."""
+    from chessnet.data.parquet import export_parquet
+
+    from helpers.datasets import make_dataset
+
+    pytest.importorskip("pyarrow")
+    shards = make_dataset(tmp_path / "shards", positions=700, shard_size=300)
+    staged = tmp_path / "staged"
+    assert export_parquet(shards, staged / "data", workers=1, report=lambda line: None).complete
+    (staged / "README.md").write_text("# dataset card\n")
+    return shards, staged
+
+
+DATASET = "someone/chessnet-lichess-2000plus"
+
+
+def test_the_dataset_is_published_once_and_its_tag_never_moves(dataset: tuple[Path, Path]) -> None:
+    from chessnet.hf.upload import dataset_sources, upload_dataset
+
+    shards, staged = dataset
+    hub, lines = FakeHub(DATASET), []
+    first = upload_dataset(hub, DATASET, shards, staged, tag="v1", report=lines.append)
+    assert first.tag_created
+    shard_names = sorted(p.name for p in shards.iterdir())
+    assert sorted(hub.uploads[0]) == [f"shards/{name}" for name in shard_names]
+    parquet_names = [f"data/{p.name}" for p in (staged / "data").iterdir()]
+    assert sorted(hub.uploads[1]) == sorted(["README.md", *parquet_names])
+    assert all(message.startswith("Publish v1:") for message in hub.messages)
+    _, known = dataset_sources(shards, staged)
+    assert set(known) == {f"shards/{n}" for n in shard_names if n.endswith(".npy")}
+    again = upload_dataset(hub, DATASET, shards, staged, tag="v1", report=lines.append)
+    assert (again.commit, again.tag_created) == (None, False)
+    (staged / "README.md").write_text("# a better dataset card\n")
+    upload_dataset(hub, DATASET, shards, staged, tag="v1", report=lines.append)
+    assert hub.uploads[-1] == ["README.md"]
+    assert hub.messages[-1] == "Update README.md"
+    parquet = next((staged / "data").glob("*.parquet"))
+    parquet.write_bytes(parquet.read_bytes() + b"x")
+    with pytest.raises(UploadError, match="never moved"):
+        upload_dataset(hub, DATASET, shards, staged, tag="v1", report=lines.append)
+
+
+def test_cli_hf_upload_for_the_dataset(
+    dataset: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    shards, staged = dataset
+    hub = FakeHub(DATASET)
+    monkeypatch.setattr("chessnet.hf.upload.HfHub", lambda token, **kw: hub)
+    monkeypatch.setenv("HF_USERNAME", "someone")
+    monkeypatch.setenv("HF_TOKEN", "a-token")
+    runner = CliRunner()
+    base = ["hf-upload", "--kind", "dataset"]
+    assert "--shards" in runner.invoke(app, base).output
+    empty = runner.invoke(app, [*base, "--shards", str(shards), "--staging", str(tmp_path / "x")])
+    assert empty.exit_code == 1
+    assert "needs data/*.parquet" in empty.output
+    arguments = [*base, "--shards", str(shards), "--staging", str(staged)]
+    dry = runner.invoke(app, [*arguments, "--dry-run"])
+    assert dry.exit_code == 0, dry.output
+    assert "would upload to someone/chessnet-lichess-2000plus:" in dry.output
+    assert hub.uploads == []
+    done = runner.invoke(app, arguments)
+    assert done.exit_code == 0, done.output
+    assert "https://huggingface.co/datasets/someone/chessnet-lichess-2000plus" in done.output
+    assert hub.refs[DATASET].keys() == {"v1"}
+    assert "a-token" not in done.output

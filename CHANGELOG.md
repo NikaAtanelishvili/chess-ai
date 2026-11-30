@@ -14,6 +14,13 @@ All notable changes to this project are documented here. The format follows
   take them. `chessnet hf-card` writes a model card from recorded values only, listing any
   that are not recorded, and `chessnet hf-upload` (the new `hf` extra) stages and publishes
   a network, uploading only what changed and tagging it once.
+- Hugging Face dataset release: `chessnet export-parquet` (the new `dataset` extra) writes
+  the shards as Parquet files with readable columns in the game's own colours (FEN, the move
+  in UCI and SAN, results, ply, rating, policy index, split), checking each shard's SHA-256
+  and each move's legality, resumably and with a heartbeat and a wall-time limit.
+  `chessnet hf-card --kind dataset` writes the dataset card, and `chessnet hf-upload --kind
+  dataset` publishes the shards, the Parquet files and the card, uploading only what is
+  missing. The Kaggle kernel `kaggle/hf-dataset/` runs all three on Kaggle.
 - `chessnet download-weights --source hf` fetches `model.safetensors` and `config.json` from
   [nikaata007/chessnet-base](https://huggingface.co/nikaata007/chessnet-base) at the tag
   `v1.0.0`, SHA-256 checked; `--model wide` fetches chessnet-wide. The engine finds the
@@ -23,6 +30,7 @@ All notable changes to this project are documented here. The format follows
 
 - The `onnx` extra pins `onnxruntime` 1.32.0 and `onnxscript` 0.7.2, versions published
   before their GitHub repositories disappeared.
+- `unpack_board` builds the board from its bitboards, about a quarter faster.
 - Evaluation tables write an open-ended Elo interval in words: a perfect score reads
   `≥ +566 (perfect score, upper bound undefined)` instead of `+inf (+566 to +inf)`, and an
   interval open at one end `+512 (≥ +367, upper bound undefined)`.

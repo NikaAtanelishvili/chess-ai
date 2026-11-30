@@ -35,8 +35,9 @@ RELEASE_FILES = {
 
 HUB_REVISION = "v1.0.0"
 HUB_URL = "https://huggingface.co/{repo}/resolve/{revision}/{name}"
-#: The training data's Hugging Face dataset repository.
+#: The training data's Hugging Face dataset repository, and the tag of its first version.
 HUB_DATASET = "nikaata007/chessnet-lichess-2000plus"
+HUB_DATASET_REVISION = "v1"
 
 
 @dataclass(frozen=True)

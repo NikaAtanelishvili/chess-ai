@@ -862,3 +862,47 @@ only (`uv run --env-file .env ...`) and is never printed. Tests use an in-memory
 still served, so the `onnx` extra pins the versions locked before the removal:
 `onnxruntime==1.32.0` (uploaded 2026-11-13) and `onnxscript==0.7.2` (2026-09-09), with the
 lockfile's hashes.
+
+## 2026-11-30: Hugging Face dataset release
+
+**Context.** The training data goes to the Hub as
+`datasets/nikaata007/chessnet-lichess-2000plus` (owner decisions: CC0-1.0 with attribution
+to Lichess; tag `v1`), in its original packed shards and as Parquet, built and uploaded by
+a Kaggle CPU kernel because the 8.34 GB of shards live on Kaggle.
+
+**Parquet rows.** One row per position, in the game's own colours: the records store the
+side to move's view, and their `ply` is python-chess's `Board.ply()`, computed from the
+fullmove number and the side to move, so an odd ply means Black was to move and
+`ply // 2 + 1` is the fullmove number (this holds for any starting position, not only the
+standard one). Each move is decoded with `encoding/moves.py` (never reimplemented) and
+checked to be legal before it is written. Columns: `fen`, `move_uci`, `move_san`,
+`result_side_to_move` (`win`/`draw`/`loss`), `result_white` in PGN's notation (`1-0`,
+`1/2-1/2`, `0-1`), `ply`, `mover_elo`, `policy_index`, `split` (`train`, `validation`,
+`test`: the Hub's canonical names; the shards say `val`). Integers are `int32`: lossless for
+the records' 16-bit fields, and readable everywhere (the Hub documents no support for
+unsigned columns). The rows hold no player names or game URLs; the records never did.
+
+**Files.** Four shards per file (about 100 MB, inside the Hub's suggested 100 to 500 MB),
+one row group per shard, zstd level 9: on the real validation shard 13% smaller than the
+default level for 4% more time, while levels 15 and 19 gain 4% and 7% more for 5 to 9
+times the time. pyarrow 26 (the `dataset` extra, Apache-2.0) writes the same bytes for the
+same shards, so the export can resume and a re-run uploads nothing.
+
+**Speed.** `unpack_board` now sets python-chess's bitboards directly instead of placing each
+piece: 68 instead of 92 µs per position in the export, the same boards (the encoding tests
+and the round-trip property test compare them). Most of the rest is python-chess writing the
+FEN and the SAN.
+
+**The kernel** stops before any work unless the `HF_TOKEN` secret is attached (a first push
+cannot have it), checks every shard against the manifest, prints a heartbeat line every
+minute in every step, stops the export cleanly at 5 h and the upload at 3 h, and resumes on
+a re-run: the Hub keeps the committed files and the uploader skips them. The token reaches
+only the upload's environment and is never printed. The `v1` tag is created once and must
+then hold the same shards and Parquet files; the card may change on `main`.
+
+- The card's Parquet example and the record table are checked: the record table is
+  `docs/ARCHITECTURE.md`'s and must name the code's fields; with `--parquet`, the files' row
+  counts must equal the manifest's.
+- `ruff format` also formats Python code blocks in Markdown files, which changed a card
+  snapshot; `tests/fixtures/` is excluded from ruff, because fixtures are compared byte for
+  byte.

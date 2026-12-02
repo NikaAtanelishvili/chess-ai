@@ -1007,6 +1007,13 @@ the same as the Python reference, not just plausibly so.
   python-chess's scan back to the last irreversible move. Missing FEN fields default as in
   python-chess, a position whose side not to move is in check is refused, and insufficient
   material follows python-chess's rule.
+- **Legal moves come in python-chess's order.** The search breaks ties by the order of a
+  node's children (the first best PUCT score, the first most visited move, a stable sort of
+  the priors for the policy-safe move), so an order that differed would make the port pick
+  other moves on ties. The adapter sorts chess.js's moves into the order python-chess
+  generates them (piece moves from the highest square down, castling, pawn captures, single
+  pushes, double pushes, en passant; in check, king moves first), and the golden vectors
+  compare the order exactly.
 - **One deliberate difference.** python-chess accepts an en-passant square with no pawn
   behind it and then generates a capture of a phantom pawn; the adapter drops such a square.
   These positions are invalid (python-chess's `status()` flags them), so the golden vectors

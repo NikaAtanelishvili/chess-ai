@@ -60,7 +60,27 @@ interface Internals {
 }
 const INTERNAL_FUNCTIONS = ["_moves", "_makeMove", "_undoMove", "_isKingAttacked", "_epKey", "_moveToSan"];
 const EMPTY = -1;
-const BITS = { capture: 2, enPassant: 8, kingside: 32, queenside: 64 } as const;
+const BITS = { capture: 2, bigPawn: 4, enPassant: 8, kingside: 32, queenside: 64 } as const;
+const PROMOTION_ORDER: Record<string, number> = { q: 0, r: 1, b: 2, n: 3 };
+
+/**
+ * A move's place in python-chess's order of legal moves, which the search's ties follow:
+ * piece moves (from the highest square down, then by destination), castling (kingside
+ * first), pawn captures, single pushes, double pushes, en passant; promotions as queen, rook,
+ * bishop, knight. In check, python-chess yields the king's moves first.
+ */
+function generationOrder(move: Move, check: boolean): number {
+  const flags = move.internal.flags;
+  let group: number;
+  if (move.piece !== "p") {
+    if (flags & (BITS.kingside | BITS.queenside)) group = 2;
+    else group = check && move.piece === "k" ? 0 : 1;
+  } else if (flags & BITS.enPassant) group = 6;
+  else if (flags & BITS.capture) group = 3;
+  else group = flags & BITS.bigPawn ? 5 : 4;
+  const promotion = move.promotion === undefined ? 0 : (PROMOTION_ORDER[move.promotion] as number);
+  return ((group * 64 + 63 - move.from) * 64 + 63 - move.to) * 4 + promotion;
+}
 
 /** Throws if chess.js lacks the internal functions and state this module relies on. */
 export function assertInternals(chess: Chess = new Chess()): void {
@@ -260,8 +280,19 @@ export class Position {
     return fromX88(square);
   }
 
+  /** The legal moves, in python-chess's order. */
   legalMoves(): Move[] {
-    this.#legal ??= this.#game._moves({ legal: true }).map((move) => new Move(move));
+    if (this.#legal === null) {
+      const check = this.isCheck();
+      this.#legal = this.#game
+        ._moves({ legal: true })
+        .map((internal) => {
+          const move = new Move(internal);
+          return { move, order: generationOrder(move, check) };
+        })
+        .sort((a, b) => a.order - b.order)
+        .map(({ move }) => move);
+    }
     return this.#legal;
   }
 

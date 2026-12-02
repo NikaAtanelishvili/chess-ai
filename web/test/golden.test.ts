@@ -47,8 +47,7 @@ describe("each position", () => {
     const moves = position.legalMoves();
     const indices = moveIndices(position, moves);
     const pairs = moves.map((move, i) => [indices[i], move.uci] as [number, string]);
-    const byIndex = (a: [number, string], b: [number, string]) => a[0] - b[0];
-    expect(pairs.sort(byIndex)).toEqual([...entry.legal].sort(byIndex));
+    expect(pairs).toEqual(entry.legal); // in python-chess's order, which the search's ties follow
     for (const [index, uci] of entry.legal) expect(uciOf(indexToMove(index, position))).toBe(uci);
 
     // The rules.

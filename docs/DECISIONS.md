@@ -1101,3 +1101,10 @@ the Python engine's, not a lookalike: v1.0 lost weeks to sign bugs.
   ONNX Runtime Web reaches about 110 playouts/s with 4 threads against PyTorch's 560, so 40
   games take about 50 minutes on the laptop. Because both engines are deterministic and
   break ties alike, an opening tends to give the same game with either colour.
+
+**Result (2026-12-03, 40 games at 100 playouts, float32 network):** 11 wins, 18 draws and
+11 losses for the TypeScript engine: 50.0%, 95% interval 38.5% to 61.5%. Every one of the
+20 openings gave the same game twice, move for move, with either engine as White: the two
+engines chose the same move at every one of the 3,580 plies, so the port plays exactly as
+Python does. Mean game 89.5 plies; 0.69 s a move for TypeScript under Node, 0.18 s for
+Python; 26 minutes in all.

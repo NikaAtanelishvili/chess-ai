@@ -121,9 +121,9 @@ extra_checks = true
 no_implicit_reexport = true
 warn_return_any = true
 
-# W&B is an optional, lazily imported logger; pyarrow (the dataset extra) ships no types.
+# W&B is an optional, lazily imported logger; pyarrow and onnxruntime (extras) ship no types.
 [[tool.mypy.overrides]]
-module = ["wandb", "wandb.*", "pyarrow", "pyarrow.*"]
+module = ["wandb", "wandb.*", "pyarrow", "pyarrow.*", "onnxruntime", "onnxruntime.*"]
 ignore_missing_imports = true
 
 # --- pytest / coverage -------------------------------------------------------

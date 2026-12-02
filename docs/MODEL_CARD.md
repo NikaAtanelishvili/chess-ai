@@ -8,7 +8,8 @@ ONNX export and the dataset's `manifest.json`. `chessnet download-weights` fetch
 checks it; [TRAINING.md](TRAINING.md#reproducing-the-released-network) says how it was made.
 The same weights are on Hugging Face as
 [nikaata007/chessnet-base](https://huggingface.co/nikaata007/chessnet-base)
-(`model.safetensors`, `config.json` and the same ONNX file, tag `v1.0.0`), with a card
+(`model.safetensors`, `config.json` and the same ONNX file, tag `v1.0.0`; the tag `v1.1.0`
+adds `model.fp16.onnx`, the same network with half-precision weights), with a card
 generated from the recorded values (`chessnet hf-card`); `wide` is
 [nikaata007/chessnet-wide](https://huggingface.co/nikaata007/chessnet-wide).
 

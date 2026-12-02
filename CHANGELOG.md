@@ -25,6 +25,11 @@ All notable changes to this project are documented here. The format follows
   [nikaata007/chessnet-base](https://huggingface.co/nikaata007/chessnet-base) at the tag
   `v1.0.0`, SHA-256 checked; `--model wide` fetches chessnet-wide. The engine finds the
   Hugging Face copy when the training checkpoint is not there.
+- `model.fp16.onnx` on chessnet-base, at its new tag `v1.1.0`: the same network with
+  half-precision weights (7.3 MB, float32 inputs and outputs), for the browser app.
+  `chessnet hf-upload` converts it reproducibly, so its SHA-256 is fixed, and publishes it
+  only if it picks the same best move as PyTorch on at least 99% of 256 positions with a
+  mean value difference of at most 0.01. `v1.0.0` is unchanged.
 
 ### Changed
 

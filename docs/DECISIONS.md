@@ -925,3 +925,56 @@ top-1 agreement with fp32 is at least 99% and mean |Δv| at most 0.01.
   only buys WebAssembly threads: 1.75 times faster than one thread.
 - The speed test's page and scripts stay in `web/` (`bench.html`, `src/bench/`, `bench/`);
   the prototype search is not the engine port.
+
+## 2026-12-02: The web app after the speed test (owner decisions)
+
+**Context.** The speed test (previous entry) said go, with four questions left: how the
+search generates moves, which model the app downloads, where it is hosted, and how it
+adapts to the device. The owner decided:
+
+- **Move generation through chess.js's internal functions, behind one adapter.** chess.js
+  is pinned to exactly 1.4.0, and a single module in `web/` touches its internals; the rest
+  of the app goes through that module. Perft tests in CI check the move generator against
+  published node counts: the start position, Kiwipete, and the chessprogramming.org
+  positions 3 to 6, which cover en passant, promotions and castling. A move generator of our
+  own replaces chess.js only if the internals break on an upgrade or profiling demands it;
+  that change gets its own entry here.
+- **One model for every provider: fp16.** `model.fp16.onnx` (7,299,930 bytes, SHA-256
+  `dc3603e6…`, fixed in `chessnet.weights`) is published on chessnet-base at a new tag
+  `v1.1.0`, which holds the same weights as `v1.0.0` plus this file; `v1.0.0` and
+  chessnet-wide are not touched, and `download-weights` still pins `v1.0.0`. `hf-upload`
+  converts the file itself (ONNX Runtime's float16 converter, inputs and outputs kept in
+  float32), which gives the same bytes every time, and refuses it unless it agrees with
+  PyTorch on 256 positions: the same best legal move for at least 99% of them and a mean
+  |dv| of at most 0.01, the bar of the speed test. The app downloads it by the commit hash
+  of `v1.1.0`, not by the tag's name, and checks its SHA-256.
+- **Hosting: Cloudflare Pages instead of GitHub Pages, cross-origin isolated.** A `_headers`
+  file sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy:
+  require-corp`, so WebAssembly can run 2 threads: about 100 playouts/s instead of 60 on the
+  CPU path. Checked on 2026-12-02:
+  - Isolation does not stop the model download. From an isolated page, headless Chrome 136
+    and Firefox 159 on Linux fetched `model.onnx` from
+    `huggingface.co/nikaata007/chessnet-base/resolve/<commit>/` with `require-corp` and
+    with `credentialless`: the Hub redirects to its CDN (`us.aws.cdn.hf.co`), the response
+    passes the CORS check, the SHA-256 matched, and SharedArrayBuffer was available.
+    `require-corp` is enough, and it is the mode Safari supports, so the app uses it.
+  - Cloudflare Pages' free plan: unlimited static requests and bandwidth, 500 builds a
+    month, 20,000 files per site, 25 MiB per file, `_headers` with up to 100 rules.
+  - The 25 MiB limit matters: the WebGPU build of ONNX Runtime Web loads
+    `ort-wasm-simd-threaded.asyncify.wasm`, 28.7 MB. The app ships it gzip-compressed
+    (7.3 MB), decompresses it in the browser (`DecompressionStream`), checks its SHA-256
+    and hands the bytes to ONNX Runtime (`env.wasm.wasmBinary`). The WebAssembly-only build
+    (14.8 MB) fits as it is.
+  - Cloudflare's documentation now points new static sites to Workers Static Assets, which
+    has the same per-file limit and also reads `_headers`; Pages is still offered. The
+    choice between them is for the deployment checkpoint.
+- **Defaults per provider:** 64 leaves per network call on WebGPU and 16 on WebAssembly;
+  WebAssembly threads = min(2, physical cores). Browsers report logical processors only
+  (`navigator.hardwareConcurrency`), so the app counts half of them as physical cores (at
+  least 1): 2 threads from 4 logical processors up.
+- **Calibration on first load:** the app measures playouts/s on the provider it uses, scales
+  its strength presets so a move takes about 1 to 3 s, shows the expected time per move, and
+  keeps the measurement (per provider, model and app version) for later visits.
+- **No WebGPU, the CPU path.** Chrome on Linux needs flags for WebGPU, and Firefox on Linux
+  has none; those browsers run the network on WebAssembly. `docs/WEB_PERF.md` says so, and
+  so will the app's help.

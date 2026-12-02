@@ -32,9 +32,11 @@ The same weights are on Hugging Face as
 [nikaata007/chessnet-base](https://huggingface.co/nikaata007/chessnet-base), in
 safetensors (loaded without pickle) and ONNX. `download-weights --source hf` fetches
 `model.safetensors` and `config.json` at the tag `v1.0.0`, checks their SHA-256 and saves
-them in `checkpoints/hf/chessnet-base/`, where the engine also looks. `--model wide` fetches
-[chessnet-wide](https://huggingface.co/nikaata007/chessnet-wide), the wider network
-trained for the equal-compute comparison (use it with `--weights`). The training data is
+them in `checkpoints/hf/chessnet-base/`, where the engine also looks (the tag `v1.1.0`
+holds the same files plus `model.fp16.onnx`, the half-precision export for browsers).
+`--model wide` fetches [chessnet-wide](https://huggingface.co/nikaata007/chessnet-wide), the
+wider network trained for the equal-compute comparison (use it with `--weights`). The
+training data is
 the dataset
 [nikaata007/chessnet-lichess-2000plus](https://huggingface.co/datasets/nikaata007/chessnet-lichess-2000plus):
 the packed shards, and Parquet files that any tool reads.

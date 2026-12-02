@@ -177,7 +177,7 @@ The best leaf batch for each configuration (all of them are listed under "Every 
 
 - **WebGPU needs no cross-origin isolation.** Served without the COOP/COEP headers (one
   WebAssembly thread), WebGPU fp16 with lean move generation ran at 611 to 626 playouts/s,
-  the same as with them. GitHub Pages, which cannot send those headers, can serve it.
+  the same as with them. The headers only buy WebAssembly threads.
 - **Chrome 136 on Linux has no WebGPU without the flags** ("no WebGPU adapter"); with them
   it uses the GPU. Firefox 159 on Linux has no `navigator.gpu`.
 
@@ -196,6 +196,24 @@ The best leaf batch for each configuration (all of them are listed under "Every 
   not speed up WebAssembly (it computes in fp32), but it halves the download.
 - **Not measured:** a phone, and Chrome or Edge on Windows or macOS (where WebGPU is on by
   default), and Chrome with a desktop window (headless here).
+
+## What the app does with it
+
+Decided after the test (details in `docs/DECISIONS.md`, 2026-12-02):
+
+- **fp16 everywhere.** The app downloads `model.fp16.onnx` from
+  [nikaata007/chessnet-base](https://huggingface.co/nikaata007/chessnet-base) (tag
+  `v1.1.0`, the same weights as `v1.0.0`) by commit hash and checks its SHA-256.
+- **WebGPU when the browser has it, WebAssembly otherwise.** 64 leaves per network call on
+  WebGPU, 16 on WebAssembly, with up to 2 threads: the site is served cross-origin isolated
+  (COOP/COEP headers), which the model download from the Hub survives.
+- **Browsers without WebGPU take the CPU path.** Chrome on Linux needs flags for WebGPU
+  (`--enable-unsafe-webgpu --enable-features=Vulkan`), and Firefox on Linux has none; there
+  the app runs on WebAssembly, at about 100 playouts/s on this laptop.
+- **Calibrated per device.** On first load the app measures playouts/s on the provider it
+  uses and scales its strength presets so a move takes about 1 to 3 s.
+- **Lean move generation:** chess.js's internal functions, behind one adapter module,
+  checked by perft tests.
 
 ## Reproduce
 

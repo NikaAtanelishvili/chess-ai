@@ -11,6 +11,7 @@ from typer.testing import CliRunner
 from chessnet.cli import app
 from chessnet.weights import (
     HUB_MODELS,
+    HUB_REVISION,
     RELEASE_FILES,
     RELEASE_URL,
     fetch,
@@ -108,10 +109,12 @@ def test_the_hub_holds_the_released_onnx_and_manifest() -> None:
     base = HUB_MODELS["base"]
     assert base.files["model.onnx"] == RELEASE_FILES["base-best.onnx"]
     assert base.checkpoint_sha256 == RELEASE_FILES["base-best.pt"]
+    released = {"model.safetensors", "config.json", "model.onnx", "manifest.json"}
     for spec in HUB_MODELS.values():
         assert spec.files["manifest.json"] == RELEASE_FILES["manifest.json"]
-        assert set(spec.files) == {"model.safetensors", "config.json", "model.onnx",
-                                   "manifest.json"}  # fmt: skip
+    # base's tag v1.1.0 adds the browser app's fp16 export; wide is as released.
+    assert (set(base.files), base.tag) == (released | {"model.fp16.onnx"}, "v1.1.0")
+    assert (set(HUB_MODELS["wide"].files), HUB_MODELS["wide"].tag) == (released, HUB_REVISION)
 
 
 class Hub:

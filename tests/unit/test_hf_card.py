@@ -100,6 +100,13 @@ def test_the_base_card_holds_every_required_value(sources: dict[str, CardSources
         "bound undefined) |",
         "`download-weights --source hf` needs chessnet ≥ 1.1. Until v1.1.0 is released, "
         "install chessnet from `main`",
+        "(tag `v1.0.0` here and on GitHub). Tag `v1.1.0` holds the same weights and adds the "
+        "browser app's fp16 export.",
+        "| `model.fp16.onnx` | the same network in half precision (7.3 MB), the browser app's "
+        "model, added in tag `v1.1.0`: its best move equals fp32's for 99.94% of the validation "
+        "positions tested, and its value differs by 0.0006 on average",
+        "| `SHA256SUMS` | the SHA-256 of the five files above |",
+        "`model.fp16.onnx` (from tag `v1.1.0`) is used the same way",
     ):
         assert expected in text, expected
     caveat = (sources["base"].repository / "README.md").read_text().split("\n\n")[3]
@@ -121,6 +128,9 @@ def test_the_wide_card_reads_its_gpu_hours(sources: dict[str, CardSources]) -> N
     assert "- **Wide vs base at equal time:** on a T4, wide scores 55%" in card.text
     assert card.text.count("| wide-best vs base") == 3  # only wide's matches
     assert card.files == {}
+    assert "| `SHA256SUMS` | the SHA-256 of the four files above |" in card.text
+    assert "fp16.onnx" not in card.text
+    assert "Tag `v1.1.0`" not in card.text
     edit(sources["wide"].repository / "docs/TRAINING.md", "Training `wide` took", "Wide took")
     unrecorded = model_card("wide", sources["wide"])
     assert unrecorded.not_recorded == ("GPU hours",)
@@ -182,6 +192,9 @@ def other_results(sources: CardSources) -> None:
         (lambda s: edit(s.repository / "docs/MODEL_CARD.md", "- **Against a random mover**",
                         "- **Random mover**"),
          "no note on the matches against a random mover"),
+        (lambda s: edit(s.repository / "docs/WEB_PERF.md", "| fp16 |", "| half |"),
+         "the fp16 variant's accuracy is not recorded in docs/WEB_PERF.md"),
+        (lambda s: (s.repository / "docs/WEB_PERF.md").unlink(), r"WEB_PERF\.md is missing"),
     ],
 )  # fmt: skip
 def test_a_missing_required_value_stops_the_card(
@@ -233,6 +246,10 @@ def test_the_card_reads_the_repository_docs() -> None:
     gap = card_module._gap(REPO, ladders, card_module._Unrecorded())
     assert gap is not None
     assert "**+131 Elo** (95% CI +35 to +229)" in gap
+    fp16 = card_module._fp16_row(REPO, "v1.1.0")
+    assert "(7.3 MB)" in fp16
+    assert "for 99.94% of" in fp16
+    assert "by 0.0006 on" in fp16
 
 
 class FakeSession:

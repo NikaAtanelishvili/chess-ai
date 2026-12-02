@@ -65,3 +65,18 @@ def export_onnx(network: ChessNet, path: str | Path, *, opset: int = 18) -> Path
     finally:
         network.train(was_training)
     return path
+
+
+def convert_fp16(source: str | Path, target: str | Path) -> Path:
+    """Write the ONNX model ``source`` with half-precision weights to ``target``.
+
+    Inputs and outputs stay float32, so callers feed and read it as the original. This is
+    the browser app's model (half the download, 99.94% top-1 agreement with fp32 on 5,000
+    validation positions; docs/WEB_PERF.md). Needs the ``onnx`` extra.
+    """
+    import onnx
+    from onnxruntime.transformers.float16 import convert_float_to_float16
+
+    target = Path(target)
+    onnx.save(convert_float_to_float16(onnx.load(str(source)), keep_io_types=True), str(target))
+    return target

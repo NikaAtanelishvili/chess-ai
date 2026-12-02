@@ -13,9 +13,14 @@ Writes ``web/test/golden/`` from the Python reference:
 * ``network.json``: the network's outputs (PyTorch, fp32) for every position: the logits of
   the legal moves, the WDL logits, the value, and the policy-safe move.
 * ``safe.json``: policy-safe choices with made-up priors, where the rules matter.
+* ``search.json``: searches with two stub evaluators that TypeScript reproduces exactly
+  (uniform priors and value 0, where every tie falls to the order of the moves; and priors
+  and values from integer arithmetic on the planes and indices), at several batch sizes and
+  budgets, some continuing a game so that the tree is reused: the visits of every root move,
+  the move, the values, the principal variation.
 
-The TypeScript tests must match planes, indices, moves and rules exactly, and the network
-within the tolerance of the model variant they run. ``--check`` regenerates everything in
+The TypeScript tests must match planes, indices, moves, rules and searches exactly, and the
+network within the tolerance of the model variant they run. ``--check`` regenerates everything in
 memory and fails if the committed files differ (floats within a small tolerance).
 
     uv run chessnet download-weights --source hf   # the weights, SHA-256 checked
@@ -29,7 +34,7 @@ import json
 import math
 import random
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -40,8 +45,8 @@ from chessnet.encoding import ENCODING_VERSION
 from chessnet.encoding.board import NUM_PLANES, encode_board
 from chessnet.encoding.moves import POLICY_SIZE, index_to_move, move_to_index
 from chessnet.engine.player import safe_policy_move
-from chessnet.search.evaluator import legal_priors
-from chessnet.search.mcts import terminal_value
+from chessnet.search.evaluator import Evaluation, legal_priors
+from chessnet.search.mcts import MCTS, SearchConfig, SearchResult, terminal_value
 
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "web" / "test" / "golden"
@@ -366,6 +371,118 @@ def safe_cases() -> list[dict[str, Any]]:
     return cases
 
 
+class UniformStub:
+    """Uniform priors and value 0: every tie in the search falls to the order of the moves."""
+
+    def evaluate(self, boards: Sequence[chess.Board]) -> list[Evaluation]:
+        evaluations = []
+        for board in boards:
+            moves = list(board.legal_moves)
+            evaluations.append(Evaluation({move: 1 / len(moves) for move in moves}, 0.0))
+        return evaluations
+
+
+#: The value of the pieces of planes 0-5 (and 6-11): pawn, knight, bishop, rook, queen, king.
+STUB_PIECE_VALUES = (1, 3, 3, 5, 9, 0)
+
+
+class HashedStub:
+    """Priors and a value from integer arithmetic on the planes and the policy indices, so
+    that TypeScript computes the same floats: a seed from the occupied cells of planes 0-16,
+    prior weights ``1 + (37 * index + seed) % 101``, and a value from the material balance
+    and the seed, divided once."""
+
+    def evaluate(self, boards: Sequence[chess.Board]) -> list[Evaluation]:
+        evaluations = []
+        for board in boards:
+            planes = encode_board(board).reshape(NUM_PLANES, 64)
+            occupied = np.flatnonzero(planes[:17])  # plane * 64 + cell
+            seed = int((occupied + 1).sum()) % 1009
+            balance = sum(
+                value * (int(planes[k].sum()) - int(planes[k + 6].sum()))
+                for k, value in enumerate(STUB_PIECE_VALUES)
+            )
+            moves = list(board.legal_moves)
+            weights = [1 + (37 * move_to_index(move, board) + seed) % 101 for move in moves]
+            total = sum(weights)
+            priors = {move: weight / total for move, weight in zip(moves, weights, strict=True)}
+            value = max(-190, min(190, 10 * balance + seed % 13 - 6)) / 200
+            evaluations.append(Evaluation(priors, value))
+        return evaluations
+
+
+STUBS = {"uniform": UniformStub, "hashed": HashedStub}
+MIDDLEGAME = "r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PP3PPP/R1BQKB1R w KQ - 0 8"
+ENDGAME = "8/5pk1/6p1/3R4/5P2/r5PP/5K2/8 b - - 0 41"
+KIWIPETE = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1"
+BACK_RANK = "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"
+BACK_RANK_BLACK = "3r2k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1"
+ALLOWS_MATE = "3r2k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1"
+#: Black is four points down; after the shuffle, ...Qd8 repeats the position a third time.
+LOSING = "3qk3/8/8/8/8/8/8/R3K1NR w - - 0 1"
+SHUFFLE = ["g1f3", "d8d7", "f3g1", "d7d8", "g1f3", "d8d7", "f3g1"]
+#: (name, stub, batch size, FEN, moves, steps): each step plays some moves on from the last
+#: position (none for the first) and searches it with the same tree for some playouts.
+SEARCHES: list[tuple[str, str, int, str, list[str], list[tuple[list[str], int]]]] = [
+    ("start, one playout", "uniform", 16, START, [], [([], 1)]),
+    ("start, two playouts", "hashed", 16, START, [], [([], 2)]),
+    *[(f"start, batch {batch}", stub, batch, START, [], [([], 300)])
+      for stub in ("uniform", "hashed") for batch in (1, 3, 16, 64)],
+    *[(f"{name}, {stub}", stub, 16, fen, [], [([], 400)])
+      for name, fen in (("middlegame", MIDDLEGAME), ("endgame", ENDGAME), ("kiwipete", KIWIPETE))
+      for stub in ("uniform", "hashed")],
+    ("kiwipete, black to move, batch 64", "hashed", 64, KIWIPETE.replace(" w ", " b "), [],
+     [([], 800)]),
+    ("mate in one, white", "uniform", 16, BACK_RANK, [], [([], 200)]),
+    ("mate in one, black", "uniform", 1, BACK_RANK_BLACK, [], [([], 200)]),
+    ("mate in one, hashed", "hashed", 8, BACK_RANK, [], [([], 200)]),
+    ("avoid allowing mate", "uniform", 16, ALLOWS_MATE, [], [([], 1000)]),
+    ("threefold from the game's moves", "hashed", 16, LOSING, SHUFFLE, [([], 400)]),
+    ("threefold, uniform", "uniform", 4, LOSING, SHUFFLE, [([], 400)]),
+    ("the same position without its history", "hashed", 16,
+     "4k3/3q4/8/8/8/8/8/R3K1NR b - - 7 4", [], [([], 400)]),
+    ("a root where a draw can be claimed", "uniform", 16, LOSING, [*SHUFFLE, "d7d8"],
+     [([], 50)]),
+    ("promotions", "hashed", 16, "n1n5/PPPk4/8/8/8/8/4Kppp/5N1N w - - 0 1", [], [([], 400)]),
+    ("en passant", "hashed", 16, START, ["e2e4", "a7a6", "e4e5", "d7d5"], [([], 300)]),
+    ("tree reuse over a game", "hashed", 16, START, [],
+     [([], 300), (["e2e4", "e7e5"], 200), (["g1f3"], 100), (["b8c6", "f1b5"], 150)]),
+    ("tree reuse, uniform", "uniform", 8, START, [], [([], 200), (["d2d4", "d7d5"], 200)]),
+]  # fmt: skip
+
+
+def result_of(result: SearchResult) -> dict[str, Any]:
+    return {
+        "move": result.move.uci(),
+        "visits": [[move.uci(), count] for move, count in result.visits.items()],
+        "value": result.value,
+        "move_value": result.move_value,
+        "mate_in_one": result.mate_in_one,
+        "pv": [move.uci() for move in result.pv],
+        "playouts": result.playouts,
+        "nodes": result.nodes,
+    }
+
+
+def search_cases() -> list[dict[str, Any]]:
+    cases = []
+    for name, stub, batch, fen, moves, steps in SEARCHES:
+        mcts = MCTS(STUBS[stub](), SearchConfig(batch_size=batch))
+        board = board_of(fen, moves)
+        results = []
+        for played, simulations in steps:
+            for uci in played:
+                board.push(chess.Move.from_uci(uci))
+            result = mcts.search(board, simulations=simulations)
+            results.append({"moves": played, "simulations": simulations, **result_of(result)})
+        case: dict[str, Any] = {"name": name, "stub": stub, "batch": batch, "fen": fen}
+        if moves:
+            case["moves"] = moves
+        case["steps"] = results
+        cases.append(case)
+    return cases
+
+
 def document(meta: dict[str, Any], key: str, items: list[Any]) -> str:
     """JSON with one item per line, so that a change shows as a readable diff."""
     head = json.dumps(meta, separators=(",", ":"))[:-1]
@@ -384,6 +501,7 @@ def build(weights: Path) -> dict[str, str]:
         "decode.json": document(meta, "tables", decode_tables()),
         "network.json": document(network_meta, "outputs", network["outputs"]),
         "safe.json": document(meta, "cases", safe_cases()),
+        "search.json": document(meta, "cases", search_cases()),
     }
 
 

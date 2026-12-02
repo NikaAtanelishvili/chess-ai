@@ -43,6 +43,31 @@ export interface GoldenSafeCase {
   expected: string;
 }
 
+export interface GoldenSearchStep {
+  /** Moves played on from the previous step's position before this search. */
+  moves: string[];
+  simulations: number;
+  move: string;
+  /** [UCI, visits] of every root move, in python-chess's order. */
+  visits: [string, number][];
+  value: number;
+  move_value: number;
+  mate_in_one: boolean;
+  pv: string[];
+  playouts: number;
+  nodes: number;
+}
+
+export interface GoldenSearch {
+  name: string;
+  stub: "uniform" | "hashed";
+  batch: number;
+  fen: string;
+  moves?: string[];
+  /** Searches with one tree, each continuing the game of the one before. */
+  steps: GoldenSearchStep[];
+}
+
 function read<T>(name: string, key: string): T[] {
   const document = JSON.parse(readFileSync(new URL(`./golden/${name}`, import.meta.url), "utf8"));
   if (document.format !== 1 || document.encoding_version !== 1) throw new Error(`${name}: unexpected format`);
@@ -53,6 +78,7 @@ export const positions = read<GoldenPosition>("positions.json", "positions");
 export const tables = read<{ fen: string; moves: (string | null)[] }>("decode.json", "tables");
 export const outputs = read<GoldenOutput>("network.json", "outputs");
 export const safeCases = read<GoldenSafeCase>("safe.json", "cases");
+export const searches = read<GoldenSearch>("search.json", "cases");
 
 /** The position after the moves, with the game's history. */
 export function play(fen: string, moves: readonly string[] = []): Position {

@@ -9,11 +9,14 @@ export default defineConfig({
     testTimeout: 300_000,
     coverage: {
       provider: "v8",
-      include: ["src/core/**/*.ts"],
+      include: ["src/core/**/*.ts", "src/engine/**/*.ts"],
+      // The worker's entry point only wires the handler to the worker (end-to-end tests).
+      exclude: ["src/engine/worker.ts"],
       reporter: ["text", "json-summary"],
       // The port is held to Python by the golden vectors: every line of the core (the
       // adapter, encoding, move index, values and rules) runs in the tests.
-      thresholds: { "src/core/**/*.ts": full },
+      // The engine's code is held to the same bar; its browser-only parts are marked.
+      thresholds: { "src/core/**/*.ts": full, "src/engine/**/*.ts": full },
     },
   },
 });

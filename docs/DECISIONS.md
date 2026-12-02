@@ -1047,3 +1047,57 @@ the same as the Python reference, not just plausibly so.
 **Why not** generate the TypeScript from Python, or share a WebAssembly build of
 python-chess: either would add a toolchain for what are a few hundred lines; the golden
 vectors give the same guarantee at test time.
+
+## 2026-12-03: The TypeScript engine and its parity with Python
+
+**Context.** The browser app searches in TypeScript. The search must be the same search as
+the Python engine's, not a lookalike: v1.0 lost weeks to sign bugs.
+
+**Decision.**
+
+- **A line-for-line port** (`web/src/engine/mcts.ts` of `src/chessnet/search/mcts.py`):
+  c_puct 2.0, FPU reduction 0.2, virtual loss, batched leaves, terminal values with
+  repetitions counted over the game's real moves, the sign flipped at every ply, tree reuse
+  when a position continues the previous search's game, the same tie-breaking (first best
+  score, most visits then mean value then prior). The one change of interface: the
+  evaluator receives leaves (planes, legal moves' policy indices and a cache key) instead of
+  boards, so the search encodes each position once. The cache key is the position's
+  repetition key plus the halfmove clock up to 100, which is exactly what Python's
+  `position_key` holds.
+- **Search vectors.** The golden-vector script also runs Python's search with two stub
+  evaluators that TypeScript reproduces bit for bit (uniform priors and value 0, where every
+  tie falls to the order of the moves; and priors and values from integer arithmetic on the
+  planes and indices, divided once), over 29 cases: batch sizes 1 to 64, 1 to 1,000
+  playouts, mates, a position that allows mate, threefold repetition from the game's
+  moves and the same position without them, promotions, en passant and four searches in a
+  row on one tree. TypeScript must match the visits of every root move, the move, the values
+  and the principal variation exactly; it does.
+- **v1's sign tests run in TypeScript too** (mate in one for both colours, avoiding moves
+  that allow mate, winning hanging material, the value's side, threefold detection from the
+  real moves, tree reuse, budgets). One Python test position is invalid (the side not to
+  move is in check), which the adapter refuses, so the TypeScript test uses a valid one.
+- **Stopping mid-search.** A Web Worker handles a `stop` message only between tasks, and
+  ONNX Runtime's promises can resolve without one, so the search yields to the event loop
+  every 25 ms (`setImmediate` under Node, `scheduler.yield` where browsers have it, else a
+  message channel, which avoids timers' 4 ms clamping). Results do not change.
+- **The worker.** `init` (provider, model, session), `newGame`, `position(fen, moves)`,
+  `go({simulations | movetime | policy})`, `stop`; replies `loading`, `ready` (provider,
+  why the CPU path if so, threads, leaves per call), `progress` and `result` (move, SAN,
+  value, PV in UCI and SAN, playouts, playouts/s), `error`. The message handling is a
+  function apart from the worker, so Node tests drive it through the app's client.
+- **Providers.** WebGPU when `navigator.gpu` yields an adapter, else WebAssembly, with
+  the reason (`no-webgpu`, `no-adapter`, or `webgpu-failed` when the session cannot be
+  created on WebGPU and the engine falls back). 64 leaves per call on WebGPU, 16 on
+  WebAssembly; threads = min(2, max(1, floor(hardwareConcurrency / 2))), and 1 if the page
+  is not cross-origin isolated. Only the chosen provider's ONNX Runtime bundle is loaded.
+- **The model** is fetched by commit, checked by size and SHA-256, and kept in Cache
+  Storage; a cached copy that fails the check is dropped and fetched again.
+- **Strength parity under Node with ONNX Runtime Web**, not `onnxruntime-node` as first
+  planned: the native package is 300 MB of binaries for every platform, and ONNX Runtime
+  Web is the runtime the browser runs. `web/scripts/uci.ts` makes the engine a UCI engine;
+  `scripts/web_strength_parity.py` plays it against the Python MCTS player with the
+  evaluation's harness (opening book, each opening with both colours, watchdog). Both use
+  the float32 network, so only the port differs, and 100 playouts per move: under Node,
+  ONNX Runtime Web reaches about 110 playouts/s with 4 threads against PyTorch's 560, so 40
+  games take about 50 minutes on the laptop. Because both engines are deterministic and
+  break ties alike, an opening tends to give the same game with either colour.

@@ -1,5 +1,6 @@
 /** The About page: the app's styles and theme. */
-import "./style.css";
+import "./styles/tokens.css";
+import "./styles/app.css";
 
 const theme = (() => {
   try {

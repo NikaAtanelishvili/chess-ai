@@ -4,13 +4,8 @@
  * in the move box); the engine answers with the chosen strength, scaled to this device by a
  * measurement on the first visit.
  */
-import "cm-chessboard/assets/chessboard.css";
-import "cm-chessboard/assets/extensions/markers/markers.css";
-import "cm-chessboard/assets/extensions/promotion-dialog/promotion-dialog.css";
-import "./style.css";
-import { BORDER_TYPE, Chessboard, INPUT_EVENT_TYPE, type MoveInputEvent } from "cm-chessboard";
-import markersUrl from "cm-chessboard/assets/extensions/markers/markers.svg?url";
-import piecesUrl from "cm-chessboard/assets/pieces/standard.svg?url";
+import "./styles/index.css";
+import { Chessboard, INPUT_EVENT_TYPE, type MoveInputEvent } from "cm-chessboard";
 import { Accessibility } from "cm-chessboard/src/extensions/accessibility/Accessibility.js";
 import { MARKER_TYPE, Markers } from "cm-chessboard/src/extensions/markers/Markers.js";
 import { PromotionDialog } from "cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js";
@@ -35,6 +30,7 @@ import {
   secondsPerMove,
   strengthHint,
 } from "./strength.ts";
+import { BOARD_STYLE, MARKERS_SPRITE } from "./theme.ts";
 import { APP_VERSION } from "./version.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -81,9 +77,9 @@ const board = new Chessboard($("board"), {
   position: game.position.fen(),
   orientation: "w",
   assetsUrl: "",
-  style: { cssClass: "default", borderType: BORDER_TYPE.none, pieces: { file: piecesUrl }, animationDuration: 180 },
+  style: BOARD_STYLE,
   extensions: [
-    { class: Markers, props: { sprite: markersUrl, autoMarkers: MARKER_TYPE.frame } },
+    { class: Markers, props: { sprite: MARKERS_SPRITE, autoMarkers: MARKER_TYPE.frame } },
     { class: PromotionDialog },
     {
       class: Accessibility,
@@ -186,13 +182,18 @@ function renderStatus(): void {
   $("status").textContent = text;
 }
 
+/** The evaluation bar: the chance is data (a custom property and the ARIA value); CSS draws it. */
+function showChance(chance: number): void {
+  const meter = document.querySelector(".eval") as HTMLElement;
+  meter.style.setProperty("--white-chance", String(chance));
+  meter.setAttribute("aria-valuenow", String(chance));
+}
+
 function showInfo(info: SearchInfo, engineSide: Color): void {
   const white = engineSide === "w" ? info.value : -info.value;
   const chance = Math.round(((white + 1) / 2) * 100);
   $("evaluation").textContent = `${white >= 0 ? "+" : ""}${white.toFixed(2)} (White's chances ${chance}%)`;
-  $("eval-fill").style.height = `${chance}%`;
-  const meter = document.querySelector(".eval") as HTMLElement;
-  meter.setAttribute("aria-valuenow", String(chance));
+  showChance(chance);
   $("pv").textContent = info.pvSan.join(" ") || "–";
   $("speed").textContent =
     info.playouts > 0
@@ -318,7 +319,7 @@ function newGame(player: Color, fen?: string): void {
   $("pgn").hidden = true;
   $("evaluation").textContent = "–";
   $("pv").textContent = "–";
-  $("eval-fill").style.height = "50%";
+  showChance(50);
   render(false);
   void engineMove();
 }

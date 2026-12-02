@@ -52,7 +52,10 @@ All notable changes to this project are documented here. The format follows
   first visit, each showing its expected time per move; a GPU/CPU badge that explains
   itself; an evaluation bar, the engine's expected line and speed, the move list, PGN copy
   and download, starting from a FEN, takebacks, resigning, flipping the board, and light and
-  dark themes. Playwright tests play it in Chromium in CI.
+  dark themes. The About page gives the measured ratings with their caveat (Stockfish's
+  UCI_Elo scale, not a human rating). Every colour, font and size is a design token in one
+  stylesheet, and a test keeps styles out of the TypeScript. Playwright tests play it in
+  Chromium in CI.
 
 ### Changed
 

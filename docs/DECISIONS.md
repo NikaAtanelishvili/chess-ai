@@ -1127,8 +1127,8 @@ be easy to play on any device, honest about speed and strength, and testable.
   presets keep their nominal playouts and on the CPU (about 100) they search 100, 200 and
   300. Every choice shows its expected time per move on this device, and a hint compares it
   with Normal in thinking ("about 2× as much as Normal: stronger, and slower"). Normal is
-  the default. There is no Elo anywhere in the interface; an end-to-end test checks the page
-  for it.
+  the default. The strength picker and the game show no Elo; an end-to-end test checks the
+  play page for it.
 - **Calibration:** on the first visit the page searches a middlegame position (32 playouts
   to warm up, then 1.5 s) and keeps the playouts/s in local storage under the provider, the
   model's SHA-256 and the app version, so a new model or release measures again.
@@ -1140,11 +1140,25 @@ be easy to play on any device, honest about speed and strength, and testable.
   resignation. A takeback removes the player's last move and the engine's reply (or stops
   the search if the engine is still thinking). Games can start from a FEN; PGN is copied or
   downloaded. Light and dark themes follow the system, with a toggle that is remembered.
-- **About page** without ratings, following "no Elo in the UI": it links to the model card
-  for the measured results and their caveats. (Open point for the owner's review.)
+- **About page** (owner's decision): the ratings with their caveat. MCTS 800 rates 2557
+  (2493 to 2622) on Stockfish 16's UCI_Elo scale, with the playout curve's points; that
+  scale is Stockfish's limited-strength mode anchored to engine rating lists, not a human
+  rating and not comparable with FIDE or Lichess ratings, and a Lichess bot rating would be
+  the real-world check. It links to the model card. The no-Elo rule covers the strength
+  picker and the game only.
+- **Styling apart from logic**, so a visual redesign never touches tested code: every
+  colour, font, size, spacing and duration is a custom property in
+  `web/src/app/styles/tokens.css`; `app.css` and `board.css` (the board's `chessnet` class,
+  over cm-chessboard's base rules) use only those tokens; `theme.ts` names the board's
+  class and assets (piece and marker sprites) and is the only TypeScript with visual
+  choices. No TypeScript sets a style: the evaluation bar receives its value as the custom
+  property `--white-chance`. `test/styles.test.ts` enforces this (no colour or length
+  literals outside the tokens, every token used is defined, no style writes in the app's
+  TypeScript).
 - **End-to-end tests** (Playwright, Chromium, `pnpm e2e`, a CI job): the built app served
   by `vite preview` with cross-origin isolation; the network is served from the local cache
   in place of the Hub, so the app's size and SHA-256 checks still run. They cover loading,
-  the device badge and its dialog, the presets' times and no Elo, playing 1.e4 and getting a
+  the device badge and its dialog, the presets' times and no Elo, the About page's ratings
+  and caveat, playing 1.e4 and getting a
   legal reply with an expected line and a PGN, Instant answering at once, typed moves,
   takebacks, a new game as Black, an invalid and a valid FEN with a mate, and resigning.

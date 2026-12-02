@@ -1,0 +1,51 @@
+/**
+ * Styling stays apart from logic: every colour, font and size is a token in
+ * styles/tokens.css, the other stylesheets only use tokens, and no TypeScript sets a style
+ * (theme.ts names the board's class and assets; main.ts hands the evaluation bar its
+ * value as a custom property). A restyle then changes tokens.css and theme.ts only.
+ */
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+
+const STYLES = join(import.meta.dirname, "../src/app/styles");
+const APP = join(import.meta.dirname, "../src/app");
+const read = (path: string) => readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|lab|lch)\(/i;
+// Lengths a design would choose; 1px (visually hidden) and -999px (skip link) are mechanics.
+const LENGTH = /(?<![\w-])(?!1px\b)(?!-999px\b)-?\d*\.?\d+(?:px|rem|em|vw|vh|ch|s|ms)\b/;
+
+describe("styles", () => {
+  const sheets = readdirSync(STYLES).filter((f) => f.endsWith(".css") && f !== "tokens.css");
+
+  test.each(sheets)("%s takes colours, fonts and sizes from the tokens only", (file) => {
+    const lines = read(join(STYLES, file))
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("@media") && !line.trim().startsWith("@import"));
+    for (const line of lines) {
+      // calc(… * 1%), calc(… * 1em) and calc(100vh - …) scale a token; the literal unit is not a value.
+      const value = line.replace(/\* 1%|\* 1em|100vh/g, "");
+      expect(value, `${file}: ${line.trim()}`).not.toMatch(COLOUR);
+      expect(value, `${file}: ${line.trim()}`).not.toMatch(LENGTH);
+      if (/^\s*font(-family)?:/.test(value)) expect(value).toMatch(/var\(|inherit/);
+    }
+  });
+
+  test("every token used is defined", () => {
+    const tokens = read(join(STYLES, "tokens.css"));
+    const defined = new Set([...tokens.matchAll(/(--[\w-]+):/g)].map((m) => m[1]));
+    defined.add("--white-chance"); // the evaluation bar's data, set by main.ts
+    for (const file of sheets) {
+      for (const [, name] of read(join(STYLES, file)).matchAll(/var\((--[\w-]+)\)/g)) expect(defined).toContain(name);
+    }
+  });
+
+  test.each(readdirSync(APP).filter((f) => f.endsWith(".ts") && !f.endsWith(".d.ts")))("%s sets no style", (file) => {
+    const source = readFileSync(join(APP, file), "utf8");
+    const styleWrites = [...source.matchAll(/\.style\.(\w+)/g)].map((m) => m[1]);
+    expect(styleWrites.every((name) => name === "setProperty")).toBe(true);
+    for (const [, name] of source.matchAll(/setProperty\("([^"]+)"/g)) expect(name).toBe("--white-chance");
+    expect(source).not.toMatch(COLOUR);
+  });
+});

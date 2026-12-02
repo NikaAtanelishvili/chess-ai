@@ -44,7 +44,8 @@ test("the page loads the engine and shows where it runs", async ({ page }) => {
   await expect(page.locator("#why-dialog")).toBeVisible();
   await expect(page.locator("#why-text")).not.toBeEmpty();
   await page.locator("#why-dialog button").click();
-  // The presets show the time a move takes on this device, and no Elo anywhere.
+  // The presets show the time a move takes on this device; the strength picker and the game
+  // show no Elo (ratings, with their caveat, are on the About page only).
   await expect(page.locator("#presets .time").first()).toHaveText("instant");
   await expect(page.locator("#presets .time").nth(1)).toHaveText(/about .* s|under 0.1 s/);
   await expect(page.locator("body")).not.toContainText(/elo/i);
@@ -104,4 +105,16 @@ test("resigning ends the game", async ({ page }) => {
   await page.locator("#resign").click();
   await expect(page.locator("#status")).toContainText("chessnet wins (resignation)");
   await expect(page.locator("#resign")).toBeDisabled();
+});
+
+test("the About page gives the ratings with their caveat", async ({ page }) => {
+  await page.goto("/about.html");
+  await expect(page.locator(".ratings")).toContainText("2585");
+  await expect(page.locator("main")).toContainText("Stockfish's UCI_Elo scale");
+  await expect(page.locator("main")).toContainText("not a human rating");
+  await expect(page.locator("main")).toContainText("Lichess");
+  await expect(page.getByRole("link", { name: "model card" })).toHaveAttribute(
+    "href",
+    "https://huggingface.co/nikaata007/chessnet-base",
+  );
 });

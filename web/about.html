@@ -42,9 +42,33 @@
         <h2>How strong is it?</h2>
         <p>
           It plays a solid, human-like game and is strong for a network this small, but it has no opening book, no
-          endgame tablebases, and it judges positions that do not occur in human games poorly. The
-          <a href="https://huggingface.co/nikaata007/chessnet-base">model card</a> reports its measured results
-          against Stockfish with the caveats that come with them.
+          endgame tablebases, and it judges positions that do not occur in human games poorly.
+        </p>
+        <p>
+          It was measured in 280 games against Stockfish 16 playing at limited strength. Searching 800 playouts a
+          move, it rates <strong>2557 on Stockfish's UCI_Elo scale</strong> (95% interval 2493 to 2622). Each doubling
+          of the playouts adds about 94 points on that scale; from a 32- to 40-game match per budget against
+          Stockfish at UCI_Elo 2300:
+        </p>
+        <table class="ratings">
+          <thead>
+            <tr><th scope="col">Playouts per move</th><th scope="col">Stockfish UCI_Elo scale (95% interval)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>100</td><td>2267 (2144 to 2388)</td></tr>
+            <tr><td>400</td><td>2355 (2234 to 2480)</td></tr>
+            <tr><td>800</td><td>2585 (2450 to 2747)</td></tr>
+            <tr><td>1600</td><td>2593 (2442 to 2781)</td></tr>
+          </tbody>
+        </table>
+        <p>
+          <strong>Read these with care.</strong> UCI_Elo is Stockfish's own scale for its limited-strength mode,
+          anchored to computer-engine rating lists. It is not a human rating and cannot be compared with FIDE,
+          national or Lichess ratings; a rating earned by a chessnet bot on Lichess would be the real-world check.
+          The numbers come from the Python engine with the same network. The page runs the same search with the
+          network in half precision, and on a slow device the presets search fewer playouts to keep each move to a few seconds. The
+          <a href="https://huggingface.co/nikaata007/chessnet-base">model card</a> has every match, the method and
+          the other caveats.
         </p>
 
         <h2>Code, weights and data</h2>

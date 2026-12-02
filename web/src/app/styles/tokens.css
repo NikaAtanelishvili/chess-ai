@@ -1,0 +1,112 @@
+/*
+ * Design tokens: every colour, font, size and spacing value of the app.
+ *
+ * The other stylesheets (app.css, board.css) use only these custom properties, and no
+ * TypeScript sets a style, so a restyle changes this file (and the board assets named in
+ * theme.ts) without touching tested logic. test/styles.test.ts enforces both rules.
+ */
+
+:root {
+  /* Colour, light theme */
+  --color-bg: #f6f5f2;
+  --color-fg: #1f1f1f;
+  --color-muted: #5d5d5d;
+  --color-panel: #ffffff;
+  --color-line: #d8d6d0;
+  --color-accent: #2f6f4f;
+  --color-accent-fg: #ffffff;
+  --color-danger: #b3261e;
+  --color-eval-white: #f2f2f2;
+  --color-eval-black: #2b2b2b;
+  --color-square-light: #ecdab9;
+  --color-square-dark: #c5a076;
+  --color-coordinate-on-light: #b5936d;
+  --color-coordinate-on-dark: #eeddbf;
+  --color-marker-frame: #000000;
+  --color-marker-last-move: #000000;
+  --opacity-marker-frame: 0.5;
+  --opacity-marker-last-move: 0.11;
+  --mix-overlay: 82%;
+  --mix-selected: 12%;
+  color-scheme: light;
+
+  /* Type */
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --font-size-body: 15px;
+  --line-height-body: 1.45;
+  --font-size-title: 1.25rem;
+  --font-size-icon: 1.2rem;
+  --font-size-heading: 0.85rem;
+  --font-size-about-heading: 1.1rem;
+  --font-size-small: 0.9rem;
+  --font-size-xsmall: 0.85rem;
+  --font-size-badge: 0.8rem;
+  --font-size-code: 0.8rem;
+  --font-size-coordinate: 7px; /* board SVG units */
+  --font-weight-strong: 600;
+  --letter-spacing-heading: 0.05em;
+
+  /* Spacing */
+  --space-3xs: 0.1rem;
+  --space-2xs: 0.2rem;
+  --space-xs: 0.3rem;
+  --space-sm: 0.5rem;
+  --space-md: 0.75rem;
+  --space-lg: 1rem;
+  --space-xl: 1.25rem;
+  --space-2xl: 1.5rem;
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+  --border-width: 1px;
+  --focus-width: 2px;
+
+  /* Layout */
+  --layout-max-width: 78rem;
+  --layout-panel-width: 22rem;
+  --layout-about-width: 44rem;
+  --layout-dialog-width: 34rem;
+  --layout-board-vertical-margin: 7rem;
+  --eval-width: 14px;
+  --moves-max-height: 12rem;
+  --moves-number-width: 2.2rem;
+  --progress-width: 16rem;
+
+  /* Motion */
+  --duration-eval: 0.4s;
+}
+
+/* Colour, dark theme: chosen with the ◐ button, or by the system when none is chosen. */
+:root[data-theme="dark"] {
+  --color-bg: #17181a;
+  --color-fg: #e8e6e3;
+  --color-muted: #a5a29d;
+  --color-panel: #222326;
+  --color-line: #3a3b3f;
+  --color-accent: #5fb38a;
+  --color-accent-fg: #0d1f16;
+  --color-danger: #f2b8b5;
+  --color-eval-white: #e9e9e9;
+  --color-eval-black: #0e0e0e;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #17181a;
+    --color-fg: #e8e6e3;
+    --color-muted: #a5a29d;
+    --color-panel: #222326;
+    --color-line: #3a3b3f;
+    --color-accent: #5fb38a;
+    --color-accent-fg: #0d1f16;
+    --color-danger: #f2b8b5;
+    --color-eval-white: #e9e9e9;
+    --color-eval-black: #0e0e0e;
+    color-scheme: dark;
+  }
+}

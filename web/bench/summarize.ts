@@ -37,27 +37,40 @@ function provider(run: Run): string {
   const environment = run.environment;
   if (!environment) return "?";
   const gpu = environment.webgpu;
-  const where = environment.ep === "webgpu"
-    ? `WebGPU (${[gpu?.vendor, gpu?.architecture].filter(Boolean).join(" ") || "GPU"})`
-    : `WASM, ${environment.threads} thread${environment.threads === 1 ? "" : "s"}`;
+  const where =
+    environment.ep === "webgpu"
+      ? `WebGPU (${[gpu?.vendor, gpu?.architecture].filter(Boolean).join(" ") || "GPU"})`
+      : `WASM, ${environment.threads} thread${environment.threads === 1 ? "" : "s"}`;
   return `${run.browser.split(" ")[0]} ${where}`;
 }
 
-const lines = ["### Variants", "", "| Variant | Size | Top-1 agreement | Mean \\|Δv\\| | Acceptable |", "|---|---:|---:|---:|---|"];
+const lines = [
+  "### Variants",
+  "",
+  "| Variant | Size | Top-1 agreement | Mean \\|Δv\\| | Acceptable |",
+  "|---|---:|---:|---:|---|",
+];
 for (const [name, entry] of Object.entries(accuracy.variants)) {
-  lines.push(`| ${name} | ${(entry.bytes / 1e6).toFixed(1)} MB | ${(100 * entry.top1_agreement).toFixed(2)}% | ${entry.mean_abs_dv.toFixed(4)} | ${entry.acceptable ? "yes" : "no"} |`);
+  lines.push(
+    `| ${name} | ${(entry.bytes / 1e6).toFixed(1)} MB | ${(100 * entry.top1_agreement).toFixed(2)}% | ${entry.mean_abs_dv.toFixed(4)} | ${entry.acceptable ? "yes" : "no"} |`,
+  );
 }
 const batches = [1, 16, 32, 64];
-lines.push("", "### Inference (ms per batch, positions/s at batch 64)", "",
+lines.push(
+  "",
+  "### Inference (ms per batch, positions/s at batch 64)",
+  "",
   `| Provider | Variant | ${batches.map((b) => `batch ${b}`).join(" | ")} | positions/s (64) |`,
-  `|---|---|${batches.map(() => "---:").join("|")}|---:|`);
+  `|---|---|${batches.map(() => "---:").join("|")}|---:|`,
+);
 for (const run of runs) {
   if (run.error) {
     lines.push(`| ${run.browser} ${run.environment?.ep ?? ""} | - | ${run.error} |`);
     continue;
   }
   const byVariant = new Map<string, Inference[]>();
-  for (const entry of run.inference ?? []) byVariant.set(entry.variant, [...(byVariant.get(entry.variant) ?? []), entry]);
+  for (const entry of run.inference ?? [])
+    byVariant.set(entry.variant, [...(byVariant.get(entry.variant) ?? []), entry]);
   for (const [variant, entries] of byVariant) {
     if (entries[0]?.error) {
       lines.push(`| ${provider(run)} | ${variant} | ${entries[0].error.slice(0, 80)} |`);
@@ -65,11 +78,18 @@ for (const run of runs) {
     }
     const ms = (batch: number) => entries.find((entry) => entry.batch === batch)?.ms;
     const last = ms(64);
-    lines.push(`| ${provider(run)} | ${variant} | ${batches.map((b) => ms(b)?.toFixed(1) ?? "-").join(" | ")} | ${last ? ((64 / last) * 1000).toFixed(0) : "-"} |`);
+    lines.push(
+      `| ${provider(run)} | ${variant} | ${batches.map((b) => ms(b)?.toFixed(1) ?? "-").join(" | ")} | ${last ? ((64 / last) * 1000).toFixed(0) : "-"} |`,
+    );
   }
 }
-lines.push("", "### Search (800 playouts, mean playouts/s over three positions, min to max)", "",
-  "| Provider | Variant | Move generation | Leaves per call | Playouts/s | Range | 800 playouts take |", "|---|---|---|---:|---:|---|---:|");
+lines.push(
+  "",
+  "### Search (800 playouts, mean playouts/s over three positions, min to max)",
+  "",
+  "| Provider | Variant | Move generation | Leaves per call | Playouts/s | Range | 800 playouts take |",
+  "|---|---|---|---:|---:|---|---:|",
+);
 for (const run of runs) {
   const groups = new Map<string, Search[]>();
   for (const entry of run.mcts ?? []) {
@@ -80,8 +100,11 @@ for (const run of runs) {
     const [variant, rules, leaf] = key.split("|");
     const rates = entries.map((entry) => entry.playouts / entry.seconds);
     const mean = entries.reduce((sum, e) => sum + e.playouts, 0) / entries.reduce((sum, e) => sum + e.seconds, 0);
-    const generation = rules === "fast" ? "chess.js internals" : "chess.js public API";
-    lines.push(`| ${provider(run)} | ${variant} | ${generation} | ${leaf} | ${mean.toFixed(0)} | ${Math.min(...rates).toFixed(0)} to ${Math.max(...rates).toFixed(0)} | ${(800 / mean).toFixed(1)} s |`);
+    // Results before c8ba544's follow-up name "public" or "fast"; later ones "core" (internals).
+    const generation = rules === "public" ? "chess.js public API" : "chess.js internals";
+    lines.push(
+      `| ${provider(run)} | ${variant} | ${generation} | ${leaf} | ${mean.toFixed(0)} | ${Math.min(...rates).toFixed(0)} to ${Math.max(...rates).toFixed(0)} | ${(800 / mean).toFixed(1)} s |`,
+    );
   }
 }
 console.log(lines.join("\n"));

@@ -30,6 +30,12 @@ All notable changes to this project are documented here. The format follows
   `chessnet hf-upload` converts it reproducibly, so its SHA-256 is fixed, and publishes it
   only if it picks the same best move as PyTorch on at least 99% of 256 positions with a
   mean value difference of at most 0.01. `v1.0.0` is unchanged.
+- The browser app's core in TypeScript (`web/src/core/`): the 19 input planes, the 4,672
+  policy index, the legal mask, the value and the search's rules, with python-chess's
+  semantics on top of chess.js (pinned, used through one adapter, checked by perft). Golden
+  vectors from the Python reference (`scripts/export_golden_vectors.py`, 532 positions) hold
+  it to Python exactly, and the network in ONNX Runtime Web to PyTorch's outputs; a new
+  `Web` CI workflow runs them and fails if the vectors are stale.
 
 ### Changed
 

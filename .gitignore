@@ -58,8 +58,11 @@ tb/
 .idea/
 .vscode/
 
-# web: dependencies, builds, generated model variants and local speed-test results
+# web: dependencies, builds, generated model variants, local speed-test results, the
+# tests' downloaded models and coverage reports
 /web/node_modules/
 /web/dist/
 /web/public/models/
 /web/bench/results/
+/web/.cache/
+/web/coverage/

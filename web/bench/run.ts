@@ -29,7 +29,10 @@ for (const configuration of configurations.length ? configurations : ["ep=wasm&t
   await page.goto(`${base}?${configuration}`);
   const started = Date.now();
   const beat = setInterval(async () => {
-    const status = await page.locator("#status").textContent().catch(() => "?");
+    const status = await page
+      .locator("#status")
+      .textContent()
+      .catch(() => "?");
     console.log(`[${Math.round((Date.now() - started) / 1000)} s] ${status}`);
   }, 30_000);
   try {
@@ -42,7 +45,10 @@ for (const configuration of configurations.length ? configurations : ["ep=wasm&t
   }
   const results = await page.evaluate(() => (window as { __benchResults?: unknown }).__benchResults);
   const file = resolve(folder, `${name}-${configuration.replace(/[&=]/g, "-")}.json`);
-  writeFileSync(file, `${JSON.stringify({ browser: `${name} ${browser.version()}`, configuration, ...(results as object) }, null, 2)}\n`);
+  writeFileSync(
+    file,
+    `${JSON.stringify({ browser: `${name} ${browser.version()}`, configuration, ...(results as object) }, null, 2)}\n`,
+  );
   console.log(`saved ${file}`);
   await page.close();
 }

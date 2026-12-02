@@ -978,3 +978,65 @@ adapts to the device. The owner decided:
 - **No WebGPU, the CPU path.** Chrome on Linux needs flags for WebGPU, and Firefox on Linux
   has none; those browsers run the network on WebAssembly. `docs/WEB_PERF.md` says so, and
   so will the app's help.
+
+## 2026-12-03: The TypeScript core and its golden vectors
+
+**Context.** The browser app needs the encoding, the move index and the search's rules in
+TypeScript. v1.0 lost weeks to a sign bug between components, so the port must be provably
+the same as the Python reference, not just plausibly so.
+
+**Decision.**
+
+- **Five modules in `web/src/core/`.** `chess.ts` is the chess.js adapter: the only module
+  that imports chess.js, and the only one that touches its internals (`_moves`, `_makeMove`,
+  `_undoMove`, `_hash`, …). It checks at load time that every internal it uses exists, so an
+  upgrade that removes one fails at once with a list of what is missing, and a test checks
+  the pin (exactly 1.4.0). `encoding.ts` (the 19 planes), `moves.ts` (the 4,672 index, both
+  directions, and the legal mask: the only TypeScript implementation of the index),
+  `value.ts` (WDL logits to v, softmax over the legal moves) and `rules.ts` (the search's
+  terminal value and the policy-safe move) are ports of their Python counterparts.
+- **The adapter gives python-chess's answers where chess.js differs.** chess.js keeps
+  castling rights and an en-passant square as the FEN states them; python-chess drops
+  castling rights whose king or rook is not on its square, and treats an en-passant square
+  as real only if an en-passant capture is legal. Both matter: they change planes 12 to 16
+  and the repetition key. The adapter loads the board without them, cleans them as
+  python-chess does and only then applies them, because chess.js does not validate them and
+  an en-passant square with no pawn behind it corrupts its board when the capture is undone.
+  The repetition key is chess.js's Zobrist hash with the en-passant part only when the
+  capture is legal; repetitions count over the whole game, which gives the same answer as
+  python-chess's scan back to the last irreversible move. Missing FEN fields default as in
+  python-chess, a position whose side not to move is in check is refused, and insufficient
+  material follows python-chess's rule.
+- **One deliberate difference.** python-chess accepts an en-passant square with no pawn
+  behind it and then generates a capture of a phantom pawn; the adapter drops such a square.
+  These positions are invalid (python-chess's `status()` flags them), so the golden vectors
+  leave them out and unit tests cover the adapter's behaviour.
+- **Golden vectors** (`scripts/export_golden_vectors.py` → `web/test/golden/`, 770 kB of
+  JSON, committed): 532 positions, each a FEN plus the moves played from it so that
+  repetitions count. Curated ones cover en passant (legal, pinned along a rank and a
+  diagonal, resolving a check), castling rights, every promotion and underpromotion, the
+  218-move position, a piece on h8 (bit 63 of a plane), halfmove clocks, mates, stalemates,
+  insufficient material and repetitions; seeded random games (120 × 4) add the rest. Each
+  holds the planes (a 64-bit mask per binary plane, the float32 bits of a constant one), the
+  legal moves with their indices in python-chess's order, and the rules' answers. Also: the
+  move of every index in four positions, and the network's outputs (PyTorch, float32, the
+  released safetensors) with the policy-safe move. TypeScript must match planes, indices,
+  moves and rules exactly.
+- **The network is compared too.** ONNX Runtime Web (its WebAssembly build runs under Node)
+  evaluates the port's planes for every golden position. The float32 export must match
+  PyTorch within 1e-4 per logit and 1e-5 in v (measured: 9e-6 and 2e-6); the app's fp16
+  model within 0.05 and 0.02 (measured 0.016 and 0.0044), with the same best move for at
+  least 99% of the positions (99.8%) and a mean |dv| of at most 0.01 (0.0003). Both models
+  come from the Hub at their pinned commits, SHA-256 checked (`pnpm models`).
+- **CI.** A separate `Web` workflow lints (Biome), type-checks, runs perft, the parity tests
+  and the network test (which fails instead of skipping in CI), requires 100% coverage of
+  `src/core/`, and builds. A second job regenerates the golden vectors from Python and fails
+  if the committed ones differ (floats within 2e-4 + 1e-5 relative: other machines sum in
+  another order). It runs on every change, so a Python change that alters the encoding
+  fails here, not later in the browser.
+- **The speed test's bench uses the core.** Its own encoder, move index and public-API
+  rules (`web/bench/check-prototype.ts`) are gone; c8ba544 has them.
+
+**Why not** generate the TypeScript from Python, or share a WebAssembly build of
+python-chess: either would add a toolchain for what are a few hundred lines; the golden
+vectors give the same guarantee at test time.

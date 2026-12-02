@@ -27,16 +27,18 @@ once move generation is lean; the CPU path (WebAssembly) reaches about 100 playo
   and 64.
 - **Search:** a prototype PUCT search (`web/src/bench/prototype.ts`: c_puct 2.0, FPU
   reduction 0.2, virtual loss, batched leaves), 800 playouts from an opening, a middlegame
-  and an endgame position. Its encoder and move index match Python's exactly on 300
-  validation positions (9,069 legal moves; `web/bench/check-prototype.ts`). It is a
-  prototype for timing, not the port.
+  and an endgame position. It is a prototype for timing, not the engine's search. When
+  measured (c8ba544) it had its own encoder and move index, checked against Python on 300
+  validation positions; it now runs on the app's core modules (`web/src/core/`), which the
+  golden vectors hold to Python.
 - **Move generation:** chess.js's public API validates each move again and computes its SAN,
   which the search does not need. Measured with a network that costs nothing
   (`web/bench/search-overhead.ts`), it limits the search to 420 to 1,260 playouts/s
   (middlegame about 450), 90% of the time inside chess.js. Through chess.js's internal
   functions (legal moves without SAN, moves applied without validation) the same search runs
   at 11,000 to 24,000 playouts/s. Both are in the table; the internal one shows what a lean
-  move generator gives.
+  move generator gives. The bench now runs only the internal path, through the app's chess.js
+  adapter (`web/src/core/chess.ts`); the public-API runs are in c8ba544.
 
 ## Model variants
 
@@ -222,11 +224,11 @@ uv run --extra onnx python scripts/web_variants.py --onnx <model.onnx> \
     --shards data/val-shard/shards --out web/public/models
 cd web && pnpm install && pnpm build && pnpm preview &
 pnpm exec playwright install firefox
-WEBGPU=1 node bench/run.ts chrome "ep=webgpu&rules=public,fast&leaf=16,32,64"
-node bench/run.ts chrome "ep=wasm&threads=2&rules=public,fast"
-node bench/run.ts firefox "ep=wasm&threads=2&rules=public,fast"
+WEBGPU=1 node bench/run.ts chrome "ep=webgpu&leaf=16,32,64"
+node bench/run.ts chrome "ep=wasm&threads=2"
+node bench/run.ts firefox "ep=wasm&threads=2"
 node bench/summarize.ts
 ```
 
-Or open `http://localhost:4173/bench.html?ep=webgpu&rules=fast` in a browser: results show
+Or open `http://localhost:4173/bench.html?ep=webgpu` in a browser: results show
 on the page.

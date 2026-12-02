@@ -205,10 +205,18 @@ uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
 the model card from the recorded values to `runs/hf/chessnet-base/README.md` and lists any
 value that is not recorded. `uv run --env-file .env chessnet hf-upload --model base` stages
 every file (`--dry-run` stops there and shows what would change) and uploads only what
-differs, then tags `v1.0.0`; it needs the `hf` and `onnx` extras and `HF_TOKEN` in `.env`.
-The dataset is exported (`chessnet export-parquet`), described (`hf-card --kind dataset`)
-and uploaded (`hf-upload --kind dataset`) by the Kaggle kernel `kaggle/hf-dataset/`
+differs, then tags the release (`v1.1.0` for base, `v1.0.0` for wide); it needs the `hf`
+and `onnx` extras and `HF_TOKEN` in `.env`. The dataset is exported (`chessnet
+export-parquet`), described (`hf-card --kind dataset`) and uploaded (`hf-upload --kind
+dataset`) by the Kaggle kernel `kaggle/hf-dataset/`
 ([TRAINING.md](docs/TRAINING.md#the-dataset-on-hugging-face)).
+
+**The browser app** lives in `web/` (Node 24, pnpm; the Python package does not need it):
+`pnpm install`, then `pnpm lint`, `pnpm typecheck`, `pnpm models` (the networks the tests
+run, from the Hub at pinned commits) and `pnpm coverage`. Its TypeScript core is held to the
+Python reference by golden vectors: after a change to the encoding, the move index or the
+rules, run `uv run chessnet download-weights --source hf` and
+`uv run python scripts/export_golden_vectors.py` and commit `web/test/golden/`.
 
 PyTorch is installed from the CPU wheel index by default. Dependencies are declared in
 `pyproject.toml` and pinned in `uv.lock`; add them with `uv add` (or `uv add --group dev`).

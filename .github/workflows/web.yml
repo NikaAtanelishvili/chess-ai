@@ -1,0 +1,97 @@
+name: Web
+
+# The browser app (web/), apart from the Python CI. It runs on every change, Python ones
+# included: the golden vectors hold the TypeScript port to the Python reference.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: web lint, types, tests, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      # The network test fails instead of skipping when a model is missing.
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint and format (Biome)
+        run: pnpm lint
+
+      - name: Types
+        run: pnpm typecheck
+
+      # The networks the tests run, from the Hugging Face Hub at pinned commits (SHA-256
+      # checked), cached by the file that pins them.
+      - name: Cache the networks
+        uses: actions/cache@v6
+        with:
+          path: web/.cache/models
+          key: models-${{ hashFiles('web/src/models.ts') }}
+
+      - name: Fetch the networks
+        run: pnpm models
+
+      # Perft, golden-vector parity, ONNX Runtime Web vs PyTorch; 100% coverage of src/core.
+      - name: Tests
+        run: pnpm coverage
+
+      - name: Build
+        run: pnpm build
+
+  golden:
+    name: golden vectors up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install
+        run: uv sync --locked --extra hf
+
+      - name: Cache the weights
+        uses: actions/cache@v6
+        with:
+          path: checkpoints/hf
+          key: weights-${{ hashFiles('src/chessnet/weights.py') }}
+
+      - name: Download the weights
+        run: uv run chessnet download-weights --source hf
+
+      # Regenerates web/test/golden/ from the Python reference and fails if it differs.
+      - name: Check
+        run: uv run python scripts/export_golden_vectors.py --check

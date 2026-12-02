@@ -4,7 +4,8 @@
  * Results go to ``window.__benchResults`` (read by bench/run.ts) and to the dev server.
  */
 import type { InferenceSession, Tensor } from "onnxruntime-web";
-import { fastRules, PLANES, POLICY_SIZE, publicRules, type Rules, search } from "./prototype.ts";
+import { Position } from "../core/chess.ts";
+import { PLANES, POLICY_SIZE, search } from "./prototype.ts";
 
 type Ort = typeof import("onnxruntime-web");
 
@@ -15,8 +16,6 @@ const variants = (params.get("variants") ?? "fp32,fp16,int8").split(",");
 const batches = (params.get("batches") ?? "1,16,32,64").split(",").map(Number);
 const simulations = Number(params.get("simulations") ?? 800);
 const leafBatches = (params.get("leaf") ?? "16,32").split(",").map(Number);
-// "public": chess.js's public API; "fast": its internals (an estimate of a lean move generator).
-const rulesNames = (params.get("rules") ?? "public").split(",");
 // Opening, middlegame and endgame positions for the search.
 const POSITIONS = [
   "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
@@ -74,9 +73,7 @@ async function main(): Promise<void> {
     const info: Record<string, unknown> = adapter?.info ?? {};
     environment.webgpu = adapter
       ? {
-          ...Object.fromEntries(
-            ["vendor", "architecture", "device", "description"].map((key) => [key, info[key]]),
-          ),
+          ...Object.fromEntries(["vendor", "architecture", "device", "description"].map((key) => [key, info[key]])),
           fallback: adapter.isFallbackAdapter ?? info.isFallbackAdapter ?? null,
         }
       : null;
@@ -114,24 +111,39 @@ async function main(): Promise<void> {
     for (const batch of batches) {
       const planes = randomPlanes(batch);
       const ms = await time(() => run(planes, batch));
-      inference.push({ variant, bytes: model.byteLength, createMs, batch, ms, positionsPerSecond: (batch / ms) * 1000 });
+      inference.push({
+        variant,
+        bytes: model.byteLength,
+        createMs,
+        batch,
+        ms,
+        positionsPerSecond: (batch / ms) * 1000,
+      });
       say(`${variant} batch ${batch}: ${ms.toFixed(1)} ms, ${((batch / ms) * 1000).toFixed(0)} positions/s`);
     }
-    for (const rulesName of rulesNames) {
-      const rules: (fen: string) => Rules<unknown> = rulesName === "fast" ? fastRules : publicRules;
-      for (const leaf of leafBatches) {
-        const rates: number[] = [];
-        for (const fen of POSITIONS) {
-          await search(rules(fen), 64, leaf, run); // warm-up
-          const started = performance.now();
-          const result = await search(rules(fen), simulations, leaf, run);
-          const seconds = (performance.now() - started) / 1000;
-          rates.push(result.playouts / seconds);
-          mcts.push({ variant, rules: rulesName, leaf, fen, playouts: result.playouts, evaluations: result.evaluations, seconds, best: result.best });
-        }
-        const mean = rates.reduce((sum, rate) => sum + rate, 0) / rates.length;
-        say(`${variant} search (${rulesName}), ${leaf} leaves per call: ${rates.map((r) => r.toFixed(0)).join(", ")} playouts/s (mean ${mean.toFixed(0)})`);
+    for (const leaf of leafBatches) {
+      const rates: number[] = [];
+      for (const fen of POSITIONS) {
+        await search(Position.fromFen(fen), 64, leaf, run); // warm-up
+        const started = performance.now();
+        const result = await search(Position.fromFen(fen), simulations, leaf, run);
+        const seconds = (performance.now() - started) / 1000;
+        rates.push(result.playouts / seconds);
+        mcts.push({
+          variant,
+          rules: "core",
+          leaf,
+          fen,
+          playouts: result.playouts,
+          evaluations: result.evaluations,
+          seconds,
+          best: result.best,
+        });
       }
+      const mean = rates.reduce((sum, rate) => sum + rate, 0) / rates.length;
+      say(
+        `${variant} search, ${leaf} leaves per call: ${rates.map((r) => r.toFixed(0)).join(", ")} playouts/s (mean ${mean.toFixed(0)})`,
+      );
     }
     await session.release();
   }

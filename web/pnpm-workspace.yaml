@@ -1,0 +1,5 @@
+# pnpm settings for web/ (a single package, not a workspace of several).
+allowBuilds:
+  # onnxruntime-web depends on protobufjs, whose install script only checks the version
+  # scheme of packages that depend on it: not needed.
+  protobufjs: false

@@ -1,0 +1,27 @@
+{
+  "name": "chessnet-web",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "bench": "node bench/run.ts",
+    "bench:summary": "node bench/summarize.ts"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0",
+    "onnxruntime-web": "1.31.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "^24.19.4",
+    "typescript": "7.0.2",
+    "vite": "8.4.0"
+  }
+}

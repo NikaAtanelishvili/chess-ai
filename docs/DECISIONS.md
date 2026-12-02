@@ -906,3 +906,22 @@ then hold the same shards and Parquet files; the card may change on `main`.
 - `ruff format` also formats Python code blocks in Markdown files, which changed a card
   snapshot; `tests/fixtures/` is excluded from ruff, because fixtures are compared byte for
   byte.
+
+## 2026-12-02: Browser speed test (go/no-go for the web app)
+
+**Context.** Before building the web app, a speed test measured the network in ONNX Runtime
+Web 1.31.1 and a prototype search in JavaScript on the development laptop (results and method
+in `docs/WEB_PERF.md`). Target: 300 playouts/s end to end in Chrome, with a variant whose
+top-1 agreement with fp32 is at least 99% and mean |Δv| at most 0.01.
+
+- **Variant: fp16** (7.3 MB, 99.94% top-1 agreement, mean |Δv| 0.0006). int8 fails the bar
+  (94.3%, |Δv| 0.033; 93.8% with fp32 stem and heads) and is slow on WebGPU.
+- **Provider: WebGPU first, WebAssembly as the fallback.** Chrome WebGPU with fp16 and lean
+  move generation: 625 playouts/s. WebAssembly (2 threads, Chrome or Firefox): about 100.
+- **Move generation must not go through chess.js's public API** in the search: it limits the
+  search to about 450 playouts/s in the middlegame by itself, and to 230 with the network.
+  chess.js's internal functions remove the limit (11,000+ playouts/s without a network).
+- **No cross-origin isolation is needed for WebGPU** (same speed without the headers). It
+  only buys WebAssembly threads: 1.75 times faster than one thread.
+- The speed test's page and scripts stay in `web/` (`bench.html`, `src/bench/`, `bench/`);
+  the prototype search is not the engine port.

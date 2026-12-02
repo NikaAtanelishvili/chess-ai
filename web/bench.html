@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>chessnet: browser speed test</title>
+    <style>
+      body { font: 15px/1.45 system-ui, sans-serif; margin: 2rem; max-width: 70rem; }
+      pre { white-space: pre-wrap; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <h1>chessnet: browser speed test</h1>
+    <p>
+      Times the network in ONNX Runtime Web for each model variant and batch size, then a
+      prototype search (800 playouts) end to end. Parameters: <code>?ep=wasm|webgpu</code>,
+      <code>threads=4</code>, <code>variants=fp32,fp16,int8</code>.
+    </p>
+    <p id="status">Starting…</p>
+    <pre id="log"></pre>
+    <script type="module" src="/src/bench/main.ts"></script>
+  </body>
+</html>

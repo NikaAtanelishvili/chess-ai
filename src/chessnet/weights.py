@@ -50,6 +50,9 @@ class HubModel:
     checkpoint_sha256: str
     #: The published files and their SHA-256 (also in the repository's SHA256SUMS).
     files: Mapping[str, str]
+    #: The tag a publish creates, which holds all ``files`` (``download-weights`` pins
+    #: ``HUB_REVISION`` instead, whose files are the same weights).
+    tag: str = "v1.0.0"
 
 
 HUB_MODELS: Final = {
@@ -62,7 +65,10 @@ HUB_MODELS: Final = {
             "config.json": "d77de80c7782645b2e2123bc97046456e8f9f931c906ee0913dd612604060c03",
             "model.onnx": RELEASE_FILES["base-best.onnx"],  # the same bytes as the release's
             "manifest.json": RELEASE_FILES["manifest.json"],
+            # The browser app's model: the same weights in half precision, from tag v1.1.0.
+            "model.fp16.onnx": "dc3603e6d8dc6179dadb2eb9227be09c3b7d10eccfb797f6ce44216c90e3a71f",
         },
+        tag="v1.1.0",
     ),
     "wide": HubModel(
         repo="nikaata007/chessnet-wide",

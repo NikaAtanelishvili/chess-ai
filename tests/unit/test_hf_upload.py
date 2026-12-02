@@ -223,6 +223,105 @@ def test_staging_refuses_files_other_than_the_pinned_ones(
                     onnx=release["onnx"], repository=release["repository"])  # fmt: skip
 
 
+def test_staging_converts_and_checks_the_fp16_model(
+    release: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def convert(source: Path, target: Path) -> Path:
+        target.write_bytes(b"half of " + source.read_bytes())
+        return target
+
+    monkeypatch.setattr("chessnet.model.inference.convert_fp16", convert)
+    checked: list[Path] = []
+    monkeypatch.setattr("chessnet.hf.upload._check_fp16", lambda onnx, *_: checked.append(onnx))
+    half = hashlib.sha256(b"half of " + release["onnx"].read_bytes()).hexdigest()
+    files = {**HUB_MODELS["base"].files, "model.fp16.onnx": half}
+    publish_as(monkeypatch, "base", release["checkpoint"], files)
+    folder = tmp_path / "staged"
+    card = stage_model("base", folder, checkpoint=release["checkpoint"], manifest=MANIFEST,
+                       onnx=release["onnx"], repository=release["repository"],
+                       report=lambda line: None)  # fmt: skip
+    assert checked == [folder / "model.fp16.onnx"]
+    sums = (folder / "SHA256SUMS").read_text().splitlines()
+    assert f"{half}  model.fp16.onnx" in sums
+    assert len(sums) == 5
+    assert "| `model.fp16.onnx` |" in card.text
+    assert "the five files above" in card.text
+
+    def missing(source: Path, target: Path) -> Path:
+        raise ModuleNotFoundError("No module named 'onnx'", name="onnx")
+
+    monkeypatch.setattr("chessnet.model.inference.convert_fp16", missing)
+    with pytest.raises(UploadError, match="onnx is missing: install the onnx extra"):
+        stage_model("base", tmp_path / "again", checkpoint=release["checkpoint"],
+                    manifest=MANIFEST, onnx=release["onnx"], repository=release["repository"],
+                    report=lambda line: None)  # fmt: skip
+
+
+def test_the_fp16_check_holds_the_browser_bar(monkeypatch: pytest.MonkeyPatch) -> None:
+    """At least 99% the same best (legal) move and mean |dv| at most 0.01, else refused."""
+    import numpy as np
+
+    from chessnet.encoding.moves import legal_mask
+    from chessnet.hf.upload import _check_fp16
+
+    rng = np.random.default_rng(0)
+    expected = rng.normal(size=(256, 4672)).astype(np.float32)
+    wdl = rng.normal(size=(256, 3)).astype(np.float32)
+    damage: dict[str, Any] = {"flips": 0, "value": 0.0}
+
+    def outputs(onnx: Path, weights: Path, boards: list[Any]) -> tuple[Any, Any, Any, Any]:
+        policy = expected.copy()
+        for row in range(damage["flips"]):  # another legal move becomes the best
+            legal = np.flatnonzero(legal_mask(boards[row]))
+            best = legal[np.argmax(expected[row, legal])]
+            policy[row, legal[legal != best][0]] = expected[row, best] + 1
+        return policy, wdl + np.array([damage["value"], 0, 0], np.float32), expected, wdl
+
+    monkeypatch.setattr("chessnet.hf.upload._outputs", outputs)
+    lines: list[str] = []
+    damage["flips"] = 2  # 99.2%
+    _check_fp16(Path("model.fp16.onnx"), Path("w"), lines.append)
+    assert lines == ["model.fp16.onnx agrees with PyTorch on 99.2% of 256 positions "
+                     "(mean |dv| 0.0000)"]  # fmt: skip
+    damage["flips"] = 3  # 98.8%
+    with pytest.raises(UploadError, match=r"top-1 agreement 98\.83%"):
+        _check_fp16(Path("model.fp16.onnx"), Path("w"), lines.append)
+    damage.update(flips=0, value=0.1)
+    with pytest.raises(UploadError, match=r"mean \|dv\| 0\.0\d+"):
+        _check_fp16(Path("model.fp16.onnx"), Path("w"), lines.append)
+
+
+@pytest.mark.slow
+def test_fp16_conversion_is_reproducible_and_keeps_float32_io(tmp_path: Path) -> None:
+    """The fp16 file's SHA-256 is pinned, so converting again must give the same bytes."""
+    pytest.importorskip("onnxruntime")
+    import numpy as np
+    import onnx
+    import onnxruntime
+
+    from chessnet.model.checkpoint import load_network
+    from chessnet.model.inference import convert_fp16, export_onnx
+
+    from helpers.search import tiny_checkpoint
+
+    weights, _ = export_safetensors(tiny_checkpoint(tmp_path / "a.pt"), tmp_path / "a")
+    source = export_onnx(load_network(weights), tmp_path / "a.onnx")
+    first = convert_fp16(source, tmp_path / "first.onnx")
+    second = convert_fp16(source, tmp_path / "second.onnx")
+    assert first.read_bytes() == second.read_bytes()
+    graph = onnx.load(str(first)).graph
+    float32, float16 = onnx.TensorProto.FLOAT, onnx.TensorProto.FLOAT16
+    assert [i.type.tensor_type.elem_type for i in graph.input] == [float32]
+    assert [o.type.tensor_type.elem_type for o in graph.output] == [float32, float32]
+    assert any(tensor.data_type == float16 for tensor in graph.initializer)
+    planes = np.random.default_rng(0).integers(0, 2, (8, 19, 8, 8)).astype(np.float32)
+    run = lambda path: onnxruntime.InferenceSession(  # noqa: E731
+        str(path), providers=["CPUExecutionProvider"]).run(None, {"planes": planes})  # fmt: skip
+    for full, half in zip(run(source), run(first), strict=True):
+        assert half.dtype == np.float32
+        assert np.abs(full - half).max() < 0.05
+
+
 @pytest.mark.slow
 def test_the_onnx_check_compares_with_pytorch(tmp_path: Path) -> None:
     pytest.importorskip("onnxruntime")

@@ -31,6 +31,10 @@ from chessnet.hf.card import Card, CardSources, model_card
 from chessnet.weights import HUB_MODELS, RELEASE_FILES, fetch, sha256_of
 
 SUMS_NAME: Final = "SHA256SUMS"
+#: The browser's half-precision model, staged when a model's files list it.
+FP16_NAME: Final = "model.fp16.onnx"
+FP16_AGREEMENT: Final = 0.99
+FP16_VALUE_ERROR: Final = 0.01
 CARD_NAME: Final = "README.md"
 #: Largest difference allowed between ONNX Runtime's and PyTorch's logits (real positions
 #: differ by about 1e-5).
@@ -336,28 +340,63 @@ def _positions(count: int, seed: int = 0) -> list[chess.Board]:
     return boards
 
 
-def _check_onnx(onnx: Path, weights: Path, report: Callable[[str], None]) -> None:
-    """ONNX Runtime and PyTorch agree on real positions (skipped without onnxruntime)."""
-    try:
-        import onnxruntime  # type: ignore[import-untyped]
-    except ModuleNotFoundError:
-        report("onnxruntime is not installed: the ONNX file was not compared with PyTorch")
-        return
+def _outputs(onnx: Path, weights: Path, boards: list[chess.Board]) -> tuple[Any, Any, Any, Any]:
+    """ONNX Runtime's and PyTorch's outputs on ``boards`` (policy and value each)."""
     import numpy as np
+    import onnxruntime
     import torch
 
     from chessnet.encoding.board import encode_board
     from chessnet.model.checkpoint import load_network
 
     network = load_network(weights).eval()
-    planes = np.stack([encode_board(board) for board in _positions(256)])
+    planes = np.stack([encode_board(board) for board in boards])
     session = onnxruntime.InferenceSession(str(onnx), providers=["CPUExecutionProvider"])
     policy, value = session.run(["policy", "value"], {"planes": planes})
     with torch.no_grad():
         expected = network(torch.from_numpy(planes))
+    return policy, value, expected.policy.numpy(), expected.value.numpy()
+
+
+def _check_fp16(onnx: Path, weights: Path, report: Callable[[str], None]) -> None:
+    """The fp16 model meets the browser's accuracy bar against PyTorch on 256 positions:
+    the same best move for at least 99% of them, mean |dv| at most 0.01 (docs/WEB_PERF.md)."""
+    import numpy as np
+
+    from chessnet.encoding.moves import legal_mask
+
+    boards = _positions(256)
+    policy, value, expected_policy, expected_value = _outputs(onnx, weights, boards)
+    masks = np.stack([legal_mask(board) for board in boards])
+    best = np.where(masks, policy, -np.inf).argmax(1)
+    agreement = float(np.mean(best == np.where(masks, expected_policy, -np.inf).argmax(1)))
+
+    def v(logits: Any) -> Any:
+        exp = np.exp(logits - logits.max(1, keepdims=True))
+        probabilities = exp / exp.sum(1, keepdims=True)
+        return probabilities[:, 0] - probabilities[:, 2]
+
+    dv = float(np.mean(np.abs(v(value) - v(expected_value))))
+    if agreement < FP16_AGREEMENT or dv > FP16_VALUE_ERROR:
+        raise UploadError(f"{onnx.name} is too far from the network: top-1 agreement "
+                          f"{agreement:.2%}, mean |dv| {dv:.4f}")  # fmt: skip
+    report(f"{onnx.name} agrees with PyTorch on {agreement:.1%} of 256 positions "
+           f"(mean |dv| {dv:.4f})")  # fmt: skip
+
+
+def _check_onnx(onnx: Path, weights: Path, report: Callable[[str], None]) -> None:
+    """ONNX Runtime and PyTorch agree on real positions (skipped without onnxruntime)."""
+    try:
+        import onnxruntime  # noqa: F401
+    except ModuleNotFoundError:
+        report("onnxruntime is not installed: the ONNX file was not compared with PyTorch")
+        return
+    import numpy as np
+
+    policy, value, expected_policy, expected_value = _outputs(onnx, weights, _positions(256))
     difference = max(
-        float(np.abs(policy - expected.policy.numpy()).max()),
-        float(np.abs(value - expected.value.numpy()).max()),
+        float(np.abs(policy - expected_policy).max()),
+        float(np.abs(value - expected_value).max()),
     )
     if difference > ONNX_TOLERANCE:
         raise UploadError(f"{onnx} differs from the PyTorch network by up to {difference:.2g}")
@@ -405,6 +444,13 @@ def stage_model(
     else:
         fetch("manifest.json", staged_manifest, expected=RELEASE_FILES["manifest.json"],
               force=True, report=report)  # fmt: skip
+    if FP16_NAME in spec.files:
+        from chessnet.model.inference import convert_fp16
+
+        try:
+            convert_fp16(folder / "model.onnx", folder / FP16_NAME)
+        except ModuleNotFoundError as error:
+            raise UploadError(f"{error.name} is missing: install the onnx extra") from error
     wrong = [name for name, digest in spec.files.items() if sha256_of(folder / name) != digest]
     if wrong:
         raise UploadError(
@@ -412,6 +458,8 @@ def stage_model(
             "(the ones download-weights checks)"
         )
     _check_onnx(folder / "model.onnx", weights, report)
+    if FP16_NAME in spec.files:
+        _check_fp16(folder / FP16_NAME, weights, report)
     sums = "".join(f"{spec.files[name]}  {name}\n" for name in sorted(spec.files))
     (folder / SUMS_NAME).write_text(sums, encoding="utf-8")
     card = model_card(model, CardSources(checkpoint, staged_manifest, repository), web_app=web_app)

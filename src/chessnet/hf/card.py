@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -62,6 +63,8 @@ CHART_PATH: Final = "images/scaling.svg"
 TAGS: Final = ("chess", "game-playing", "alphazero", "mcts", "pytorch", "onnx")
 CAVEAT_START: Final = "**These ratings are not human ratings.**"
 _TRAINING_DOC: Final = "docs/TRAINING.md"
+_WEB_PERF_DOC: Final = "docs/WEB_PERF.md"
+_COUNTS: Final = {4: "four", 5: "five", 6: "six"}
 _MODEL_CARD_DOC: Final = "docs/MODEL_CARD.md"
 
 
@@ -335,6 +338,26 @@ def _weights_text(checkpoint: Checkpoint, preset: str) -> str:
         f"Weights `{_weights_name(checkpoint, preset)}` (`e{version}` is input encoding version "
         f"{version}, not an epoch: the checkpoint is from {epoch}{of})"
     )
+
+
+def _fp16_row(repository: Path, tag: str) -> str:
+    """The files table's row for the fp16 export, with its accuracy from docs/WEB_PERF.md."""
+    section = _section(_read(repository, _WEB_PERF_DOC), "## Model variants", _WEB_PERF_DOC)
+    _, rows = _table(section, "model variants", _WEB_PERF_DOC)
+    row = next((row for row in rows if row and row[0] == "fp16"), None)
+    if row is None or len(row) < 4:
+        raise CardError(f"the fp16 variant's accuracy is not recorded in {_WEB_PERF_DOC}")
+    return (
+        f"| `model.fp16.onnx` | the same network in half precision ({row[1]}), the browser "
+        f"app's model, added in tag `{tag}`: its best move equals fp32's for {row[2]} of the "
+        f"validation positions tested, and its value differs by {row[3]} on average "
+        f"([docs/WEB_PERF.md]({GITHUB_REPOSITORY}/blob/main/docs/WEB_PERF.md)) |"
+    )
+
+
+def _sums_row(files: Collection[str]) -> str:
+    count = _COUNTS.get(len(files), str(len(files)))
+    return f"| `SHA256SUMS` | the SHA-256 of the {count} files above |"
 
 
 def _hub_link(model: str) -> str:
@@ -798,7 +821,16 @@ print(board.san(move), f"v = {win - loss:+.3f}")
 """
 
 
-def _onnx() -> list[str]:
+def _onnx(spec: HubModel) -> list[str]:
+    fp16 = (
+        [
+            "",
+            f"`model.fp16.onnx` (from tag `{spec.tag}`) is used the same way: it also takes and "
+            "returns float32, and holds the weights in half precision.",
+        ]
+        if "model.fp16.onnx" in spec.files
+        else []
+    )
     return [
         "### ONNX",
         "",
@@ -812,6 +844,7 @@ def _onnx() -> list[str]:
         "",
         "Without chessnet, reproduce `encoding/board.py` and `encoding/moves.py` exactly; the "
         "layout is in the encoding section above.",
+        *fp16,
     ]
 
 
@@ -856,7 +889,7 @@ def model_card(model: str, sources: CardSources, *, web_app: str | None = None) 
                     base.checkpoint_sha256)  # fmt: skip
     if model == "base":
         lines, files = _base_card(checkpoint, manifest, run, unrecorded, parameters, full,
-                                  sources)  # fmt: skip
+                                  sources, spec)  # fmt: skip
     else:
         lines, files = _wide_card(checkpoint, run, unrecorded, parameters, full, sources, spec)
     author, year = _author(sources.repository), checkpoint.created_at[:4]
@@ -873,6 +906,7 @@ def _base_card(
     parameters: int,
     full: dict[str, Any],
     sources: CardSources,
+    spec: HubModel,
 ) -> tuple[list[str], dict[str, Path]]:
     ladders = _ladders(
         sources.results, Path(sources.checkpoint).stem, sha256_of(sources.checkpoint)
@@ -892,7 +926,12 @@ def _base_card(
         "players rated "
         f"{manifest['config']['filters']['min_elo']} or more, not by self-play. "
         f"{_weights_text(checkpoint, 'base')}, released with chessnet 1.0.0 (tag "
-        f"`{HUB_REVISION}` here and on GitHub).",
+        f"`{HUB_REVISION}` here and on GitHub)."
+        + (
+            f" Tag `{spec.tag}` holds the same weights and adds the browser app's fp16 export."
+            if spec.tag != HUB_REVISION
+            else ""
+        ),
         "",
         "Given a position, the network returns a probability for each of its "
         f"{POLICY_SIZE:,} move slots (the policy) and the chances of a win, a draw and a loss "
@@ -912,7 +951,8 @@ def _base_card(
         "| `model.onnx` | the ONNX export (dynamic batch size), the same file as the GitHub "
         "release's `base-best.onnx` |",
         "| `manifest.json` | the training dataset's manifest |",
-        "| `SHA256SUMS` | the SHA-256 of the four files above |",
+        *([_fp16_row(sources.repository, spec.tag)] if "model.fp16.onnx" in spec.files else []),
+        _sums_row(spec.files),
         "",
         f"{_hub_link('wide')} is a wider network trained on the same data for equal compute; "
         "its card compares the two.",
@@ -935,7 +975,7 @@ def _base_card(
         "",
         *_usage("base"),
         "",
-        *_onnx(),
+        *_onnx(spec),
         "",
         *_limitations(sources.repository),
     ]
@@ -972,7 +1012,7 @@ def _wide_card(
         "provenance |",
         "| `model.onnx` | the ONNX export (dynamic batch size) |",
         "| `manifest.json` | the training dataset's manifest (the same as base's) |",
-        "| `SHA256SUMS` | the SHA-256 of the four files above |",
+        _sums_row(spec.files),
         "",
         *_architecture(checkpoint, parameters, f"as for {base_link}"),
         "",

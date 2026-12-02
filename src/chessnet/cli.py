@@ -500,7 +500,7 @@ def hf_upload(
 
     from chessnet.engine.uci import REPOSITORY_ROOT
     from chessnet.hf.card import CardError
-    from chessnet.weights import HUB_DATASET, HUB_DATASET_REVISION, HUB_MODELS, HUB_REVISION
+    from chessnet.weights import HUB_DATASET, HUB_DATASET_REVISION, HUB_MODELS
 
     try:
         from chessnet.hf import upload
@@ -551,8 +551,8 @@ def hf_upload(
             plan = upload.plan_upload(hub, target, folder)
             typer.echo(f"would upload to {target}: {', '.join(plan.changed) or 'nothing'}")
             return
-        upload.upload_model(hub, target, folder, tag=HUB_REVISION, immutable=spec_files(model),
-                            report=typer.echo)  # fmt: skip
+        upload.upload_model(hub, target, folder, tag=HUB_MODELS[model].tag,
+                            immutable=spec_files(model), report=typer.echo)  # fmt: skip
     except (CardError, upload.UploadError, ValueError, OSError) as error:
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(1) from error

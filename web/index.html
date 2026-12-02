@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Play chess against chessnet, a neural network chess engine that runs in your browser." />
+    <meta name="color-scheme" content="light dark" />
+    <title>chessnet: play chess against a neural network in your browser</title>
+  </head>
+  <body>
+    <a class="skip" href="#controls">Skip to the controls</a>
+    <header class="top">
+      <h1>chessnet</h1>
+      <span id="device" class="badge" hidden></span>
+      <button id="why" class="link" type="button" hidden>why?</button>
+      <nav>
+        <a href="./about.html">About</a>
+        <button id="theme" class="link" type="button" aria-label="Switch between light and dark">◐</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="play" aria-label="Board">
+        <!-- biome-ignore lint/a11y/useSemanticElements: a vertical bar, which <meter> cannot draw -->
+        <div class="eval" role="meter" aria-label="Winning chances for White" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <div id="eval-fill" class="eval-fill"></div>
+        </div>
+        <div class="board-wrap">
+          <div id="board"></div>
+          <div id="loading" class="loading" role="status">
+            <p id="loading-text">Loading the engine…</p>
+            <progress id="loading-bar" max="1" value="0"></progress>
+          </div>
+        </div>
+      </section>
+
+      <aside id="controls" class="panel">
+        <p id="status" class="status" role="status" aria-live="polite">Loading…</p>
+
+        <section aria-labelledby="game-heading">
+          <h2 id="game-heading">Game</h2>
+          <div class="row">
+            <label for="colour">Play as</label>
+            <select id="colour">
+              <option value="w">White</option>
+              <option value="b">Black</option>
+              <option value="random">Random</option>
+            </select>
+            <button id="new-game" type="button">New game</button>
+          </div>
+          <div class="row">
+            <button id="undo" type="button">Take back</button>
+            <button id="resign" type="button">Resign</button>
+            <button id="flip" type="button">Flip board</button>
+          </div>
+          <!-- A future "adaptive" mode goes here; for now there is one mode. -->
+          <div id="mode-slot" class="row" data-mode="play"></div>
+        </section>
+
+        <section aria-labelledby="strength-heading">
+          <h2 id="strength-heading">Strength</h2>
+          <fieldset id="presets" class="presets">
+            <legend class="visually-hidden">Strength</legend>
+          </fieldset>
+          <div id="custom-row" class="row" hidden>
+            <label for="custom">Playouts per move</label>
+            <input id="custom" type="number" min="32" max="20000" step="1" value="400" />
+          </div>
+          <p id="hint" class="hint"></p>
+        </section>
+
+        <section aria-labelledby="engine-heading">
+          <h2 id="engine-heading">Engine</h2>
+          <dl class="info">
+            <dt>Evaluation</dt>
+            <dd id="evaluation">–</dd>
+            <dt>Expected line</dt>
+            <dd id="pv">–</dd>
+            <dt>Speed</dt>
+            <dd id="speed">–</dd>
+          </dl>
+        </section>
+
+        <section aria-labelledby="moves-heading">
+          <h2 id="moves-heading">Moves</h2>
+          <ol id="moves" class="moves"></ol>
+          <form id="move-form" class="row">
+            <label for="move-input" class="visually-hidden">Type a move</label>
+            <input id="move-input" placeholder="Type a move: e4, Nf3, e7e8q" autocomplete="off" />
+            <button type="submit">Play</button>
+          </form>
+          <div class="row">
+            <button id="copy-pgn" type="button">Copy PGN</button>
+            <button id="download-pgn" type="button">Download PGN</button>
+          </div>
+          <form id="fen-form" class="row">
+            <label for="fen" class="visually-hidden">Start from a FEN</label>
+            <input id="fen" placeholder="Start from a FEN" autocomplete="off" spellcheck="false" />
+            <button type="submit">Load</button>
+          </form>
+          <textarea id="pgn" class="pgn" readonly rows="6" aria-label="The game in PGN" hidden></textarea>
+        </section>
+      </aside>
+    </main>
+
+    <dialog id="why-dialog" aria-labelledby="why-heading">
+      <h2 id="why-heading">GPU or CPU?</h2>
+      <p id="why-text"></p>
+      <p>
+        The engine runs its network on the graphics card through <strong>WebGPU</strong> when the browser offers it,
+        and otherwise on the processor through <strong>WebAssembly</strong>. On the processor it thinks about a tenth as
+        fast, so the strength presets search less to keep each move to a few seconds.
+      </p>
+      <ul>
+        <li>Chrome and Edge on Windows, macOS and ChromeOS have WebGPU.</li>
+        <li>Chrome on Linux needs it switched on: <code>chrome://flags/#enable-unsafe-webgpu</code> (and, on some
+          systems, <code>#enable-vulkan</code>).</li>
+        <li>Firefox on Linux has no WebGPU yet, so it uses the processor.</li>
+        <li>Safari has WebGPU from version 26.</li>
+      </ul>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </dialog>
+
+    <script type="module" src="/src/app/main.ts"></script>
+  </body>
+</html>

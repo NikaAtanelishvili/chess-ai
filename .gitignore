@@ -66,3 +66,5 @@ tb/
 /web/bench/results/
 /web/.cache/
 /web/coverage/
+/web/test-results/
+/web/playwright-report/

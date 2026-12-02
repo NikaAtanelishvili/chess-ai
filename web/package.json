@@ -15,12 +15,14 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
+    "e2e": "playwright test",
     "models": "node scripts/fetch-models.ts",
     "bench": "node bench/run.ts",
     "bench:summary": "node bench/summarize.ts"
   },
   "dependencies": {
     "chess.js": "1.4.0",
+    "cm-chessboard": "8.15.8",
     "onnxruntime-web": "1.31.1"
   },
   "devDependencies": {

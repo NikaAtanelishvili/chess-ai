@@ -1108,3 +1108,43 @@ the Python engine's, not a lookalike: v1.0 lost weeks to sign bugs.
 engines chose the same move at every one of the 3,580 plies, so the port plays exactly as
 Python does. Mean game 89.5 plies; 0.69 s a move for TypeScript under Node, 0.18 s for
 Python; 26 minutes in all.
+
+## 2026-12-03: The web app's interface
+
+**Context.** The engine runs in the browser (previous entries); the page around it should
+be easy to play on any device, honest about speed and strength, and testable.
+
+**Decision.**
+
+- **Board:** cm-chessboard 8.15.8 (MIT, pinned), with its markers (legal moves, last move),
+  promotion dialog and accessibility extension (keyboard move input). It is plain
+  JavaScript, so `web/src/app/cm-chessboard.d.ts` declares the parts the app uses. A move box
+  also takes typed moves (SAN or UCI), for keyboards and screen readers.
+- **Strength presets** (owner's strength UX): Instant (the policy-safe move, no search),
+  Normal, Strong and Max (400, 800 and 1,600 playouts on a fast device), and Custom (32 to
+  20,000 playouts). Each preset has a time cap of 1, 2 and 3 s: it searches
+  max(32, min(nominal, playouts/s × cap)) playouts, so on WebGPU (about 600 playouts/s) the
+  presets keep their nominal playouts and on the CPU (about 100) they search 100, 200 and
+  300. Every choice shows its expected time per move on this device, and a hint compares it
+  with Normal in thinking ("about 2× as much as Normal: stronger, and slower"). Normal is
+  the default. There is no Elo anywhere in the interface; an end-to-end test checks the page
+  for it.
+- **Calibration:** on the first visit the page searches a middlegame position (32 playouts
+  to warm up, then 1.5 s) and keeps the playouts/s in local storage under the provider, the
+  model's SHA-256 and the app version, so a new model or release measures again.
+- **Device badge:** "GPU" or "CPU, N threads", with a "why?" dialog that gives the reason
+  (no WebGPU, no adapter, WebGPU failed, or forced with `?provider=wasm`) and the browser
+  notes: Chrome on Linux needs flags, Firefox on Linux has no WebGPU.
+- **Games** end on checkmate, stalemate, insufficient material, threefold repetition and
+  the 50-move rule, as the engine's search and the evaluation arena treat them, or by
+  resignation. A takeback removes the player's last move and the engine's reply (or stops
+  the search if the engine is still thinking). Games can start from a FEN; PGN is copied or
+  downloaded. Light and dark themes follow the system, with a toggle that is remembered.
+- **About page** without ratings, following "no Elo in the UI": it links to the model card
+  for the measured results and their caveats. (Open point for the owner's review.)
+- **End-to-end tests** (Playwright, Chromium, `pnpm e2e`, a CI job): the built app served
+  by `vite preview` with cross-origin isolation; the network is served from the local cache
+  in place of the Hub, so the app's size and SHA-256 checks still run. They cover loading,
+  the device badge and its dialog, the presets' times and no Elo, playing 1.e4 and getting a
+  legal reply with an expected line and a PGN, Instant answering at once, typed moves,
+  takebacks, a new game as Black, an invalid and a valid FEN with a mate, and resigning.

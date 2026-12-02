@@ -33,9 +33,17 @@ export default defineConfig({
   server: { headers: isolation },
   preview: { headers: isolation },
   optimizeDeps: { exclude: ["onnxruntime-web"] },
+  // The engine's worker loads ONNX Runtime's bundles on demand, which needs module workers.
+  worker: { format: "es" },
   build: {
     target: "es2022",
-    rollupOptions: { input: { bench: resolve(import.meta.dirname, "bench.html") } },
+    rollupOptions: {
+      input: {
+        app: resolve(import.meta.dirname, "index.html"),
+        about: resolve(import.meta.dirname, "about.html"),
+        bench: resolve(import.meta.dirname, "bench.html"),
+      },
+    },
   },
   plugins: [benchResults()],
 });

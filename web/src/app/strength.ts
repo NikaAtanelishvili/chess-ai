@@ -1,0 +1,94 @@
+/**
+ * Strength presets, scaled to the device. The first visit measures playouts per second on
+ * the provider in use; each preset then searches its nominal playouts, or fewer if this
+ * device would take longer than the preset's time for a move. The measurement is kept per
+ * provider, model and app version.
+ */
+export type PresetId = "instant" | "normal" | "strong" | "max" | "custom";
+
+export interface Preset {
+  readonly id: Exclude<PresetId, "custom">;
+  readonly label: string;
+  /** Playouts on a fast device; 0 = the policy-safe move, no search. */
+  readonly simulations: number;
+  /** The longest a move should take (seconds). */
+  readonly seconds: number;
+}
+
+export const PRESETS: readonly Preset[] = [
+  { id: "instant", label: "Instant", simulations: 0, seconds: 0 },
+  { id: "normal", label: "Normal", simulations: 400, seconds: 1 },
+  { id: "strong", label: "Strong", simulations: 800, seconds: 2 },
+  { id: "max", label: "Max", simulations: 1600, seconds: 3 },
+];
+
+/** Fewer playouts than this barely search. */
+export const MIN_SIMULATIONS = 32;
+export const MAX_CUSTOM_SIMULATIONS = 20_000;
+
+/** A preset's playouts on a device that runs `rate` playouts per second. */
+export function scaledSimulations(preset: Preset, rate: number): number {
+  if (preset.simulations === 0) return 0;
+  const affordable = Math.floor(rate * preset.seconds);
+  return Math.max(MIN_SIMULATIONS, Math.min(preset.simulations, affordable));
+}
+
+/** The expected seconds per move for `simulations` playouts. */
+export function secondsPerMove(simulations: number, rate: number): number {
+  return simulations === 0 ? 0 : simulations / rate;
+}
+
+/** "about 0.8 s", "about 3 s", "instant". */
+export function formatSeconds(seconds: number): string {
+  if (seconds === 0) return "instant";
+  if (seconds < 0.1) return "under 0.1 s";
+  return `about ${seconds < 10 ? seconds.toFixed(1).replace(/\.0$/, "") : Math.round(seconds)} s`;
+}
+
+/**
+ * How a choice compares with Normal on this device, in thinking rather than rating: the
+ * app shows no Elo.
+ */
+export function strengthHint(simulations: number, normal: number): string {
+  if (simulations === 0) return "Plays its first instinct: the network's best move, with no search.";
+  const ratio = simulations / normal;
+  if (Math.abs(ratio - 1) < 0.15) return "Searches before each move: a solid opponent.";
+  if (ratio < 1) return `Thinks about ${formatRatio(1 / ratio)} less than Normal: weaker.`;
+  return `Thinks about ${formatRatio(ratio)} as much as Normal: stronger, and slower.`;
+}
+
+function formatRatio(ratio: number): string {
+  return `${ratio < 10 ? ratio.toFixed(1).replace(/\.0$/, "") : Math.round(ratio)}×`;
+}
+
+export interface Calibration {
+  readonly rate: number;
+  readonly measuredAt: string;
+}
+
+/** The storage key of a measurement: per provider, model file and app version. */
+export function calibrationKey(provider: string, modelSha256: string, appVersion: string): string {
+  return `chessnet.calibration.${provider}.${modelSha256.slice(0, 16)}.${appVersion}`;
+}
+
+export function loadCalibration(storage: Pick<Storage, "getItem"> | undefined, key: string): Calibration | null {
+  try {
+    const parsed = JSON.parse(storage?.getItem(key) ?? "null") as Calibration | null;
+    return parsed && Number.isFinite(parsed.rate) && parsed.rate > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCalibration(storage: Pick<Storage, "setItem"> | undefined, key: string, rate: number): Calibration {
+  const calibration = { rate, measuredAt: new Date().toISOString() };
+  try {
+    storage?.setItem(key, JSON.stringify(calibration));
+  } catch {
+    // Storage can be full or disabled: measure again next time.
+  }
+  return calibration;
+}
+
+/** A middlegame position whose search speed stands for a game's. */
+export const CALIBRATION_FEN = "r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PP3PPP/R1BQKB1R w KQ - 0 8";

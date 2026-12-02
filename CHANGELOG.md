@@ -46,6 +46,13 @@ All notable changes to this project are documented here. The format follows
   Python does: 29 search vectors match visit for visit, and v1's sign tests pass.
   `web/scripts/uci.ts` runs it as a UCI engine under Node, and
   `scripts/web_strength_parity.py` plays it against the Python engine.
+- The web app's page (`web/index.html`, `web/about.html`): play chessnet on a board with
+  drag, click or keyboard input, legal-move markers and a promotion dialog; strength presets
+  (Instant, Normal, Strong, Max, Custom) scaled to the device by a speed measurement on the
+  first visit, each showing its expected time per move; a GPU/CPU badge that explains
+  itself; an evaluation bar, the engine's expected line and speed, the move list, PGN copy
+  and download, starting from a FEN, takebacks, resigning, flipping the board, and light and
+  dark themes. Playwright tests play it in Chromium in CI.
 
 ### Changed
 

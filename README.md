@@ -214,9 +214,11 @@ dataset`) by the Kaggle kernel `kaggle/hf-dataset/`
 **The browser app** lives in `web/` (Node 24, pnpm; the Python package does not need it):
 `pnpm install`, then `pnpm lint`, `pnpm typecheck`, `pnpm models` (the networks the tests
 run, from the Hub at pinned commits) and `pnpm coverage`. Its TypeScript core is held to the
-Python reference by golden vectors: after a change to the encoding, the move index or the
-rules, run `uv run chessnet download-weights --source hf` and
+Python reference by golden vectors: after a change to the encoding, the move index, the
+rules or the search, run `uv run chessnet download-weights --source hf` and
 `uv run python scripts/export_golden_vectors.py` and commit `web/test/golden/`.
+`uv run python scripts/web_strength_parity.py` plays the TypeScript engine (under Node)
+against the Python engine at equal playouts, about 50 minutes on a laptop.
 
 PyTorch is installed from the CPU wheel index by default. Dependencies are declared in
 `pyproject.toml` and pinned in `uv.lock`; add them with `uv add` (or `uv add --group dev`).

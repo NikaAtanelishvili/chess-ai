@@ -36,6 +36,16 @@ All notable changes to this project are documented here. The format follows
   vectors from the Python reference (`scripts/export_golden_vectors.py`, 532 positions) hold
   it to Python exactly, and the network in ONNX Runtime Web to PyTorch's outputs; a new
   `Web` CI workflow runs them and fails if the vectors are stale.
+- The browser app's engine in TypeScript (`web/src/engine/`): the PUCT search ported from
+  Python (batched leaves with virtual loss, tree reuse, terminal rules with repetitions
+  from the game's moves), the network as its evaluator with a cache, the model downloaded
+  from the Hub at its pinned commit with a size and SHA-256 check and kept in Cache Storage,
+  WebGPU when the browser has an adapter (64 leaves per call) and WebAssembly otherwise (16
+  leaves, up to 2 threads), and a Web Worker with `init`, `newGame`, `position`, `go` and
+  `stop` messages and progress reports. With the same evaluator it searches exactly as
+  Python does: 29 search vectors match visit for visit, and v1's sign tests pass.
+  `web/scripts/uci.ts` runs it as a UCI engine under Node, and
+  `scripts/web_strength_parity.py` plays it against the Python engine.
 
 ### Changed
 

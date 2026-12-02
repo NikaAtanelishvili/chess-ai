@@ -13,6 +13,7 @@ import { cachedModel } from "../scripts/fetch-models.ts";
 import { encodePosition, INPUT_SIZE } from "../src/core/encoding.ts";
 import { POLICY_SIZE } from "../src/core/moves.ts";
 import { scalarValue } from "../src/core/value.ts";
+import { createRunner } from "../src/engine/providers.ts";
 import type { ModelName } from "../src/models.ts";
 import { outputs, play, positions } from "./golden.ts";
 
@@ -35,8 +36,11 @@ interface Comparison {
 }
 
 async function compare(path: string): Promise<Comparison> {
-  ort.env.wasm.numThreads = 1;
-  const session = await ort.InferenceSession.create(readFileSync(path), { executionProviders: ["wasm"] });
+  const { run, release } = await createRunner(ort, readFileSync(path), {
+    provider: "wasm",
+    batchSize: BATCH,
+    threads: 1,
+  });
   let maxLogit = 0;
   let maxValue = 0;
   let sumValue = 0;
@@ -48,9 +52,7 @@ async function compare(path: string): Promise<Comparison> {
     batch.forEach((entry, i) => {
       encodePosition(play(entry.fen, entry.moves), planes, i * INPUT_SIZE);
     });
-    const result = await session.run({ planes: new ort.Tensor("float32", planes, [batch.length, 19, 8, 8]) });
-    const policy = result.policy?.data as Float32Array;
-    const wdl = result.value?.data as Float32Array;
+    const { policy, wdl } = await run(planes, batch.length);
     batch.forEach((entry, i) => {
       const expected = outputs[start + i];
       if (expected === undefined) throw new Error(`no output for ${entry.name}`);
@@ -71,7 +73,7 @@ async function compare(path: string): Promise<Comparison> {
       }
     });
   }
-  await session.release();
+  await release();
   return { maxLogit, maxValue, meanValue: sumValue / positions.length, top1: agree / rated };
 }
 

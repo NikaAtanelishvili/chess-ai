@@ -212,8 +212,9 @@ dataset`) by the Kaggle kernel `kaggle/hf-dataset/`
 ([TRAINING.md](docs/TRAINING.md#the-dataset-on-hugging-face)).
 
 **The browser app** lives in `web/` (Node 24, pnpm; the Python package does not need it):
-`pnpm install`, then `pnpm lint`, `pnpm typecheck`, `pnpm models` (the networks the tests
-run, from the Hub at pinned commits) and `pnpm coverage`. Its TypeScript core is held to the
+`pnpm install`, then `pnpm dev` serves it at <http://localhost:5173>. Checks: `pnpm lint`,
+`pnpm typecheck`, `pnpm models` (the networks the tests run, from the Hub at pinned commits),
+`pnpm coverage`, and `pnpm e2e` (Playwright; `pnpm exec playwright install chromium` once). Its TypeScript core is held to the
 Python reference by golden vectors: after a change to the encoding, the move index, the
 rules or the search, run `uv run chessnet download-weights --source hf` and
 `uv run python scripts/export_golden_vectors.py` and commit `web/test/golden/`.

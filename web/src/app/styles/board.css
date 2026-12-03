@@ -1,0 +1,36 @@
+/* The board's theme ("chessnet", set in theme.ts): cm-chessboard's own rules, coloured by tokens. */
+
+.cm-chessboard.chessnet .board .square.white {
+  fill: var(--color-square-light);
+}
+.cm-chessboard.chessnet .board .square.black {
+  fill: var(--color-square-dark);
+}
+.cm-chessboard.chessnet .board .border {
+  stroke: var(--color-square-dark);
+  stroke-width: 0;
+  fill: var(--color-square-dark);
+}
+.cm-chessboard.chessnet .coordinates {
+  pointer-events: none;
+  user-select: none;
+}
+.cm-chessboard.chessnet .coordinates .coordinate {
+  fill: var(--color-coordinate-on-light);
+  font-size: var(--font-size-coordinate);
+  cursor: default;
+}
+.cm-chessboard.chessnet .coordinates .coordinate.black {
+  fill: var(--color-coordinate-on-dark);
+}
+.cm-chessboard.chessnet .coordinates .coordinate.white {
+  fill: var(--color-coordinate-on-light);
+}
+.cm-chessboard.chessnet .markers .marker.marker-frame {
+  stroke: var(--color-marker-frame);
+  opacity: var(--opacity-marker-frame);
+}
+.cm-chessboard.chessnet .markers .marker.marker-square {
+  fill: var(--color-marker-last-move);
+  opacity: var(--opacity-marker-last-move);
+}

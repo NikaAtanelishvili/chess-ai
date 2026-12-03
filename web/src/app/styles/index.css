@@ -1,0 +1,7 @@
+/* The app's styles, in cascade order: cm-chessboard's base rules, then ours. */
+@import "cm-chessboard/assets/chessboard.css";
+@import "cm-chessboard/assets/extensions/markers/markers.css";
+@import "cm-chessboard/assets/extensions/promotion-dialog/promotion-dialog.css";
+@import "./tokens.css";
+@import "./board.css";
+@import "./app.css";

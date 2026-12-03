@@ -51,6 +51,8 @@ export interface Evaluation {
 /** Anything that evaluates leaves for the search: the network, or a test stub. */
 export interface Evaluator {
   evaluate(leaves: readonly Leaf[]): Promise<Evaluation[]>;
+  /** Positions the network itself has evaluated so far (not cache hits), if it counts them. */
+  readonly positions?: number;
 }
 
 /** What the network sees: the position (repetition key) and the halfmove clock up to 100. */

@@ -169,6 +169,9 @@ importers:
       chess.js:
         specifier: 1.4.0
         version: 1.4.0
+      cm-chessboard:
+        specifier: 8.15.8
+        version: 8.15.8
       onnxruntime-web:
         specifier: 1.31.1
         version: 1.31.1
@@ -615,6 +618,9 @@ packages:
 
   chess.js@1.4.0:
     resolution: {integrity: sha512-BBJgrrtKQOzFLonR0l+k64A98NLemPwNsCskwb+29bRwobUa4iTm51E1kwGPbWXAcfdDa18nad6vpPPKPWarqw==}
+
+  cm-chessboard@8.15.8:
+    resolution: {integrity: sha512-k+tjEjEjNbj7ALrMnGyCJuuVAR2U5Q8dZlS3q2e1I1fcdy2ednLdsAQ7amFb/qkKRSTOyNnY5J4iokCXw5Ku5Q==}
 
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
@@ -1177,6 +1183,8 @@ snapshots:
   chai@6.3.0: {}
 
   chess.js@1.4.0: {}
+
+  cm-chessboard@8.15.8: {}
 
   detect-libc@2.1.2: {}
 

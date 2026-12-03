@@ -1108,3 +1108,81 @@ the Python engine's, not a lookalike: v1.0 lost weeks to sign bugs.
 engines chose the same move at every one of the 3,580 plies, so the port plays exactly as
 Python does. Mean game 89.5 plies; 0.69 s a move for TypeScript under Node, 0.18 s for
 Python; 26 minutes in all.
+
+## 2026-12-03: The web app's interface
+
+**Context.** The engine runs in the browser (previous entries); the page around it should
+be easy to play on any device, honest about speed and strength, and testable.
+
+**Decision.**
+
+- **Board:** cm-chessboard 8.15.8 (MIT, pinned), with its markers (legal moves, last move),
+  promotion dialog and accessibility extension (keyboard move input). It is plain
+  JavaScript, so `web/src/app/cm-chessboard.d.ts` declares the parts the app uses. A move box
+  also takes typed moves (SAN or UCI), for keyboards and screen readers.
+- **Strength presets** (owner's strength UX): Instant (the policy-safe move, no search),
+  Normal, Strong and Max (400, 800 and 1,600 playouts on a fast device), and Custom (32 to
+  20,000 playouts). Each preset has a time cap of 1, 2 and 3 s: it searches
+  max(32, min(nominal, playouts/s × cap)) playouts, so on WebGPU (about 600 playouts/s) the
+  presets keep their nominal playouts and on the CPU (about 100) they search 100, 200 and
+  300. Every choice shows its expected time per move on this device, and a hint compares it
+  with Normal in thinking ("about 2× as much as Normal: stronger, and slower"). Normal is
+  the default. The strength picker and the game show no Elo; an end-to-end test checks the
+  play page for it.
+- **Playouts per move, shown and confirmed** (owner's review): each preset's label gives
+  its playouts on this device and the time they take ("120 playouts, about 1 s"), the
+  Custom box shows only for Custom, and a line under the presets confirms what chessnet's
+  next move will search. A change during a search applies from the next move, and the line
+  says so. The review found the Custom box showing for every preset (`.row`'s
+  `display: flex` overrode `hidden`); a `[hidden]` reset fixes it.
+- **Speed, measured honestly** (owner's review): "Speed" is the positions the network
+  evaluated per second in the last search, which is this device's speed. "This move" is
+  the playouts the search added and how long it took. A playout ends at a new leaf, which
+  the network evaluates unless the evaluator's cache already has it, or at a finished game
+  (checkmate or a draw), which needs no evaluation. The cache outlives a game, so a
+  repeated opening is answered almost entirely from it. The first version showed
+  playouts/s, which read 8,000 to 15,000 in a repeated opening on a CPU that evaluates
+  about 100 positions a second. Below 16 new positions a move the speed is not shown,
+  because so few are noise. Calibration still measures playouts/s on a fresh worker (no
+  cache), because the time a move takes follows its playouts.
+- **Game over:** a dialog gives the result ("You win", "chessnet wins" or "Draw —
+  <reason>") with Rematch (the same side and start), New game (the Play-as choice) and
+  Close.
+- **The badge names the provider that plays:** the worker runs one evaluation before
+  reporting ready, so a GPU that creates a session but cannot run it falls back to the CPU
+  before the badge is drawn. The "why?" dialog and the console say what is active:
+  provider, threads, batch, cross-origin isolation and which ONNX Runtime build (the CPU
+  path loads the 15 MB WebAssembly build and never the 29 MB WebGPU one).
+- **Calibration:** on the first visit the page searches a middlegame position (32 playouts
+  to warm up, then 1.5 s) and keeps the playouts/s in local storage under the provider, the
+  model's SHA-256 and the app version, so a new model or release measures again.
+- **Device badge:** "GPU" or "CPU, N threads", with a "why?" dialog that gives the reason
+  (no WebGPU, no adapter, WebGPU failed, or forced with `?provider=wasm`) and the browser
+  notes: Chrome on Linux needs flags, Firefox on Linux has no WebGPU.
+- **Games** end on checkmate, stalemate, insufficient material, threefold repetition and
+  the 50-move rule, as the engine's search and the evaluation arena treat them, or by
+  resignation. A takeback removes the player's last move and the engine's reply (or stops
+  the search if the engine is still thinking). Games can start from a FEN; PGN is copied or
+  downloaded. Light and dark themes follow the system, with a toggle that is remembered.
+- **About page** (owner's decision): the ratings with their caveat. MCTS 800 rates 2557
+  (2493 to 2622) on Stockfish 16's UCI_Elo scale, with the playout curve's points; that
+  scale is Stockfish's limited-strength mode anchored to engine rating lists, not a human
+  rating and not comparable with FIDE or Lichess ratings, and a Lichess bot rating would be
+  the real-world check. It links to the model card. The no-Elo rule covers the strength
+  picker and the game only.
+- **Styling apart from logic**, so a visual redesign never touches tested code: every
+  colour, font, size, spacing and duration is a custom property in
+  `web/src/app/styles/tokens.css`; `app.css` and `board.css` (the board's `chessnet` class,
+  over cm-chessboard's base rules) use only those tokens; `theme.ts` names the board's
+  class and assets (piece and marker sprites) and is the only TypeScript with visual
+  choices. No TypeScript sets a style: the evaluation bar receives its value as the custom
+  property `--white-chance`. `test/styles.test.ts` enforces this (no colour or length
+  literals outside the tokens, every token used is defined, no style writes in the app's
+  TypeScript).
+- **End-to-end tests** (Playwright, Chromium, `pnpm e2e`, a CI job): the built app served
+  by `vite preview` with cross-origin isolation; the network is served from the local cache
+  in place of the Hub, so the app's size and SHA-256 checks still run. They cover loading,
+  the device badge and its dialog, the presets' times and no Elo, the About page's ratings
+  and caveat, playing 1.e4 and getting a
+  legal reply with an expected line and a PGN, Instant answering at once, typed moves,
+  takebacks, a new game as Black, an invalid and a valid FEN with a mate, and resigning.

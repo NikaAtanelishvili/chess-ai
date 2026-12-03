@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>About chessnet</title>
+    <script type="module" src="/src/app/about.ts"></script>
+  </head>
+  <body>
+    <header class="top">
+      <h1><a href="./">chessnet</a></h1>
+      <nav><a href="./">Play</a></nav>
+    </header>
+    <main class="about">
+      <article>
+        <h2>What is this?</h2>
+        <p>
+          chessnet is an AlphaZero-style chess engine. A residual neural network looks at a position and predicts two
+          things: how likely each move is to be the one a strong player would choose, and how the game is likely to
+          end. A Monte Carlo tree search uses both to look ahead and pick its move.
+        </p>
+        <p>
+          Unlike AlphaZero, it did not learn by playing itself: it learned from rated human games in the
+          <a href="https://database.lichess.org/">Lichess open database</a>, 77 million positions from games between
+          players rated 2000 or more. The network has 10 residual blocks and 3.5 million parameters, and on games it
+          has never seen it predicts the move that was played 55% of the time.
+        </p>
+
+        <h2>Everything runs on your device</h2>
+        <p>
+          The page downloads the network once (7.3 MB, the released weights stored in half precision), checks it, and
+          keeps it in your browser. The search and the network then run on your computer: on the graphics card with
+          WebGPU where the browser has it, otherwise on the processor. Nothing about your games is sent anywhere.
+        </p>
+        <p>
+          The strength presets search more or less before each move. On the first visit the page measures how fast
+          this device searches, so that a move takes a few seconds at most; "Instant" plays the network's first
+          instinct without searching.
+        </p>
+
+        <h2>How strong is it?</h2>
+        <p>
+          It plays a solid, human-like game and is strong for a network this small, but it has no opening book, no
+          endgame tablebases, and it judges positions that do not occur in human games poorly.
+        </p>
+        <p>
+          It was measured in 280 games against Stockfish 16 playing at limited strength. Searching 800 playouts a
+          move, it rates <strong>2557 on Stockfish's UCI_Elo scale</strong> (95% interval 2493 to 2622). Each doubling
+          of the playouts adds about 94 points on that scale; from a 32- to 40-game match per budget against
+          Stockfish at UCI_Elo 2300:
+        </p>
+        <table class="ratings">
+          <thead>
+            <tr><th scope="col">Playouts per move</th><th scope="col">Stockfish UCI_Elo scale (95% interval)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>100</td><td>2267 (2144 to 2388)</td></tr>
+            <tr><td>400</td><td>2355 (2234 to 2480)</td></tr>
+            <tr><td>800</td><td>2585 (2450 to 2747)</td></tr>
+            <tr><td>1600</td><td>2593 (2442 to 2781)</td></tr>
+          </tbody>
+        </table>
+        <p>
+          <strong>Read these with care.</strong> UCI_Elo is Stockfish's own scale for its limited-strength mode,
+          anchored to computer-engine rating lists. It is not a human rating and cannot be compared with FIDE,
+          national or Lichess ratings; a rating earned by a chessnet bot on Lichess would be the real-world check.
+          The numbers come from the Python engine with the same network. The page runs the same search with the
+          network in half precision, and on a slow device the presets search fewer playouts to keep each move to a few seconds. The
+          <a href="https://huggingface.co/nikaata007/chessnet-base">model card</a> has every match, the method and
+          the other caveats.
+        </p>
+
+        <h2>Code, weights and data</h2>
+        <ul>
+          <li><a href="https://github.com/NikaAtanelishvili/chess-ai">Source code on GitHub</a> (MIT licence): training,
+            the engine in Python and this web app.</li>
+          <li><a href="https://huggingface.co/nikaata007/chessnet-base">The network on Hugging Face</a> (MIT licence),
+            in safetensors and ONNX.</li>
+          <li><a href="https://huggingface.co/datasets/nikaata007/chessnet-lichess-2000plus">The training data on
+            Hugging Face</a> (CC0, from the Lichess open database).</li>
+          <li><a href="https://github.com/NikaAtanelishvili/chess-ai/releases/tag/v1.0.0">The v1.0.0 release</a>: the
+            engine for the terminal and for UCI chess programs.</li>
+        </ul>
+        <p>
+          The board is <a href="https://github.com/shaack/cm-chessboard">cm-chessboard</a>, move generation comes from
+          <a href="https://github.com/jhlywa/chess.js">chess.js</a>, and the network runs in
+          <a href="https://onnxruntime.ai/">ONNX Runtime Web</a>.
+        </p>
+      </article>
+    </main>
+  </body>
+</html>

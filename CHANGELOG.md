@@ -63,6 +63,9 @@ All notable changes to this project are documented here. The format follows
   production only by a manual run. The app downloads ONNX Runtime's WebAssembly binary
   itself, checks its SHA-256 and keeps it in Cache Storage, so repeat visits load without
   the network. The site build leaves out the speed test (`pnpm build:bench` builds it).
+- On GPUs without half-precision shaders (`shader-f16`), the web app runs the float32
+  network on WebGPU (about 5× the processor's speed) instead of falling back to the
+  processor. Software GPU renderers count as no GPU.
 
 ### Changed
 

@@ -453,16 +453,23 @@ const WHY: Record<string, string> = {
   webgpu: "This browser runs the network on the graphics card (WebGPU).",
   "no-webgpu": "This browser has no WebGPU, so the network runs on the processor.",
   "no-adapter":
-    "This browser knows WebGPU but offered no graphics adapter (it is often switched off or blocked for this " +
-    "graphics card), so the network runs on the processor.",
+    "This browser knows WebGPU but offered no hardware graphics adapter (it is often switched off or blocked for " +
+    "this graphics card, or only a slow software renderer is available), so the network runs on the processor.",
   "webgpu-failed": "WebGPU could not start the network on this graphics card, so it runs on the processor.",
   requested: "The processor was chosen for this page (provider=wasm in the address).",
+  "no-shader-f16":
+    "This graphics card runs WebGPU but not half-precision shaders, so it runs the full-precision (float32) " +
+    "network on the graphics card: the released weights themselves, a larger download.",
 };
 
 function showDevice(state: Ready): void {
   const badge = $("device");
   badge.textContent =
-    state.provider === "webgpu" ? "GPU" : `CPU, ${state.threads} thread${state.threads > 1 ? "s" : ""}`;
+    state.provider === "webgpu"
+      ? state.model === "fp32"
+        ? "GPU, float32"
+        : "GPU"
+      : `CPU, ${state.threads} thread${state.threads > 1 ? "s" : ""}`;
   badge.dataset.provider = state.provider;
   badge.title =
     state.provider === "webgpu" ? "The network runs on the graphics card" : "The network runs on the processor";
@@ -476,17 +483,21 @@ function showDevice(state: Ready): void {
 /** What runs now, from the engine's own report (after any fallback to the CPU). */
 function deviceDetails(state: Ready): string {
   const isolated = state.isolated ? "yes" : "no";
+  const model = MODELS[state.model ?? "fp16"];
+  const network =
+    `the ${state.model === "fp32" ? "full-precision (float32)" : "half-precision (float16)"} network ` +
+    `(${(model.bytes / 1e6).toFixed(1)} MB)`;
   return state.provider === "webgpu"
-    ? `Active now: WebGPU on the graphics card, ${state.batchSize} positions per network call, with ONNX ` +
-        "Runtime's WebGPU build (a 29 MB file, downloaded once)."
-    : `Active now: WebAssembly on the processor, ${state.threads} thread${state.threads > 1 ? "s" : ""}, ` +
+    ? `Active now: WebGPU on the graphics card, ${network}, ${state.batchSize} positions per network call, ` +
+        "with ONNX Runtime's WebGPU build (a 29 MB file, downloaded once)."
+    : `Active now: WebAssembly on the processor, ${network}, ${state.threads} thread${state.threads > 1 ? "s" : ""}, ` +
         `${state.batchSize} positions per network call, with ONNX Runtime's WebAssembly build (a 15 MB file, ` +
         `downloaded once); the WebGPU build is not needed. Cross-origin isolated: ${isolated}.`;
 }
 $("why").addEventListener("click", () => $<HTMLDialogElement>("why-dialog").showModal());
 
 async function calibrate(state: Ready): Promise<number> {
-  const key = calibrationKey(state.provider, MODELS.fp16.sha256, APP_VERSION);
+  const key = calibrationKey(state.provider, MODELS[state.model ?? "fp16"].sha256, APP_VERSION);
   const cached = loadCalibration(storage, key);
   if (cached) return cached.rate;
   $("loading-text").textContent = "Measuring this device's speed (a few seconds, once)…";
@@ -504,9 +515,14 @@ async function start(): Promise<void> {
   if (typeof WebAssembly === "undefined" || typeof Worker === "undefined") {
     throw new Error("this browser lacks WebAssembly or Web Workers, which the engine needs");
   }
+  // ?provider=webgpu|wasm and ?model=fp16|fp32 override the choice (for checking each path).
   const provider = params.get("provider");
+  const model = params.get("model");
   const state = await engine.init(
-    { provider: provider === "webgpu" || provider === "wasm" ? provider : "auto" },
+    {
+      provider: provider === "webgpu" || provider === "wasm" ? provider : "auto",
+      ...((model === "fp16" || model === "fp32") && { model }),
+    },
     (loaded, total) => {
       $("loading-text").textContent =
         `Downloading the engine: ${(loaded / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`;

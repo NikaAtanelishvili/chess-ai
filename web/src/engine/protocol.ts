@@ -1,7 +1,7 @@
 /** Messages between the app and the engine's Web Worker. */
 import type { ModelName } from "../models.ts";
 import type { GoOptions, SearchInfo } from "./engine.ts";
-import type { CpuReason, Provider } from "./providers.ts";
+import type { BackendReason, Provider } from "./providers.ts";
 
 export interface InitRequest {
   readonly type: "init";
@@ -20,8 +20,10 @@ export type Request =
 export interface Ready {
   readonly type: "ready";
   readonly provider: Provider;
-  /** Why the network runs on the CPU, if it does. */
-  readonly reason?: CpuReason;
+  /** The network file in use (fp16 by default; fp32 on a GPU without shader-f16). */
+  readonly model?: ModelName;
+  /** Why the engine runs other than on WebGPU with fp16, if it does. */
+  readonly reason?: BackendReason;
   readonly threads: number;
   readonly batchSize: number;
   /** Whether the page is cross-origin isolated (needed for more than one thread). */

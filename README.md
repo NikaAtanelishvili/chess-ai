@@ -4,12 +4,18 @@ An AlphaZero-style chess engine: a residual CNN predicts move probabilities and 
 expected outcome, and Monte Carlo tree search (PUCT) uses both to choose moves. Unlike
 AlphaZero it is trained with supervised learning on rated human games from the
 [Lichess open database](https://database.lichess.org/), not by self-play. It plays in the
-terminal or in any UCI chess GUI, and the trained network is released with the code.
+terminal, in any UCI chess GUI, or in the browser, and the trained network is released with
+the code.
 
-> **Status:** `1.0.0`. The `base` network (10 residual blocks, 3.5M parameters) was trained
+**[Play it in your browser]({{SPACE_URL}})**: nothing to install. The network and the
+search run on your own device, on the graphics card with WebGPU or on the processor.
+
+> **Status:** `1.1.0`. The `base` network (10 residual blocks, 3.5M parameters) was trained
 > on 77M positions from games between players rated 2000 or more; it predicts the move
-> played 55% of the time on held-out games. The previous implementation is preserved under
-> the `legacy-v0` tag; [docs/AUDIT.md](docs/AUDIT.md) explains why it was replaced.
+> played 55% of the time on held-out games. 1.1.0 adds the browser app and publishes the
+> network and the training data on Hugging Face; the engine, its network and its moves are
+> unchanged from 1.0.0. The previous implementation is preserved under the `legacy-v0` tag;
+> [docs/AUDIT.md](docs/AUDIT.md) explains why it was replaced.
 
 ## Quickstart
 
@@ -40,6 +46,26 @@ training data is
 the dataset
 [nikaata007/chessnet-lichess-2000plus](https://huggingface.co/datasets/nikaata007/chessnet-lichess-2000plus):
 the packed shards, and Parquet files that any tool reads.
+
+### In the browser
+
+Open **<{{SPACE_URL}}>**. The first visit downloads the network (7.3 MB, or 14.3 MB on
+graphics cards without half-precision shaders) and ONNX Runtime (15 to 29 MB), checks them
+against their SHA-256, and keeps them in the browser. It then measures the device's speed
+for a few seconds; later visits start in about 2 seconds. Strength presets
+(Instant, Normal, Strong, Max, Custom) show each move's playouts and expected time on
+this device. The badge says whether the engine runs on the GPU or the CPU, and "why?"
+explains it:
+
+- Chrome and Edge on Windows, macOS and ChromeOS use the GPU (WebGPU), at about 500 to
+  600 playouts per second on a laptop's integrated graphics.
+- Chrome on Linux needs WebGPU switched on (`chrome://flags/#enable-unsafe-webgpu`), and
+  Firefox on Linux has none. They use the processor, at about 100 playouts per second.
+- Safari has WebGPU from version 26.
+
+The page runs the same engine as the terminal and UCI versions. Tests hold its TypeScript
+encoding and search to the Python ones exactly. At equal playouts it scored 50% against the
+Python engine, playing every opening pair move for move the same.
 
 ### In the terminal
 
@@ -142,9 +168,9 @@ would be the real-world check.
 
 - The network imitates players rated 2000 and up: the policy proposes human moves, and the
   value estimates how humans fare from a position, not a theoretical evaluation.
-- Tactics come from the search, which is written in Python: about 400 to 500 playouts per
-  second on a laptop CPU, about 1,300 on a T4. Strength grows by roughly 94 Elo per
-  doubling of the playouts.
+- Tactics come from the search: about 400 to 500 playouts per second in Python on a laptop
+  CPU, about 1,300 on a T4, and in the browser about 600 on a laptop GPU (WebGPU) or 100 on
+  the processor. Strength grows by roughly 94 Elo per doubling of the playouts.
 - No opening book, endgame tablebases or pondering; standard chess only (no Chess960).
 - Positions unlike human games, such as odd starting setups, are judged poorly.
 
@@ -221,7 +247,13 @@ Python reference by golden vectors: after a change to the encoding, the move ind
 rules or the search, run `uv run chessnet download-weights --source hf` and
 `uv run python scripts/export_golden_vectors.py` and commit `web/test/golden/`.
 `uv run python scripts/web_strength_parity.py` plays the TypeScript engine (under Node)
-against the Python engine at equal playouts, about 50 minutes on a laptop.
+against the Python engine at equal playouts, about 50 minutes on a laptop. `pnpm build`
+makes the site in `web/dist` (`pnpm build:bench` adds the speed test). The Deploy workflow
+publishes it to the Hugging Face Space
+[nikaata007/chessnet-staging](https://huggingface.co/spaces/nikaata007/chessnet-staging) on
+every push to main, and to [nikaata007/chessnet](https://huggingface.co/spaces/nikaata007/chessnet)
+when run by hand with target `production` (`scripts/deploy_space.py`, with a token that can
+write only those Spaces).
 
 PyTorch is installed from the CPU wheel index by default. Dependencies are declared in
 `pyproject.toml` and pinned in `uv.lock`; add them with `uv add` (or `uv add --group dev`).

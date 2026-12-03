@@ -16,6 +16,8 @@ datasets:
 
 The policy-value network of [chessnet](https://github.com/NikaAtanelishvili/chess-ai), an AlphaZero-style chess engine. Unlike AlphaZero, it learned by supervised learning from 77,107,653 positions of 979,935 Lichess games between players rated 2000 or more, not by self-play. Weights `chessnet-base-e1-20261126` (`e1` is input encoding version 1, not an epoch: the checkpoint is from epoch 5 of 5), released with chessnet 1.0.0 (tag `v1.0.0` here and on GitHub). Tag `v1.1.0` holds the same weights and adds the browser app's fp16 export.
 
+**Play it in your browser:** <https://example.org/play>. The search and the network run on your device (WebGPU, or WebAssembly on the processor).
+
 Given a position, the network returns a probability for each of its 4,672 move slots (the policy) and the chances of a win, a draw and a loss for the side to move (the value). Monte Carlo tree search (PUCT) uses both: the policy steers which moves the search explores, and the value scores the positions it reaches, in place of playing games out. The network alone predicts the move a 2000+ player made 54.7% of the time; with 800 playouts of search per move it rates 2557 on Stockfish's limited-strength UCI_Elo scale, which is not a human rating (see the caveat below).
 
 | File | Contents |
@@ -24,7 +26,7 @@ Given a position, the network returns a probability for each of its 4,672 move s
 | `config.json` | the architecture, input and output sizes, encoding version and provenance |
 | `model.onnx` | the ONNX export (dynamic batch size), the same file as the GitHub release's `base-best.onnx` |
 | `manifest.json` | the training dataset's manifest |
-| `model.fp16.onnx` | the same network in half precision (7.3 MB), the browser app's model, added in tag `v1.1.0`: its best move equals fp32's for 99.94% of the validation positions tested, and its value differs by 0.0006 on average ([docs/WEB_PERF.md](https://github.com/NikaAtanelishvili/chess-ai/blob/main/docs/WEB_PERF.md)) |
+| `model.fp16.onnx` | the same network in half precision (7.3 MB), the browser app's model, added in tag `v1.1.0`: its best move equals fp32's for 99.94% of the validation positions tested, and its value differs by 0.0006 on average ([docs/WEB_PERF.md](https://github.com/NikaAtanelishvili/chess-ai/blob/main/docs/WEB_PERF.md)); on GPUs without half-precision shaders the app runs `model.onnx` |
 | `SHA256SUMS` | the SHA-256 of the five files above |
 
 [chessnet-wide](https://huggingface.co/nikaata007/chessnet-wide) is a wider network trained on the same data for equal compute; its card compares the two.

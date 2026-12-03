@@ -351,7 +351,8 @@ def _fp16_row(repository: Path, tag: str) -> str:
         f"| `model.fp16.onnx` | the same network in half precision ({row[1]}), the browser "
         f"app's model, added in tag `{tag}`: its best move equals fp32's for {row[2]} of the "
         f"validation positions tested, and its value differs by {row[3]} on average "
-        f"([docs/WEB_PERF.md]({GITHUB_REPOSITORY}/blob/main/docs/WEB_PERF.md)) |"
+        f"([docs/WEB_PERF.md]({GITHUB_REPOSITORY}/blob/main/docs/WEB_PERF.md)); on GPUs "
+        "without half-precision shaders the app runs `model.onnx` |"
     )
 
 
@@ -892,6 +893,13 @@ def model_card(model: str, sources: CardSources, *, web_app: str | None = None) 
                                   sources, spec)  # fmt: skip
     else:
         lines, files = _wide_card(checkpoint, run, unrecorded, parameters, full, sources, spec)
+    if web_app and model == "base":
+        # After the title and the first paragraph: where to play it (the app plays base).
+        play = (
+            f"**Play it in your browser:** <{web_app}>. The search and the network run on "
+            "your device (WebGPU, or WebAssembly on the processor)."
+        )
+        lines[3:3] = ["", play]
     author, year = _author(sources.repository), checkpoint.created_at[:4]
     lines += ["", *_links(web_app), "", *_citation(author, year)]
     text = "\n".join([*_front_matter(), *lines]) + "\n"

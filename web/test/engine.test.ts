@@ -11,7 +11,14 @@ import { type Leaf, leafOf } from "../src/engine/mcts.ts";
 import { CACHE_NAME, loadModel, loadVerified, ModelError, pruneCache, sha256Hex } from "../src/engine/model.ts";
 import { NetworkEvaluator, type RunNetwork } from "../src/engine/network.ts";
 import type { Reply, Request } from "../src/engine/protocol.ts";
-import { BATCH_SIZE, createRunner, detectProvider, settingsFor, wasmThreads } from "../src/engine/providers.ts";
+import {
+  BATCH_SIZE,
+  chooseBackend,
+  createRunner,
+  detectGpu,
+  settingsFor,
+  wasmThreads,
+} from "../src/engine/providers.ts";
 import { ORT_BINARIES } from "../src/engine/runtime.ts";
 import { type ModelFile, modelUrl } from "../src/models.ts";
 import { play } from "./golden.ts";
@@ -256,19 +263,51 @@ describe("providers", () => {
     expect(settingsFor("wasm", 2, true)).toEqual({ provider: "wasm", batchSize: 16, threads: 1 });
   });
 
-  test("WebGPU only with an adapter", async () => {
-    expect(await detectProvider(undefined)).toEqual({ provider: "wasm", reason: "no-webgpu" });
-    expect(await detectProvider({ requestAdapter: async () => null })).toEqual({
-      provider: "wasm",
-      reason: "no-adapter",
-    });
+  const adapter = (...features: string[]) => ({ requestAdapter: async () => ({ features: new Set(features) }) });
+
+  test("what the browser's WebGPU offers", async () => {
+    expect(await detectGpu(undefined)).toBe("no-webgpu");
+    expect(await detectGpu({ requestAdapter: async () => null })).toBe("no-adapter");
     const throwing = {
       requestAdapter: async () => {
         throw new Error("disabled");
       },
     };
-    expect(await detectProvider(throwing)).toEqual({ provider: "wasm", reason: "no-adapter" });
-    expect(await detectProvider({ requestAdapter: async () => ({}) })).toEqual({ provider: "webgpu" });
+    expect(await detectGpu(throwing)).toBe("no-adapter");
+    expect(await detectGpu(adapter("shader-f16", "timestamp-query"))).toEqual({ shaderF16: true });
+    expect(await detectGpu(adapter("timestamp-query"))).toEqual({ shaderF16: false });
+    expect(await detectGpu({ requestAdapter: async () => ({}) })).toEqual({ shaderF16: false });
+    // A software renderer (fallback adapter) is slower than WebAssembly.
+    const software = { features: new Set(["shader-f16"]), info: { isFallbackAdapter: true } };
+    expect(await detectGpu({ requestAdapter: async () => software })).toBe("no-adapter");
+    expect(await detectGpu({ requestAdapter: async () => ({ isFallbackAdapter: true }) })).toBe("no-adapter");
+  });
+
+  test("shader-f16 available: WebGPU with the fp16 network", async () => {
+    expect(chooseBackend(await detectGpu(adapter("shader-f16")))).toEqual({ provider: "webgpu", model: "fp16" });
+  });
+
+  test("WebGPU without shader-f16: WebGPU with the fp32 network, not the CPU", async () => {
+    expect(chooseBackend(await detectGpu(adapter()))).toEqual({
+      provider: "webgpu",
+      model: "fp32",
+      reason: "no-shader-f16",
+    });
+  });
+
+  test("no WebGPU or no adapter: WebAssembly with the fp16 network", () => {
+    expect(chooseBackend("no-webgpu")).toEqual({ provider: "wasm", model: "fp16", reason: "no-webgpu" });
+    expect(chooseBackend("no-adapter")).toEqual({ provider: "wasm", model: "fp16", reason: "no-adapter" });
+  });
+
+  test("a forced provider", () => {
+    expect(chooseBackend({ shaderF16: true }, "wasm")).toEqual({
+      provider: "wasm",
+      model: "fp16",
+      reason: "requested",
+    });
+    expect(chooseBackend("no-webgpu", "webgpu")).toEqual({ provider: "webgpu", model: "fp16" });
+    expect(chooseBackend({ shaderF16: false }, "webgpu")).toMatchObject({ provider: "webgpu", model: "fp32" });
   });
 });
 

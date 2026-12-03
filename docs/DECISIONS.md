@@ -1237,3 +1237,34 @@ only the two Spaces, so the CI secret cannot change the model or the dataset.
   the app would need the same caching, and it would split the app's files across two
   repositories.
 - GitHub Pages: no headers, so one WebAssembly thread. It stays the fallback.
+
+## 2026-12-04: The float32 network on GPUs without half-precision shaders
+
+**Context.** The half-precision network needs the WebGPU feature `shader-f16`. On an
+adapter without it, ONNX Runtime refuses the session ("requires f16 but the device does
+not support it"), and the app fell back to WebAssembly: about 100 playouts/s where the
+GPU could run the float32 network at 482 (docs/WEB_PERF.md, Chrome WebGPU on Intel
+Gen-12LP).
+
+**Decision** (owner's): the worker picks one of three backends from what the browser
+offers (`chooseBackend` in `web/src/engine/providers.ts`, unit-tested):
+
+- **WebGPU with `shader-f16`:** WebGPU and the fp16 network (7.3 MB, tag v1.1.0).
+- **WebGPU without `shader-f16`:** WebGPU and the fp32 network, which is the released
+  `model.onnx` (14.3 MB, the v1.0.0 commit, pinned by commit and SHA-256 like the fp16).
+- **No WebGPU, or no hardware adapter:** WebAssembly and the fp16 network.
+
+A software fallback adapter (such as SwiftShader, which reports `isFallbackAdapter`)
+counts as no adapter: it evaluated 1 position/s, far below WebAssembly. If WebGPU fails
+anyway, the app falls back to WebAssembly with fp16 and logs ONNX Runtime's reason. The
+badge reads "GPU, float32" in the fp32 case. The "why?" panel and the console name the
+network file, and the speed measurement is kept per model file. Both networks and both
+ONNX Runtime binaries go through the verified cache (size and SHA-256, Cache Storage), and
+only the files the browser needs are downloaded.
+`?provider=webgpu&model=fp32` forces the fp32 path, for checking it on a software
+adapter.
+
+**Checked:** with the fallback-adapter rule off, Chromium's software WebGPU (no
+`shader-f16`) ran the fp32 network on WebGPU and played a move. The badge, the panel and
+the console reported it, and Cache Storage held exactly the fp32 network and the WebGPU
+binary.

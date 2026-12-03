@@ -4,12 +4,48 @@
  */
 import type * as Ort from "onnxruntime-web";
 import { INPUT_SIZE } from "../core/encoding.ts";
+import type { ModelName } from "../models.ts";
 import type { RunNetwork } from "./network.ts";
 
 export type Provider = "webgpu" | "wasm";
 
 /** Why the CPU path was taken, for the app's status badge. */
 export type CpuReason = "no-webgpu" | "no-adapter" | "webgpu-failed" | "requested";
+
+/**
+ * Why the engine runs other than on the default (WebGPU with the half-precision network):
+ * a CPU reason, or a GPU without half-precision shaders, which runs the float32 network.
+ */
+export type BackendReason = CpuReason | "no-shader-f16";
+
+/** Where the network runs and which file of it. */
+export interface Backend {
+  readonly provider: Provider;
+  readonly model: ModelName;
+  readonly reason?: BackendReason;
+}
+
+/** What the browser offers: no WebGPU, WebGPU without an adapter, or an adapter. */
+export type GpuSupport = "no-webgpu" | "no-adapter" | { readonly shaderF16: boolean };
+
+/**
+ * The backend for what the browser offers. The half-precision network needs the GPU's
+ * `shader-f16` feature; a GPU without it runs the float32 network (about 5x the CPU's speed
+ * in the speed test) rather than falling back to the CPU. The CPU runs the half-precision
+ * file (ONNX Runtime converts its weights once). `requested` forces a provider.
+ */
+export function chooseBackend(gpu: GpuSupport, requested: Provider | "auto" = "auto"): Backend {
+  if (requested === "wasm") return { provider: "wasm", model: "fp16", reason: "requested" };
+  if (typeof gpu === "string") {
+    // Forced WebGPU is attempted anyway (it falls back to the CPU if it fails).
+    return requested === "webgpu"
+      ? { provider: "webgpu", model: "fp16" }
+      : { provider: "wasm", model: "fp16", reason: gpu };
+  }
+  return gpu.shaderF16
+    ? { provider: "webgpu", model: "fp16" }
+    : { provider: "webgpu", model: "fp32", reason: "no-shader-f16" };
+}
 
 export interface ProviderSettings {
   readonly provider: Provider;
@@ -37,20 +73,30 @@ export function settingsFor(provider: Provider, hardwareConcurrency: number | un
 }
 
 interface Gpu {
-  requestAdapter(): Promise<unknown>;
+  requestAdapter(): Promise<{
+    readonly features?: { has(feature: string): boolean };
+    readonly info?: { readonly isFallbackAdapter?: boolean };
+    readonly isFallbackAdapter?: boolean;
+  } | null>;
 }
 
-/** WebGPU if the browser offers an adapter, else WebAssembly and the reason. */
-export async function detectProvider(
+/**
+ * What this browser's WebGPU offers: no WebGPU, no (hardware) adapter, or an adapter and
+ * whether it has half-precision shaders.
+ */
+export async function detectGpu(
   gpu: Gpu | undefined = (globalThis.navigator as { gpu?: Gpu } | undefined)?.gpu,
-): Promise<{ provider: Provider; reason?: CpuReason }> {
-  if (gpu === undefined) return { provider: "wasm", reason: "no-webgpu" };
+): Promise<GpuSupport> {
+  if (gpu === undefined) return "no-webgpu";
   try {
-    if ((await gpu.requestAdapter()) !== null) return { provider: "webgpu" };
+    const adapter = await gpu.requestAdapter();
+    // A fallback adapter is a software renderer, far slower than WebAssembly: the CPU path.
+    const software = adapter?.info?.isFallbackAdapter === true || adapter?.isFallbackAdapter === true;
+    if (adapter !== null && !software) return { shaderF16: adapter.features?.has("shader-f16") === true };
   } catch {
     // An adapter request can throw where WebGPU is disabled: the CPU path.
   }
-  return { provider: "wasm", reason: "no-adapter" };
+  return "no-adapter";
 }
 
 /* v8 ignore start -- @preserve the browser's bundles: the end-to-end tests load them */

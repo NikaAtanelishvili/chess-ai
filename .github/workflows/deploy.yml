@@ -7,7 +7,7 @@ name: Deploy
 
 on:
   push:
-    branches: [main, feat/deploy] # TEMPORARY: proves the deploy from Actions; reverted next
+    branches: [main]
     paths:
       - "web/**"
       - "scripts/deploy_space.py"

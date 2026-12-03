@@ -65,9 +65,11 @@ export async function createRunner(
   ort: typeof Ort,
   model: Uint8Array,
   settings: ProviderSettings,
+  wasmBinary?: Uint8Array,
 ): Promise<{ run: RunNetwork; release: () => Promise<void> }> {
   ort.env.wasm.numThreads = settings.threads;
   ort.env.wasm.proxy = false;
+  if (wasmBinary !== undefined) ort.env.wasm.wasmBinary = wasmBinary;
   const session = await ort.InferenceSession.create(model, {
     executionProviders: [settings.provider],
     graphOptimizationLevel: "all",

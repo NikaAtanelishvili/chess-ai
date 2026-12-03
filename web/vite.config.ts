@@ -29,7 +29,10 @@ function benchResults(): Plugin {
   };
 }
 
-export default defineConfig({
+// `vite build` makes the site (the app and the About page). `vite build --mode bench` adds
+// the speed test and public/ (its local model variants), which never ship.
+export default defineConfig(({ mode }) => ({
+  publicDir: mode === "bench" || mode === "development" ? "public" : false,
   server: { headers: isolation },
   preview: { headers: isolation },
   optimizeDeps: { exclude: ["onnxruntime-web"] },
@@ -41,9 +44,9 @@ export default defineConfig({
       input: {
         app: resolve(import.meta.dirname, "index.html"),
         about: resolve(import.meta.dirname, "about.html"),
-        bench: resolve(import.meta.dirname, "bench.html"),
+        ...(mode === "bench" && { bench: resolve(import.meta.dirname, "bench.html") }),
       },
     },
   },
   plugins: [benchResults()],
-});
+}));

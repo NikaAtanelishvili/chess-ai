@@ -8,10 +8,11 @@ import { EngineClient, type WorkerLike } from "../src/engine/client.ts";
 import { Engine, type SearchInfo } from "../src/engine/engine.ts";
 import { type Boot, createHandler } from "../src/engine/handler.ts";
 import { type Leaf, leafOf } from "../src/engine/mcts.ts";
-import { CACHE_NAME, loadModel, ModelError, sha256Hex } from "../src/engine/model.ts";
+import { CACHE_NAME, loadModel, loadVerified, ModelError, pruneCache, sha256Hex } from "../src/engine/model.ts";
 import { NetworkEvaluator, type RunNetwork } from "../src/engine/network.ts";
 import type { Reply, Request } from "../src/engine/protocol.ts";
-import { BATCH_SIZE, detectProvider, settingsFor, wasmThreads } from "../src/engine/providers.ts";
+import { BATCH_SIZE, createRunner, detectProvider, settingsFor, wasmThreads } from "../src/engine/providers.ts";
+import { ORT_BINARIES } from "../src/engine/runtime.ts";
 import { type ModelFile, modelUrl } from "../src/models.ts";
 import { play } from "./golden.ts";
 import { UniformStub } from "./stubs.ts";
@@ -157,7 +158,8 @@ describe("the model file", () => {
       },
       put: async (url: string, response: Response) =>
         void entries.set(url, new Uint8Array(await response.arrayBuffer())),
-      delete: async (url: string) => entries.delete(url),
+      delete: async (key: string | globalThis.Request) => entries.delete(typeof key === "string" ? key : key.url),
+      keys: async () => [...entries.keys()].map((url) => new globalThis.Request(url)),
     };
     const names: string[] = [];
     const storage = {
@@ -197,6 +199,43 @@ describe("the model file", () => {
     const missing = serve(bytes, 404);
     await expect(loadModel(file, { fetch: missing.fetchFn, caches: undefined })).rejects.toThrow(/HTTP 404/);
   });
+
+  test("ONNX Runtime's binary goes through the same verified cache", async () => {
+    const file = {
+      url: "https://example.org/assets/ort.wasm",
+      bytes: bytes.byteLength,
+      sha256: await sha256Hex(bytes),
+    };
+    const { fetchFn, urls } = serve(bytes);
+    const { storage } = memoryCaches();
+    await loadVerified(file, { fetch: fetchFn, caches: storage });
+    await loadVerified(file, { fetch: fetchFn, caches: storage });
+    expect(urls).toEqual([file.url]);
+    await expect(
+      loadVerified({ ...file, sha256: "0".repeat(64) }, { fetch: fetchFn, caches: undefined }),
+    ).rejects.toThrow(/SHA-256/);
+  });
+
+  test("pruning keeps this version's files and drops older ones", async () => {
+    const { storage, entries } = memoryCaches();
+    for (const url of ["https://a.example/old.onnx", "https://a.example/new.onnx", "https://a.example/ort.wasm"]) {
+      entries.set(url, bytes);
+    }
+    await pruneCache(["https://a.example/new.onnx", "https://a.example/ort.wasm"], storage);
+    expect([...entries.keys()]).toEqual(["https://a.example/new.onnx", "https://a.example/ort.wasm"]);
+    await pruneCache([], undefined); // no Cache Storage: nothing to do
+  });
+
+  test.each(Object.entries(ORT_BINARIES))(
+    "the pinned %s ONNX Runtime binary is the installed package's file",
+    async (_provider, binary) => {
+      const path = new URL(`../node_modules/onnxruntime-web/dist/${binary.file}`, import.meta.url);
+      const installed = new Uint8Array(readFileSync(path));
+      expect(installed.byteLength).toBe(binary.bytes);
+      expect(await sha256Hex(installed)).toBe(binary.sha256);
+      expect(binary.url).toContain(binary.file.replace(/\.wasm$/, ""));
+    },
+  );
 
   test("the pinned fp16 file in the local cache has its SHA-256", async () => {
     const { cachedModel } = await import("../scripts/fetch-models.ts");
@@ -335,5 +374,20 @@ describe("playouts and network evaluations per move", () => {
     expect([info.playouts, info.evaluated]).toEqual([10, 0]);
     const policy = await new Engine(silent).go({ policy: true });
     expect([policy.playouts, policy.evaluated]).toEqual([0, 0]);
+  });
+});
+
+describe("the runner", () => {
+  test("hands ONNX Runtime the verified binary, so it fetches nothing itself", async () => {
+    const env = { wasm: {} as Record<string, unknown> };
+    const created: unknown[] = [];
+    const ort = {
+      env,
+      InferenceSession: { create: async (...args: unknown[]) => created.push(args) && { release: async () => {} } },
+    } as unknown as Parameters<typeof createRunner>[0];
+    const binary = new Uint8Array([0, 97, 115, 109]);
+    await createRunner(ort, new Uint8Array(1), settingsFor("wasm", 4, true), binary);
+    expect(env.wasm).toMatchObject({ numThreads: 2, proxy: false, wasmBinary: binary });
+    expect(created).toHaveLength(1);
   });
 });

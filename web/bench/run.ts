@@ -7,7 +7,7 @@
  *
  * "chrome" is the installed Google Chrome (Playwright's chrome channel), with a throwaway
  * profile; "firefox" is Playwright's Firefox. The page must be served with the isolation
- * headers (pnpm preview). Results go to bench/results/<browser>-<configuration>.json.
+ * headers (pnpm build:bench && pnpm preview). Results go to bench/results/<browser>-<configuration>.json.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";

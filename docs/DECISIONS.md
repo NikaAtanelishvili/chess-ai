@@ -1186,3 +1186,54 @@ be easy to play on any device, honest about speed and strength, and testable.
   and caveat, playing 1.e4 and getting a
   legal reply with an expected line and a PGN, Instant answering at once, typed moves,
   takebacks, a new game as Black, an invalid and a valid FEN with a mate, and resigning.
+
+## 2026-12-03: Hosting the web app on a Hugging Face static Space
+
+**Context.** The page needs cross-origin isolation (COOP and COEP headers) for
+multithreaded WebAssembly. The plan was Cloudflare Pages, but its 25 MiB per-file limit
+does not fit ONNX Runtime's WebGPU build (`ort-wasm-simd-threaded.asyncify.wasm`,
+28.7 MB). Shipping that file gzip-compressed would have needed a decompression step of our
+own. The fallback was GitHub Pages, which cannot set headers, so WebAssembly would run on
+one thread.
+
+**Decision.** Host on Hugging Face static Spaces: `nikaata007/chessnet` for release and
+`nikaata007/chessnet-staging` for tests. `scripts/deploy_space.py` uploads `web/dist` in one
+commit, deletes files the build no longer has, and writes the Space README. The README sets
+`sdk: static` and `custom_headers` (COEP `require-corp`, COOP `same-origin`, CORP
+`cross-origin`). The Deploy workflow builds on every push to main that touches the app and
+deploys to staging. Production deploys only on a manual run, which also needs
+`--production` in the script. The token (`HF_SPACE_TOKEN`) is fine-grained and can write
+only the two Spaces, so the CI secret cannot change the model or the dataset.
+
+**Measured on staging** (2026-12-03, headless Chromium on the 4-thread laptop, CPU path):
+
+- `crossOriginIsolated` is true, and WebAssembly runs on 2 threads. This holds on the
+  Space's own address and inside the Space page on huggingface.co, which is isolated
+  itself and lets its iframe be.
+- The network loads from the model repo at its pinned commit under COEP; the Hub's CDN
+  redirect sends CORS headers.
+- The Space serves files over 10 MB (Xet) through a redirect to Hugging Face's CDN, whole,
+  as `application/wasm`, with `Access-Control-Allow-Origin: *`. No gzip workaround is
+  needed, and no file limit applies at this size. The redirect is `no-store` and its
+  signed address changes on every request, so the browser's HTTP cache never reuses it.
+  The app therefore caches ONNX Runtime's binary itself, as it does the model: it fetches
+  it, checks its size and SHA-256 (pinned in `web/src/engine/runtime.ts`, and checked
+  against the installed package by a test), keeps it in Cache Storage, and hands the bytes
+  to ONNX Runtime (`env.wasm.wasmBinary`). Files of earlier versions are pruned from the
+  cache.
+- First visit: engine ready in 6.4 s (7.3 MB network plus the 14.8 MB CPU binary), and
+  the page ready in 8.5 s including the one-time speed measurement. Repeat visit: ready
+  in 2.1 s, with no network request for either file.
+- WebGPU path: the 28.7 MB binary downloads through the same redirect, passes its
+  checksum, is cached, and ONNX Runtime loads it. The test's software adapter
+  (SwiftShader) lacks `shader-f16`, which the half-precision network needs, so the app
+  falls back to the processor and says why. Real GPUs without `shader-f16` get the same
+  fallback, and the console logs the reason.
+
+**Rejected.**
+
+- Cloudflare Pages: the 25 MiB limit, and the gzip workaround it would need.
+- ONNX Runtime's binary on the model repo: it comes through the same CDN redirect, so
+  the app would need the same caching, and it would split the app's files across two
+  repositories.
+- GitHub Pages: no headers, so one WebAssembly thread. It stays the fallback.

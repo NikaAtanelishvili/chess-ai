@@ -58,6 +58,11 @@ All notable changes to this project are documented here. The format follows
   a game, with Rematch and New game. The presets show their playouts per move, and the
   engine panel gives the network's speed (positions it evaluated per second, cache hits
   excluded) apart from what each move searched. Playwright tests play it in Chromium in CI.
+- Deployment to a Hugging Face static Space with cross-origin isolation:
+  `scripts/deploy_space.py` and the Deploy workflow. Staging gets every push to main;
+  production only by a manual run. The app downloads ONNX Runtime's WebAssembly binary
+  itself, checks its SHA-256 and keeps it in Cache Storage, so repeat visits load without
+  the network. The site build leaves out the speed test (`pnpm build:bench` builds it).
 
 ### Changed
 

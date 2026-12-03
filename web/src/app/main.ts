@@ -509,12 +509,14 @@ async function start(): Promise<void> {
     { provider: provider === "webgpu" || provider === "wasm" ? provider : "auto" },
     (loaded, total) => {
       $("loading-text").textContent =
-        `Downloading the network: ${(loaded / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`;
+        `Downloading the engine: ${(loaded / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`;
       $<HTMLProgressElement>("loading-bar").value = loaded / total;
     },
   );
+  performance.mark("chessnet-engine-ready");
   showDevice(state);
   rate = await calibrate(state);
+  performance.mark("chessnet-ready");
   ready = state;
   $("loading").hidden = true;
   renderPresets();

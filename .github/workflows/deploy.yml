@@ -1,0 +1,78 @@
+name: Deploy
+
+# Builds the web app and publishes it to a Hugging Face static Space
+# (scripts/deploy_space.py). Pushes to main that touch the app go to the staging Space;
+# the production Space only by a manual run with target "production". Never from pull
+# requests. The token (HF_SPACE_TOKEN) can write the two Spaces and nothing else.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "scripts/deploy_space.py"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Space to deploy to"
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.event.inputs.target || 'staging' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy to ${{ github.event.inputs.target || 'staging' }}
+    runs-on: ubuntu-latest
+    env:
+      TARGET: ${{ github.event.inputs.target || 'staging' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Build
+        working-directory: web
+        run: pnpm install --frozen-lockfile && pnpm build
+
+      # No file over the Hub's limits by accident, and the speed test's files never ship.
+      - name: Check the build
+        run: |
+          test -f web/dist/index.html
+          test ! -e web/dist/bench.html
+          test ! -e web/dist/models
+          find web/dist -type f -size +100M | grep . && exit 1 || true
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Deploy
+        env:
+          HF_SPACE_TOKEN: ${{ secrets.HF_SPACE_TOKEN }}
+        run: |
+          if [ "$TARGET" = production ]; then
+            uv run --locked --extra hf python scripts/deploy_space.py --space nikaata007/chessnet --production
+          else
+            uv run --locked --extra hf python scripts/deploy_space.py --space nikaata007/chessnet-staging
+          fi

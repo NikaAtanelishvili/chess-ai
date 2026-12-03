@@ -222,7 +222,7 @@ Decided after the test (details in `docs/DECISIONS.md`, 2026-12-02):
 ```bash
 uv run --extra onnx python scripts/web_variants.py --onnx <model.onnx> \
     --shards data/val-shard/shards --out web/public/models
-cd web && pnpm install && pnpm build && pnpm preview &
+cd web && pnpm install && pnpm build:bench && pnpm preview &
 pnpm exec playwright install firefox
 WEBGPU=1 node bench/run.ts chrome "ep=webgpu&leaf=16,32,64"
 node bench/run.ts chrome "ep=wasm&threads=2"

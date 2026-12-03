@@ -43,12 +43,24 @@ test("the page loads the engine and shows where it runs", async ({ page }) => {
   await page.locator("#why").click();
   await expect(page.locator("#why-dialog")).toBeVisible();
   await expect(page.locator("#why-text")).not.toBeEmpty();
+  await expect(page.locator("#why-details")).toContainText(/Active now: (WebGPU|WebAssembly)/);
   await page.locator("#why-dialog button").click();
   // The presets show the time a move takes on this device; the strength picker and the game
   // show no Elo (ratings, with their caveat, are on the About page only).
-  await expect(page.locator("#presets .time").first()).toHaveText("instant");
-  await expect(page.locator("#presets .time").nth(1)).toHaveText(/about .* s|under 0.1 s/);
+  await expect(page.locator("#presets .time").first()).toHaveText("no search, instant");
+  await expect(page.locator("#presets .time").nth(1)).toHaveText(/^[\d,]+ playouts, (about .* s|under 0.1 s)$/);
   await expect(page.locator("body")).not.toContainText(/elo/i);
+});
+
+test("the badge names the provider the engine really runs on", async ({ page }) => {
+  const logs: string[] = [];
+  page.on("console", (message) => logs.push(message.text()));
+  await open(page, "?provider=wasm");
+  await expect(page.locator("#device")).toHaveText(/^CPU, \d threads?$/);
+  await expect(page.locator("#device")).toHaveAttribute("data-provider", "wasm");
+  await expect(page.locator("#why-details")).toContainText("Active now: WebAssembly on the processor");
+  await expect(page.locator("#why-details")).toContainText("Cross-origin isolated: yes");
+  expect(logs.some((line) => line.startsWith("chessnet: Active now: WebAssembly"))).toBe(true);
 });
 
 test("the player plays 1.e4 and chessnet replies with a legal move", async ({ page }) => {
@@ -59,7 +71,8 @@ test("the player plays 1.e4 and chessnet replies with a legal move", async ({ pa
   await expect(moveCells(page).nth(1)).not.toHaveText("");
   await expect(page.locator("#status")).toHaveText("Your move.");
   await expect(page.locator("#pv")).not.toHaveText("–");
-  await expect(page.locator("#speed")).toContainText("playouts/s");
+  await expect(page.locator("#speed")).toContainText("positions/s on the network");
+  await expect(page.locator("#this-move")).toContainText("32 playouts in");
   // The PGN has both moves.
   await page.locator("#download-pgn").click();
   await expect(page.locator("#pgn")).toBeVisible();
@@ -74,7 +87,7 @@ test("Instant answers at once, with the policy", async ({ page }) => {
   await move(page, "d2", "d4");
   await expect(moveCells(page).nth(1)).not.toHaveText("", { timeout: 5_000 });
   expect(Date.now() - started).toBeLessThan(5_000);
-  await expect(page.locator("#speed")).toHaveText("policy only, no search");
+  await expect(page.locator("#this-move")).toContainText("no search: the network's first choice");
 });
 
 test("typed moves, takeback, a new game as Black and a FEN", async ({ page }) => {
@@ -97,14 +110,81 @@ test("typed moves, takeback, a new game as Black and a FEN", async ({ page }) =>
   await page.locator("#fen").fill("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1");
   await page.locator("#fen-form button").click();
   await move(page, "a1", "a8");
-  await expect(page.locator("#status")).toContainText("You win (checkmate)");
+  await expect(page.locator("#status")).toContainText("You win. By checkmate. 1-0");
+  // The game-over dialog: the result, and Rematch starts the same position again.
+  const over = page.locator("#game-over");
+  await expect(over).toBeVisible();
+  await expect(page.locator("#game-over-title")).toHaveText("You win");
+  await expect(page.locator("#game-over-detail")).toHaveText("By checkmate. 1-0");
+  await page.locator("#rematch").click();
+  await expect(over).toBeHidden();
+  await expect(moveCells(page)).toHaveCount(0);
+  await expect(page.locator("#status")).toHaveText("Your move.");
+  await move(page, "a1", "a8"); // the same position again: the same mate
+  await expect(page.locator("#game-over-title")).toHaveText("You win");
 });
 
 test("resigning ends the game", async ({ page }) => {
   await open(page);
   await page.locator("#resign").click();
-  await expect(page.locator("#status")).toContainText("chessnet wins (resignation)");
+  await expect(page.locator("#status")).toContainText("chessnet wins. You resigned. 0-1");
+  await expect(page.locator("#game-over-title")).toHaveText("chessnet wins");
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.locator("#game-over")).toBeHidden();
   await expect(page.locator("#resign")).toBeDisabled();
+});
+
+test("New game in the game-over dialog starts a game", async ({ page }) => {
+  await open(page);
+  await choose(page, "instant");
+  await move(page, "e2", "e4");
+  await expect(moveCells(page).nth(1)).not.toHaveText("");
+  await page.locator("#resign").click();
+  await page.locator("#game-over-new").click();
+  await expect(page.locator("#game-over")).toBeHidden();
+  await expect(moveCells(page)).toHaveCount(0);
+  await expect(page.locator("#status")).toHaveText("Your move.");
+});
+
+// One test per preset: the label shows its playouts, the confirmation line repeats them,
+// and chessnet's next move searches exactly that many.
+for (const preset of ["normal", "strong", "max", "custom"] as const) {
+  test(`the ${preset} preset sets the playouts of chessnet's next move`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await open(page);
+    await choose(page, preset, preset === "custom" ? 48 : undefined);
+    const label = page.locator(`#presets label:has(input[value=${preset}]) .time`);
+    const playouts = Number((await label.textContent())?.match(/([\d,]+) playouts/)?.[1]?.replace(",", ""));
+    expect(playouts).toBeGreaterThanOrEqual(32);
+    if (preset === "custom") expect(playouts).toBe(48);
+    await expect(page.locator("#custom-row")).toBeVisible({ visible: preset === "custom" });
+    const shown = playouts.toLocaleString("en");
+    await expect(page.locator("#next-move")).toContainText(`chessnet's next move: ${shown} playouts`);
+    await move(page, "e2", "e4");
+    await expect(page.locator("#status")).toHaveText("Your move.", { timeout: 60_000 });
+    await expect(page.locator("#this-move")).toContainText(`${shown} playouts in`);
+  });
+}
+
+test("the presets differ, and a change during a search applies to the next move", async ({ page }) => {
+  test.setTimeout(120_000);
+  await open(page);
+  const values = [];
+  for (const preset of ["normal", "strong", "max"]) {
+    const text = await page.locator(`#presets label:has(input[value=${preset}]) .time`).textContent();
+    values.push(Number(text?.match(/([\d,]+) playouts/)?.[1]?.replace(",", "")));
+  }
+  expect(values[0]).toBeLessThan(values[2] as number);
+  await choose(page, "max");
+  await move(page, "e2", "e4");
+  await expect(page.locator("#next-move")).toContainText("chessnet is searching");
+  await choose(page, "custom", 32);
+  await expect(page.locator("#next-move")).toContainText("Changed: from chessnet's next move, 32 playouts");
+  await expect(page.locator("#status")).toHaveText("Your move.", { timeout: 60_000 });
+  await expect(page.locator("#this-move")).toContainText(`${(values[2] as number).toLocaleString("en")} playouts`);
+  await move(page, "d2", "d4");
+  await expect(page.locator("#status")).toHaveText("Your move.", { timeout: 60_000 });
+  await expect(page.locator("#this-move")).toContainText("32 playouts in");
 });
 
 test("the About page gives the ratings with their caveat", async ({ page }) => {

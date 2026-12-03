@@ -54,8 +54,10 @@ All notable changes to this project are documented here. The format follows
   and download, starting from a FEN, takebacks, resigning, flipping the board, and light and
   dark themes. The About page gives the measured ratings with their caveat (Stockfish's
   UCI_Elo scale, not a human rating). Every colour, font and size is a design token in one
-  stylesheet, and a test keeps styles out of the TypeScript. Playwright tests play it in
-  Chromium in CI.
+  stylesheet, and a test keeps styles out of the TypeScript. A dialog announces the end of
+  a game, with Rematch and New game. The presets show their playouts per move, and the
+  engine panel gives the network's speed (positions it evaluated per second, cache hits
+  excluded) apart from what each move searched. Playwright tests play it in Chromium in CI.
 
 ### Changed
 

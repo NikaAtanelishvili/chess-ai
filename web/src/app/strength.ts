@@ -33,6 +33,52 @@ export function scaledSimulations(preset: Preset, rate: number): number {
   return Math.max(MIN_SIMULATIONS, Math.min(preset.simulations, affordable));
 }
 
+/** The playouts per move a choice gives the engine (0 = the policy-safe move, no search). */
+export function simulationsFor(choice: PresetId, rate: number, custom: number): number {
+  if (choice === "custom") return Math.max(MIN_SIMULATIONS, Math.min(MAX_CUSTOM_SIMULATIONS, Math.round(custom)));
+  const preset = PRESETS.find((p) => p.id === choice);
+  if (preset === undefined) throw new RangeError(`unknown preset ${choice}`);
+  return scaledSimulations(preset, rate);
+}
+
+/** "400 playouts", "1 playout", "no search". */
+export function formatPlayouts(simulations: number): string {
+  if (simulations === 0) return "no search";
+  return `${simulations.toLocaleString("en")} playout${simulations === 1 ? "" : "s"}`;
+}
+
+/** Fewer network evaluations than this in a move make its speed noise. */
+export const MIN_EVALUATED_FOR_SPEED = 16;
+
+/**
+ * The engine panel's two lines for a search: the network's speed (positions it evaluated
+ * per second; cache hits and finished games excluded, so it measures this device), and
+ * what this move did.
+ */
+export function searchSummary(info: {
+  playouts: number;
+  evaluated: number;
+  seconds: number;
+  evaluatedPerSecond: number;
+}): { speed: string; move: string } {
+  if (info.playouts === 0) {
+    return { speed: "–", move: `no search: the network's first choice, in ${formatTime(info.seconds)}` };
+  }
+  const reused = info.playouts - info.evaluated;
+  const move =
+    `${formatPlayouts(info.playouts)} in ${formatTime(info.seconds)}` +
+    (reused > 0 ? ` (${reused.toLocaleString("en")} without the network: seen before, or game over)` : "");
+  const speed =
+    info.evaluated >= MIN_EVALUATED_FOR_SPEED
+      ? `${Math.round(info.evaluatedPerSecond).toLocaleString("en")} positions/s on the network`
+      : "– (too few new positions this move to measure)";
+  return { speed, move };
+}
+
+function formatTime(seconds: number): string {
+  return seconds < 0.1 ? `${Math.round(seconds * 1000)} ms` : `${seconds.toFixed(1)} s`;
+}
+
 /** The expected seconds per move for `simulations` playouts. */
 export function secondsPerMove(simulations: number, rate: number): number {
   return simulations === 0 ? 0 : simulations / rate;

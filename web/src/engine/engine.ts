@@ -26,10 +26,20 @@ export interface SearchInfo {
   /** The expected line, in UCI and SAN. */
   readonly pv: readonly string[];
   readonly pvSan: readonly string[];
+  /**
+   * Playouts this search added to the tree. A playout ends at a new leaf (evaluated by the
+   * network, or answered from the evaluator's cache when the position was seen before, in
+   * this game or an earlier one) or at a finished game (checkmate or a draw), which needs
+   * no evaluation; so playouts can run far faster than the network.
+   */
   readonly playouts: number;
+  /** Positions the network evaluated in this search: playouts minus cache hits and finished games. */
+  readonly evaluated: number;
   readonly nodes: number;
   readonly seconds: number;
   readonly playoutsPerSecond: number;
+  /** The network's speed in this search: `evaluated` per second. */
+  readonly evaluatedPerSecond: number;
 }
 
 export class Engine {
@@ -75,8 +85,9 @@ export class Engine {
     if (game.legalMoves().length === 0) throw new RangeError("no legal moves: the game is over");
     const controller = new AbortController();
     this.#search = controller;
+    const evaluatedBefore = this.evaluator.positions ?? 0;
     try {
-      if (options.policy) return await this.#policyMove(game);
+      if (options.policy) return await this.#policyMove(game, evaluatedBefore);
       if (options.simulations === undefined && options.movetime === undefined) {
         throw new RangeError("give simulations, movetime or policy");
       }
@@ -84,10 +95,12 @@ export class Engine {
         ...(options.simulations !== undefined && { simulations: options.simulations }),
         ...(options.movetime !== undefined && { movetime: options.movetime }),
         signal: controller.signal,
-        ...(onProgress && { onProgress: (interim: SearchResult) => onProgress(this.#info(game, interim)) }),
+        ...(onProgress && {
+          onProgress: (interim: SearchResult) => onProgress(this.#info(game, interim, evaluatedBefore)),
+        }),
         progressInterval,
       });
-      return this.#info(game, result);
+      return this.#info(game, result, evaluatedBefore);
     } finally {
       this.#search = null;
     }
@@ -98,7 +111,7 @@ export class Engine {
     this.#search?.abort();
   }
 
-  async #policyMove(game: Position): Promise<SearchInfo> {
+  async #policyMove(game: Position, evaluatedBefore: number): Promise<SearchInfo> {
     const started = performance.now();
     const [evaluation] = await this.evaluator.evaluate([leafOf(game)]);
     if (evaluation === undefined) throw new Error("the evaluator returned nothing");
@@ -112,19 +125,23 @@ export class Engine {
       pv: [move.uci],
       pvSan: [game.san(move)],
       playouts: 0,
+      evaluated: (this.evaluator.positions ?? 0) - evaluatedBefore,
       nodes: 0,
       seconds,
       playoutsPerSecond: 0,
+      evaluatedPerSecond: 0,
     };
   }
 
-  #info(game: Position, result: SearchResult): SearchInfo {
+  #info(game: Position, result: SearchResult, evaluatedBefore: number): SearchInfo {
     const line = game.clone();
     const pvSan: string[] = [];
     for (const move of result.pv) {
       pvSan.push(line.san(move as Move));
       line.push(move);
     }
+    const evaluated = (this.evaluator.positions ?? 0) - evaluatedBefore;
+    const seconds = Math.max(result.seconds, 1e-9);
     return {
       move: result.move.uci,
       san: game.san(result.move),
@@ -132,9 +149,11 @@ export class Engine {
       pv: result.pv.map((move) => move.uci),
       pvSan,
       playouts: result.playouts,
+      evaluated,
       nodes: result.nodes,
       seconds: result.seconds,
-      playoutsPerSecond: result.playouts / Math.max(result.seconds, 1e-9),
+      playoutsPerSecond: result.playouts / seconds,
+      evaluatedPerSecond: evaluated / seconds,
     };
   }
 }

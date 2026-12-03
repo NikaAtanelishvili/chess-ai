@@ -3,6 +3,7 @@
  * tests: `init` boots the engine (provider, model, session), then `newGame`, `position`,
  * `go` and `stop` drive it. A `go` runs while later messages (a `stop`) are handled.
  */
+import { INPUT_SIZE } from "../core/encoding.ts";
 import { MODELS } from "../models.ts";
 import { Engine } from "./engine.ts";
 import { loadModel } from "./model.ts";
@@ -60,6 +61,9 @@ export const bootBrowser: Boot = async (request, post) => {
   const start = async (chosen: Provider) => {
     const settings = settingsFor(chosen, navigator.hardwareConcurrency, globalThis.crossOriginIsolated === true);
     const runner = await createRunner(await loadOrt(chosen), model, settings);
+    // One evaluation before answering: a GPU that creates a session but cannot run it falls
+    // back to the CPU here, so the badge names the provider that really plays.
+    await runner.run(new Float32Array(INPUT_SIZE), 1);
     return { settings, runner };
   };
   let started: Awaited<ReturnType<typeof start>>;
@@ -72,7 +76,12 @@ export const bootBrowser: Boot = async (request, post) => {
   }
   const { settings, runner } = started;
   const engine = new Engine(new NetworkEvaluator(runner.run), { batchSize: settings.batchSize });
-  const ready: Ready = { type: "ready", ...settings, ...(reason && { reason }) };
+  const ready: Ready = {
+    type: "ready",
+    ...settings,
+    isolated: globalThis.crossOriginIsolated === true,
+    ...(reason && { reason }),
+  };
   return { engine, ready };
 };
 /* v8 ignore stop -- @preserve */

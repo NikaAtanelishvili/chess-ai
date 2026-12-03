@@ -24,6 +24,8 @@ export interface Ready {
   readonly reason?: CpuReason;
   readonly threads: number;
   readonly batchSize: number;
+  /** Whether the page is cross-origin isolated (needed for more than one thread). */
+  readonly isolated?: boolean;
 }
 
 export type Reply =

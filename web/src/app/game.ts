@@ -13,6 +13,15 @@ export type Outcome =
       readonly reason: "stalemate" | "insufficient material" | "threefold repetition" | "50-move rule";
     };
 
+/** How a finished game reads to the player: "You win", "chessnet wins" or "Draw — <reason>". */
+export function outcomeMessage(outcome: Outcome, player: Color): { title: string; detail: string } {
+  if (outcome.result === "1/2-1/2") return { title: `Draw — ${outcome.reason}`, detail: outcome.result };
+  const winner: Color = outcome.result === "1-0" ? "w" : "b";
+  const how =
+    outcome.reason === "checkmate" ? "By checkmate" : winner === player ? "chessnet resigned" : "You resigned";
+  return { title: winner === player ? "You win" : "chessnet wins", detail: `${how}. ${outcome.result}` };
+}
+
 export class Game {
   readonly startFen: string;
   readonly player: Color;

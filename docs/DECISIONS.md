@@ -1129,6 +1129,30 @@ be easy to play on any device, honest about speed and strength, and testable.
   with Normal in thinking ("about 2× as much as Normal: stronger, and slower"). Normal is
   the default. The strength picker and the game show no Elo; an end-to-end test checks the
   play page for it.
+- **Playouts per move, shown and confirmed** (owner's review): each preset's label gives
+  its playouts on this device and the time they take ("120 playouts, about 1 s"), the
+  Custom box shows only for Custom, and a line under the presets confirms what chessnet's
+  next move will search. A change during a search applies from the next move, and the line
+  says so. The review found the Custom box showing for every preset (`.row`'s
+  `display: flex` overrode `hidden`); a `[hidden]` reset fixes it.
+- **Speed, measured honestly** (owner's review): "Speed" is the positions the network
+  evaluated per second in the last search, which is this device's speed. "This move" is
+  the playouts the search added and how long it took. A playout ends at a new leaf, which
+  the network evaluates unless the evaluator's cache already has it, or at a finished game
+  (checkmate or a draw), which needs no evaluation. The cache outlives a game, so a
+  repeated opening is answered almost entirely from it. The first version showed
+  playouts/s, which read 8,000 to 15,000 in a repeated opening on a CPU that evaluates
+  about 100 positions a second. Below 16 new positions a move the speed is not shown,
+  because so few are noise. Calibration still measures playouts/s on a fresh worker (no
+  cache), because the time a move takes follows its playouts.
+- **Game over:** a dialog gives the result ("You win", "chessnet wins" or "Draw —
+  <reason>") with Rematch (the same side and start), New game (the Play-as choice) and
+  Close.
+- **The badge names the provider that plays:** the worker runs one evaluation before
+  reporting ready, so a GPU that creates a session but cannot run it falls back to the CPU
+  before the badge is drawn. The "why?" dialog and the console say what is active:
+  provider, threads, batch, cross-origin isolation and which ONNX Runtime build (the CPU
+  path loads the 15 MB WebAssembly build and never the 29 MB WebGPU one).
 - **Calibration:** on the first visit the page searches a middlegame position (32 playouts
   to warm up, then 1.5 s) and keeps the playouts/s in local storage under the provider, the
   model's SHA-256 and the app version, so a new model or release measures again.

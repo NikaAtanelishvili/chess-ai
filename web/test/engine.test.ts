@@ -7,7 +7,7 @@ import { POLICY_SIZE } from "../src/core/moves.ts";
 import { EngineClient, type WorkerLike } from "../src/engine/client.ts";
 import { Engine, type SearchInfo } from "../src/engine/engine.ts";
 import { type Boot, createHandler } from "../src/engine/handler.ts";
-import { leafOf } from "../src/engine/mcts.ts";
+import { type Leaf, leafOf } from "../src/engine/mcts.ts";
 import { CACHE_NAME, loadModel, ModelError, sha256Hex } from "../src/engine/model.ts";
 import { NetworkEvaluator, type RunNetwork } from "../src/engine/network.ts";
 import type { Reply, Request } from "../src/engine/protocol.ts";
@@ -301,5 +301,39 @@ describe("the worker protocol", () => {
       throw "plain";
     });
     await expect(thrown.client.init()).rejects.toThrow(/plain/);
+  });
+});
+
+describe("playouts and network evaluations per move", () => {
+  // Each preset's playouts (Normal, Strong and Max on a fast and a slow device, the Custom
+  // floor) reach the search exactly.
+  test.each([32, 100, 200, 300, 400, 800, 1600])("go with %i playouts searches exactly that many", async (n) => {
+    const engine = new Engine(new NetworkEvaluator(fakeNetwork(0).run));
+    const info = await engine.go({ simulations: n });
+    expect(info.playouts).toBe(n);
+  });
+
+  test("the network's count excludes cache hits, so a repeated opening is not 'faster'", async () => {
+    const evaluator = new NetworkEvaluator(fakeNetwork(0, [1, 1, 0]).run);
+    const engine = new Engine(evaluator);
+    const first = await engine.go({ simulations: 64 });
+    expect(first.evaluated).toBe(evaluator.positions);
+    expect(first.evaluated).toBeGreaterThan(0);
+    expect(first.evaluatedPerSecond).toBeCloseTo(first.evaluated / first.seconds, 3);
+    engine.newGame(); // a new tree, the same cache: the second game repeats the first
+    const second = await engine.go({ simulations: 64 });
+    expect(second.playouts).toBe(64);
+    expect(second.evaluated).toBe(0);
+    expect(second.evaluatedPerSecond).toBe(0);
+    const policy = await engine.go({ policy: true });
+    expect([policy.playouts, policy.evaluated]).toEqual([0, 0]);
+  });
+
+  test("an evaluator that does not count gives zero network evaluations", async () => {
+    const silent = { evaluate: (leaves: readonly Leaf[]) => new UniformStub().evaluate(leaves) };
+    const info = await new Engine(silent).go({ simulations: 10 });
+    expect([info.playouts, info.evaluated]).toEqual([10, 0]);
+    const policy = await new Engine(silent).go({ policy: true });
+    expect([policy.playouts, policy.evaluated]).toEqual([0, 0]);
   });
 });

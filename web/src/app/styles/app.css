@@ -4,6 +4,12 @@
   box-sizing: border-box;
 }
 
+/* `hidden` always hides, even where a rule sets display (such as .row's flex). */
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: the standard reset; hidden must win over any display */
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--color-bg);
@@ -171,9 +177,6 @@ main {
   background: color-mix(in srgb, var(--color-bg) var(--mix-overlay), transparent);
   border-radius: var(--radius-sm);
 }
-.loading[hidden] {
-  display: none;
-}
 .loading progress {
   width: var(--progress-width);
 }
@@ -290,6 +293,13 @@ dialog {
   border-radius: var(--radius-lg);
   background: var(--color-panel);
   color: var(--color-fg);
+}
+dialog::backdrop {
+  background: color-mix(in srgb, var(--color-bg) var(--mix-overlay), transparent);
+}
+#game-over-title {
+  font-size: var(--font-size-title);
+  margin-top: 0;
 }
 
 .about {

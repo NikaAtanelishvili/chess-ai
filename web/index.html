@@ -67,6 +67,7 @@
             <input id="custom" type="number" min="32" max="20000" step="1" value="400" />
           </div>
           <p id="hint" class="hint"></p>
+          <p id="next-move" class="hint" role="status" aria-live="polite"></p>
         </section>
 
         <section aria-labelledby="engine-heading">
@@ -76,8 +77,10 @@
             <dd id="evaluation">–</dd>
             <dt>Expected line</dt>
             <dd id="pv">–</dd>
-            <dt>Speed</dt>
+            <dt title="Positions the network evaluated per second in chessnet's last search: this device's speed">Speed</dt>
             <dd id="speed">–</dd>
+            <dt title="Playouts chessnet's last search added to its tree, and how long it took">This move</dt>
+            <dd id="this-move">–</dd>
           </dl>
         </section>
 
@@ -106,6 +109,7 @@
     <dialog id="why-dialog" aria-labelledby="why-heading">
       <h2 id="why-heading">GPU or CPU?</h2>
       <p id="why-text"></p>
+      <p id="why-details"></p>
       <p>
         The engine runs its network on the graphics card through <strong>WebGPU</strong> when the browser offers it,
         and otherwise on the processor through <strong>WebAssembly</strong>. On the processor it thinks about a tenth as
@@ -119,6 +123,16 @@
         <li>Safari has WebGPU from version 26.</li>
       </ul>
       <form method="dialog"><button type="submit">Close</button></form>
+    </dialog>
+
+    <dialog id="game-over" aria-labelledby="game-over-title" aria-describedby="game-over-detail">
+      <h2 id="game-over-title">Game over</h2>
+      <p id="game-over-detail"></p>
+      <form method="dialog" class="row">
+        <button id="rematch" type="submit">Rematch</button>
+        <button id="game-over-new" type="submit">New game</button>
+        <button type="submit">Close</button>
+      </form>
     </dialog>
 
     <script type="module" src="/src/app/main.ts"></script>

@@ -1,17 +1,21 @@
 /** The app's logic apart from the page: the game, its PGN and the strength presets. */
 import { describe, expect, test } from "vitest";
-import { Game } from "../src/app/game.ts";
+import { Game, outcomeMessage } from "../src/app/game.ts";
 import { toPgn } from "../src/app/pgn.ts";
 import {
   CALIBRATION_FEN,
   calibrationKey,
+  formatPlayouts,
   formatSeconds,
   loadCalibration,
+  MAX_CUSTOM_SIMULATIONS,
   MIN_SIMULATIONS,
   PRESETS,
   saveCalibration,
   scaledSimulations,
+  searchSummary,
   secondsPerMove,
+  simulationsFor,
   strengthHint,
 } from "../src/app/strength.ts";
 import { START_FEN } from "../src/core/chess.ts";
@@ -177,5 +181,75 @@ describe("strength", () => {
     expect(saveCalibration(full, key, 10).rate).toBe(10);
     expect(saveCalibration(undefined, key, 10).rate).toBe(10);
     expect(CALIBRATION_FEN.split(" ")).toHaveLength(6);
+  });
+});
+
+describe("the end of a game", () => {
+  test.each([
+    [{ result: "1-0", reason: "checkmate" }, "w", "You win", "By checkmate. 1-0"],
+    [{ result: "1-0", reason: "checkmate" }, "b", "chessnet wins", "By checkmate. 1-0"],
+    [{ result: "0-1", reason: "resignation" }, "w", "chessnet wins", "You resigned. 0-1"],
+    [{ result: "0-1", reason: "resignation" }, "b", "You win", "chessnet resigned. 0-1"],
+    [{ result: "1/2-1/2", reason: "stalemate" }, "w", "Draw — stalemate", "1/2-1/2"],
+    [{ result: "1/2-1/2", reason: "threefold repetition" }, "b", "Draw — threefold repetition", "1/2-1/2"],
+  ] as const)("%o for %s: %s", (outcome, player, title, detail) => {
+    expect(outcomeMessage(outcome, player)).toEqual({ title, detail });
+  });
+
+  test("a real game's outcome reads the same", () => {
+    const game = play(new Game("b"), ["f2f3", "e7e5", "g2g4", "d8h4"]);
+    expect(outcomeMessage(game.outcome as NonNullable<Game["outcome"]>, game.player).title).toBe("You win");
+  });
+});
+
+describe("playouts per move", () => {
+  // One test per preset: each gives the engine its own playouts, on a fast and a slow device.
+  test.each([
+    ["instant", 0, 0],
+    ["normal", 400, 100],
+    ["strong", 800, 200],
+    ["max", 1600, 300],
+  ] as const)("%s searches %i playouts on a fast device and %i on a slow one", (preset, fast, slow) => {
+    expect(simulationsFor(preset, 625, 999)).toBe(fast);
+    expect(simulationsFor(preset, 100, 999)).toBe(slow);
+  });
+
+  test("custom searches what was typed, within bounds, whatever the device", () => {
+    expect(simulationsFor("custom", 625, 1234)).toBe(1234);
+    expect(simulationsFor("custom", 5, 1234)).toBe(1234);
+    expect(simulationsFor("custom", 625, 1234.6)).toBe(1235);
+    expect(simulationsFor("custom", 625, 1)).toBe(MIN_SIMULATIONS);
+    expect(simulationsFor("custom", 625, 1e9)).toBe(MAX_CUSTOM_SIMULATIONS);
+    expect(() => simulationsFor("blitz" as never, 625, 0)).toThrow(/unknown preset/);
+  });
+
+  test("the presets differ from each other on any device", () => {
+    for (const rate of [20, 100, 625]) {
+      const values = (["instant", "normal", "strong", "max"] as const).map((p) => simulationsFor(p, rate, 0));
+      expect(values[0]).toBe(0);
+      expect(values[1]).toBeLessThanOrEqual(values[2] as number);
+      expect(values[2]).toBeLessThanOrEqual(values[3] as number);
+    }
+    expect(formatPlayouts(0)).toBe("no search");
+    expect(formatPlayouts(1)).toBe("1 playout");
+    expect(formatPlayouts(1600)).toBe("1,600 playouts");
+  });
+});
+
+describe("the engine panel's speed", () => {
+  test("speed counts the network's positions, not playouts answered from the cache", () => {
+    // A repeated opening: 48 playouts, 3 of them new to the network, in 5 ms.
+    expect(searchSummary({ playouts: 48, evaluated: 3, seconds: 0.005, evaluatedPerSecond: 600 })).toEqual({
+      speed: "– (too few new positions this move to measure)",
+      move: "48 playouts in 5 ms (45 without the network: seen before, or game over)",
+    });
+    expect(searchSummary({ playouts: 111, evaluated: 111, seconds: 1.06, evaluatedPerSecond: 104.7 })).toEqual({
+      speed: "105 positions/s on the network",
+      move: "111 playouts in 1.1 s",
+    });
+    expect(searchSummary({ playouts: 0, evaluated: 1, seconds: 0.012, evaluatedPerSecond: 0 })).toEqual({
+      speed: "–",
+      move: "no search: the network's first choice, in 12 ms",
+    });
   });
 });

@@ -14,20 +14,22 @@ import { EngineClient } from "../engine/client.ts";
 import type { GoOptions, SearchInfo } from "../engine/engine.ts";
 import type { Ready } from "../engine/protocol.ts";
 import { MODELS } from "../models.ts";
-import { type Color, Game } from "./game.ts";
+import { type Color, Game, outcomeMessage } from "./game.ts";
 import { toPgn } from "./pgn.ts";
 import {
   CALIBRATION_FEN,
   calibrationKey,
+  formatPlayouts,
   formatSeconds,
   loadCalibration,
-  MAX_CUSTOM_SIMULATIONS,
   MIN_SIMULATIONS,
   PRESETS,
   type PresetId,
   saveCalibration,
   scaledSimulations,
+  searchSummary,
   secondsPerMove,
+  simulationsFor,
   strengthHint,
 } from "./strength.ts";
 import { BOARD_STYLE, MARKERS_SPRITE } from "./theme.ts";
@@ -68,6 +70,8 @@ if (![...PRESETS.map((p) => p.id), "custom"].includes(preset)) preset = "normal"
 let generation = 0;
 let search: Promise<unknown> | null = null;
 let thinking = false;
+/** The playouts of the search in progress (null: none). */
+let running: number | null = null;
 /** The colour the board takes moves for (null: none). */
 let inputColour: Color | null = null;
 
@@ -132,12 +136,29 @@ function render(animated = true): void {
   }
   renderMoves();
   renderStatus();
+  renderNextMove();
   const busy = !ready;
   $<HTMLButtonElement>("undo").disabled = busy || game.outcome?.reason === "resignation" || game.moves.length === 0;
   $<HTMLButtonElement>("resign").disabled = busy || game.outcome !== null;
   $<HTMLButtonElement>("new-game").disabled = busy;
   $<HTMLInputElement>("move-input").disabled = busy || !game.playerToMove || thinking;
+  announceOutcome();
 }
+
+/** The game-over dialog, once per game. */
+let announced: Game | null = null;
+function announceOutcome(): void {
+  const outcome = game.outcome;
+  if (outcome === null || announced === game || !ready) return;
+  announced = game;
+  const { title, detail } = outcomeMessage(outcome, game.player);
+  $("game-over-title").textContent = title;
+  $("game-over-detail").textContent = detail;
+  const dialog = $<HTMLDialogElement>("game-over");
+  if (!dialog.open) dialog.showModal();
+}
+$("rematch").addEventListener("click", () => newGame(game.player, game.startFen));
+$("game-over-new").addEventListener("click", () => $("new-game").click());
 
 function renderMoves(): void {
   const list = $("moves");
@@ -173,9 +194,8 @@ function renderStatus(): void {
   let text: string;
   if (!ready) text = "Loading…";
   else if (outcome) {
-    const winner = outcome.result === "1-0" ? "w" : outcome.result === "0-1" ? "b" : null;
-    const who = winner === null ? "Draw" : winner === game.player ? "You win" : "chessnet wins";
-    text = `${who} (${outcome.reason}). ${outcome.result}`;
+    const { title, detail } = outcomeMessage(outcome, game.player);
+    text = `${title}. ${detail}`;
   } else if (thinking) text = "chessnet is thinking…";
   else if (game.playerToMove) text = game.position.isCheck() ? "Your move: check!" : "Your move.";
   else text = "";
@@ -195,10 +215,9 @@ function showInfo(info: SearchInfo, engineSide: Color): void {
   $("evaluation").textContent = `${white >= 0 ? "+" : ""}${white.toFixed(2)} (White's chances ${chance}%)`;
   showChance(chance);
   $("pv").textContent = info.pvSan.join(" ") || "–";
-  $("speed").textContent =
-    info.playouts > 0
-      ? `${Math.round(info.playoutsPerSecond)} playouts/s (${info.playouts} playouts)`
-      : "policy only, no search";
+  const summary = searchSummary(info);
+  $("speed").textContent = summary.speed;
+  $("this-move").textContent = summary.move;
 }
 
 // --- strength ----------------------------------------------------------------------------
@@ -207,14 +226,13 @@ function normalSimulations(): number {
   return scaledSimulations(PRESETS[1] as (typeof PRESETS)[number], rate);
 }
 
-function customSimulations(): number {
-  const value = Math.round(Number($<HTMLInputElement>("custom").value));
-  return Math.max(MIN_SIMULATIONS, Math.min(MAX_CUSTOM_SIMULATIONS, Number.isFinite(value) ? value : 400));
+function customValue(): number {
+  const value = Number($<HTMLInputElement>("custom").value);
+  return Number.isFinite(value) ? value : 400;
 }
 
 function chosenSimulations(): number {
-  if (preset === "custom") return customSimulations();
-  return scaledSimulations(PRESETS.find((p) => p.id === preset) as (typeof PRESETS)[number], rate);
+  return simulationsFor(preset, rate, customValue());
 }
 
 function goOptions(): GoOptions {
@@ -229,7 +247,7 @@ function renderPresets(): void {
   });
   const choices: { id: PresetId; label: string; simulations: number }[] = [
     ...PRESETS.map((p) => ({ id: p.id, label: p.label, simulations: scaledSimulations(p, rate) })),
-    { id: "custom", label: "Custom", simulations: customSimulations() },
+    { id: "custom", label: "Custom", simulations: simulationsFor("custom", rate, customValue()) },
   ];
   for (const choice of choices) {
     const label = document.createElement("label");
@@ -247,15 +265,37 @@ function renderPresets(): void {
     name.append(input, choice.label);
     const time = document.createElement("span");
     time.className = "time";
-    time.textContent = rate > 0 ? formatSeconds(secondsPerMove(choice.simulations, rate)) : "";
+    time.textContent =
+      choice.simulations === 0
+        ? "no search, instant"
+        : rate > 0
+          ? `${formatPlayouts(choice.simulations)}, ${formatSeconds(secondsPerMove(choice.simulations, rate))}`
+          : "";
     label.append(name, time);
     fieldset.append(label);
   }
   $("custom-row").hidden = preset !== "custom";
   $("hint").textContent = rate > 0 ? strengthHint(chosenSimulations(), normalSimulations()) : "";
+  renderNextMove();
+}
+
+/** Confirms what chessnet's next move will search; a change applies from that move. */
+function renderNextMove(): void {
+  if (rate === 0) return;
+  const simulations = chosenSimulations();
+  const what =
+    simulations === 0
+      ? "no search (the network's first choice)"
+      : `${formatPlayouts(simulations)} (${formatSeconds(secondsPerMove(simulations, rate))})`;
+  $("next-move").textContent =
+    thinking && running !== null && running !== simulations
+      ? `Changed: from chessnet's next move, ${what}. This move keeps its search (${formatPlayouts(running)}).`
+      : thinking
+        ? `chessnet is searching: ${what}.`
+        : `chessnet's next move: ${what}.`;
 }
 $("custom").addEventListener("input", () => {
-  storage?.setItem("chessnet.custom", String(customSimulations()));
+  storage?.setItem("chessnet.custom", String(simulationsFor("custom", rate, customValue())));
   renderPresets();
 });
 $<HTMLInputElement>("custom").value = storage?.getItem("chessnet.custom") ?? "400";
@@ -274,14 +314,16 @@ async function engineMove(): Promise<void> {
   await search?.catch(() => undefined); // a stopped search still has to answer first
   if (mine !== generation) return;
   thinking = true;
+  const options = goOptions();
+  running = options.simulations ?? 0;
   render(false);
   engine.position(game.startFen, game.moves);
-  const running = engine.go(goOptions(), (info) => {
+  const answer = engine.go(options, (info) => {
     if (mine === generation) showInfo(info, side);
   });
-  search = running;
+  search = answer;
   try {
-    const info = await running;
+    const info = await answer;
     if (mine !== generation) return;
     showInfo(info, side);
     thinking = false;
@@ -291,6 +333,7 @@ async function engineMove(): Promise<void> {
   } finally {
     if (mine === generation) {
       thinking = false;
+      running = null;
       render();
     }
   }
@@ -301,6 +344,7 @@ function cancelSearch(): void {
   generation++;
   if (thinking) engine.stop();
   thinking = false;
+  running = null;
 }
 
 function playerMove(uci: string): void {
@@ -319,6 +363,10 @@ function newGame(player: Color, fen?: string): void {
   $("pgn").hidden = true;
   $("evaluation").textContent = "–";
   $("pv").textContent = "–";
+  $("speed").textContent = "–";
+  $("this-move").textContent = "–";
+  const over = $<HTMLDialogElement>("game-over");
+  if (over.open) over.close();
   showChance(50);
   render(false);
   void engineMove();
@@ -421,6 +469,19 @@ function showDevice(state: Ready): void {
   badge.hidden = false;
   $("why").hidden = false;
   $("why-text").textContent = WHY[state.reason ?? state.provider] ?? "";
+  $("why-details").textContent = deviceDetails(state);
+  console.info(`chessnet: ${deviceDetails(state)}`);
+}
+
+/** What runs now, from the engine's own report (after any fallback to the CPU). */
+function deviceDetails(state: Ready): string {
+  const isolated = state.isolated ? "yes" : "no";
+  return state.provider === "webgpu"
+    ? `Active now: WebGPU on the graphics card, ${state.batchSize} positions per network call, with ONNX ` +
+        "Runtime's WebGPU build (a 29 MB file, downloaded once)."
+    : `Active now: WebAssembly on the processor, ${state.threads} thread${state.threads > 1 ? "s" : ""}, ` +
+        `${state.batchSize} positions per network call, with ONNX Runtime's WebAssembly build (a 15 MB file, ` +
+        `downloaded once); the WebGPU build is not needed. Cross-origin isolated: ${isolated}.`;
 }
 $("why").addEventListener("click", () => $<HTMLDialogElement>("why-dialog").showModal());
 

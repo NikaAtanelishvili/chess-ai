@@ -743,7 +743,8 @@ code {
   );
 }
 
-/* Evaluation: 24 segments, White from the bottom (from the top when the board is flipped). */
+/* Evaluation: 24 segments, White's wins from the bottom (from the top when the board is
+   flipped), then the draws, then Black's wins. */
 .eval {
   position: relative;
   flex: none;
@@ -758,9 +759,16 @@ code {
     linear-gradient(
       var(--eval-dir),
       var(--eval-white) calc(var(--white-chance) * 1%),
-      var(--eval-black) calc(var(--white-chance) * 1%)
+      var(--eval-draw) calc(var(--white-chance) * 1%) calc((var(--white-chance) + var(--draw-chance)) * 1%),
+      var(--eval-black) calc((var(--white-chance) + var(--draw-chance)) * 1%)
     );
-  transition: --white-chance var(--dur) steps(4);
+  transition:
+    --white-chance var(--dur) steps(4),
+    --draw-chance var(--dur) steps(4);
+}
+/* Before the first search: unlit. */
+.eval[data-empty="true"] {
+  background: none;
 }
 .eval[data-flipped="true"] {
   --eval-dir: to bottom;
@@ -1393,15 +1401,29 @@ code {
   justify-content: space-between;
   align-items: baseline;
 }
+/* White's wins, the draws and Black's wins, with an outline between the bands. */
 .outcome {
   height: var(--outcome-h);
   background: linear-gradient(
     to right,
     var(--eval-white) calc(var(--white-chance) * 1%),
     var(--outline) calc(var(--white-chance) * 1%) calc(var(--white-chance) * 1% + var(--border-w)),
-    var(--eval-black) calc(var(--white-chance) * 1% + var(--border-w))
+    var(--eval-draw) calc(var(--white-chance) * 1% + var(--border-w))
+      calc((var(--white-chance) + var(--draw-chance)) * 1%),
+    var(--outline) calc((var(--white-chance) + var(--draw-chance)) * 1%)
+      calc((var(--white-chance) + var(--draw-chance)) * 1% + var(--border-w)),
+    var(--eval-black) calc((var(--white-chance) + var(--draw-chance)) * 1% + var(--border-w))
   );
-  transition: --white-chance var(--dur) steps(4);
+  transition:
+    --white-chance var(--dur) steps(4),
+    --draw-chance var(--dur) steps(4);
+}
+.outcome[data-empty="true"] {
+  background: var(--paper);
+}
+.outcome-nums abbr {
+  text-decoration: none;
+  cursor: help;
 }
 .outcome-nums {
   display: grid;

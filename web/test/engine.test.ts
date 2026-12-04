@@ -53,6 +53,7 @@ describe("the network evaluator", () => {
     expect(a).toBe(c);
     expect(a?.priors.length).toBe(20);
     expect(a?.value).toBeCloseTo((Math.E ** 2 - 1) / (Math.E ** 2 + 2), 6);
+    expect(a?.draw).toBeCloseTo(1 / (Math.E ** 2 + 2), 6); // softmax [2, 0, 0]: P(draw)
     expect(b?.priors.length).toBe(20);
     await evaluator.evaluate([start]); // cached, and now the most recent
     expect(calls).toEqual([2]);
@@ -95,7 +96,9 @@ describe("the engine", () => {
     expect(info.pvSan.length).toBe(info.pv.length);
     expect(info.san).toBe(info.pvSan[0]);
     expect(info.playoutsPerSecond).toBeGreaterThan(0);
+    expect(info.wdl[0] - info.wdl[2]).toBeCloseTo(info.value, 12); // the root's chances
     expect(progress.length).toBeGreaterThan(0);
+    expect(progress.every((interim) => interim.wdl.length === 3)).toBe(true);
     expect(engine.searching).toBe(false);
   });
 
@@ -115,6 +118,8 @@ describe("the engine", () => {
     const engine = new Engine(new NetworkEvaluator(run));
     const info = await engine.go({ policy: true });
     expect([info.move, info.san, info.playouts, info.pv]).toEqual(["g1h3", "Nh3", 0, ["g1h3"]]);
+    // The network's own chances: equal logits, a third each.
+    for (const chance of info.wdl) expect(chance).toBeCloseTo(1 / 3, 12);
   });
 
   test("errors: illegal moves, finished games, no budget", async () => {

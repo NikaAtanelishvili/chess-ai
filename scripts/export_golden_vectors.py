@@ -11,13 +11,14 @@ Writes ``web/test/golden/`` from the Python reference:
   games.
 * ``decode.json``: the move of every one of the 4,672 policy indices in four positions.
 * ``network.json``: the network's outputs (PyTorch, fp32) for every position: the logits of
-  the legal moves, the WDL logits, the value, and the policy-safe move.
+  the legal moves, the WDL logits, the value, the probability of a draw, and the policy-safe
+  move.
 * ``safe.json``: policy-safe choices with made-up priors, where the rules matter.
 * ``search.json``: searches with two stub evaluators that TypeScript reproduces exactly
-  (uniform priors and value 0, where every tie falls to the order of the moves; and priors
-  and values from integer arithmetic on the planes and indices), at several batch sizes and
-  budgets, some continuing a game so that the tree is reused: the visits of every root move,
-  the move, the values, the principal variation.
+  (uniform priors, value 0 and draw 1/2, where every tie falls to the order of the moves; and
+  priors, values and draws from integer arithmetic on the planes and indices), at several
+  batch sizes and budgets, some continuing a game so that the tree is reused: the visits of
+  every root move, the move, the values, the win/draw/loss chances, the principal variation.
 
 The TypeScript tests must match planes, indices, moves, rules and searches exactly, and the
 network within the tolerance of the model variant they run. ``--check`` regenerates everything in
@@ -307,6 +308,7 @@ def f32(value: float) -> float:
 def network_outputs(weights: Path, entries: list[dict[str, Any]]) -> dict[str, Any]:
     import torch
 
+    from chessnet.encoding.value import DRAW
     from chessnet.model.checkpoint import load_network
     from chessnet.model.resnet import scalar_value
     from chessnet.weights import HUB_MODELS, HUB_REVISION, sha256_of
@@ -323,14 +325,17 @@ def network_outputs(weights: Path, entries: list[dict[str, Any]]) -> dict[str, A
     logits = output.policy.numpy()
     wdl = output.value.numpy()
     values = scalar_value(output.value).numpy()
+    draws = torch.softmax(output.value, dim=-1)[..., DRAW].numpy()
     outputs = []
-    for entry, board, row, w, v in zip(entries, boards, logits, wdl, values, strict=True):
+    for entry, board, row, w, v, d in zip(entries, boards, logits, wdl, values, draws,
+                                          strict=True):  # fmt: skip
         moves = list(board.legal_moves)
         result: dict[str, Any] = {
             "name": entry["name"],
             "policy": [f32(row[move_to_index(m, board)]) for m in moves],
             "wdl": [f32(x) for x in w],
             "value": f32(v),
+            "draw": f32(d),
         }
         if moves:
             # The priors from the logits as written, as the TypeScript test reads them.
@@ -372,13 +377,14 @@ def safe_cases() -> list[dict[str, Any]]:
 
 
 class UniformStub:
-    """Uniform priors and value 0: every tie in the search falls to the order of the moves."""
+    """Uniform priors, value 0 and draw 1/2: every tie in the search falls to the order of the
+    moves."""
 
     def evaluate(self, boards: Sequence[chess.Board]) -> list[Evaluation]:
         evaluations = []
         for board in boards:
             moves = list(board.legal_moves)
-            evaluations.append(Evaluation({move: 1 / len(moves) for move in moves}, 0.0))
+            evaluations.append(Evaluation({move: 1 / len(moves) for move in moves}, 0.0, 0.5))
         return evaluations
 
 
@@ -387,10 +393,11 @@ STUB_PIECE_VALUES = (1, 3, 3, 5, 9, 0)
 
 
 class HashedStub:
-    """Priors and a value from integer arithmetic on the planes and the policy indices, so
-    that TypeScript computes the same floats: a seed from the occupied cells of planes 0-16,
-    prior weights ``1 + (37 * index + seed) % 101``, and a value from the material balance
-    and the seed, divided once."""
+    """Priors, a value and a draw from integer arithmetic on the planes and the policy indices,
+    so that TypeScript computes the same floats: a seed from the occupied cells of planes 0-16,
+    prior weights ``1 + (37 * index + seed) % 101``, a value from the material balance and the
+    seed, and a draw from the seed within what the value leaves (``draw <= 1 - |value|``, so
+    that win and loss are not negative), each divided once."""
 
     def evaluate(self, boards: Sequence[chess.Board]) -> list[Evaluation]:
         evaluations = []
@@ -406,8 +413,9 @@ class HashedStub:
             weights = [1 + (37 * move_to_index(move, board) + seed) % 101 for move in moves]
             total = sum(weights)
             priors = {move: weight / total for move, weight in zip(moves, weights, strict=True)}
-            value = max(-190, min(190, 10 * balance + seed % 13 - 6)) / 200
-            evaluations.append(Evaluation(priors, value))
+            score = max(-190, min(190, 10 * balance + seed % 13 - 6))
+            draw = (200 - abs(score)) * (seed % 5) / 800
+            evaluations.append(Evaluation(priors, score / 200, draw))
         return evaluations
 
 
@@ -457,6 +465,8 @@ def result_of(result: SearchResult) -> dict[str, Any]:
         "visits": [[move.uci(), count] for move, count in result.visits.items()],
         "value": result.value,
         "move_value": result.move_value,
+        "wdl": list(result.wdl),
+        "move_wdl": list(result.move_wdl),
         "mate_in_one": result.mate_in_one,
         "pv": [move.uci() for move in result.pv],
         "playouts": result.playouts,

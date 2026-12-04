@@ -2,13 +2,16 @@
 
 Values are expected outcomes in ``[-1, 1]``. A node's ``value_sum`` is seen from the player
 who made the move into it, so a parent compares its children's mean values directly, and
-:func:`backup` negates the value at every ply.
+:func:`backup` negates the value at every ply. Each node also sums the probability of a draw
+(as Leela does), which is the same for both players, so backup adds it unchanged; the result
+reports win, draw and loss chances from the two, with ``win - loss`` equal to the value. The
+draws are only reported: they take no part in choosing moves.
 
 Terminal positions are scored without the network (:func:`terminal_value`): checkmate is -1
-for the side to move; stalemate, insufficient material, threefold repetition and the
-50-move rule are draws. Repetitions are counted over the real game: the search pushes its
-moves onto a copy of the game board that keeps the whole move stack. The root itself is
-always searched, even where a draw could be claimed.
+for the side to move, with no chance of a draw; stalemate, insufficient material, threefold
+repetition and the 50-move rule are certain draws. Repetitions are counted over the real
+game: the search pushes its moves onto a copy of the game board that keeps the whole move
+stack. The root itself is always searched, even where a draw could be claimed.
 """
 
 from __future__ import annotations
@@ -41,12 +44,22 @@ class SearchConfig:
 class Node:
     """A position in the search tree, reached from its parent by one move."""
 
-    __slots__ = ("children", "pending", "prior", "terminal", "value_sum", "virtual", "visits")
+    __slots__ = (
+        "children",
+        "draw_sum",
+        "pending",
+        "prior",
+        "terminal",
+        "value_sum",
+        "virtual",
+        "visits",
+    )
 
     def __init__(self, prior: float) -> None:
         self.prior = prior
         self.visits = 0
         self.value_sum = 0.0  # for the player who made the move into this node
+        self.draw_sum = 0.0  # the probability of a draw, the same for both players
         self.virtual = 0  # selections through this node still waiting for an evaluation
         self.children: dict[chess.Move, Node] | None = None  # None until expanded
         self.terminal: float | None = None  # the game is over here: value for the side to move
@@ -57,6 +70,11 @@ class Node:
         """Mean value for the player who made the move into this node; 0 if unvisited."""
         return self.value_sum / self.visits if self.visits else 0.0
 
+    @property
+    def d(self) -> float:
+        """Mean probability of a draw; 0 if unvisited."""
+        return self.draw_sum / self.visits if self.visits else 0.0
+
 
 @dataclass(frozen=True)
 class SearchResult:
@@ -66,6 +84,8 @@ class SearchResult:
     visits: dict[chess.Move, int]  # visits of every root move
     value: float  # expected outcome for the side to move
     move_value: float  # expected outcome for the side to move after ``move``
+    wdl: tuple[float, float, float]  # win, draw and loss chances of ``value``
+    move_wdl: tuple[float, float, float]  # win, draw and loss chances of ``move_value``
     mate_in_one: bool  # ``move`` checkmates
     pv: list[chess.Move]  # principal variation: the most visited line
     playouts: int  # playouts in this search (each adds one visit to the root)
@@ -86,16 +106,30 @@ def terminal_value(board: chess.Board) -> float | None:
     return None
 
 
-def backup(path: Sequence[Node], value: float) -> None:
-    """Add a leaf's ``value`` (for its side to move) to every node on ``path``, root first.
+def terminal_draw(value: float) -> float:
+    """The probability of a draw in a finished game of ``value``: 0 after a checkmate (-1),
+    1 after a draw (0)."""
+    return 1.0 - abs(value)
 
-    The sign flips at every ply, because each node keeps the value for the player who made
-    the move into it.
+
+def wdl_of(value: float, draw: float) -> tuple[float, float, float]:
+    """Win, draw and loss chances from an expected outcome ``value = win - loss`` and the
+    probability of a ``draw`` (rounding below 0 is clipped)."""
+    return max(0.0, (1.0 + value - draw) / 2), draw, max(0.0, (1.0 - value - draw) / 2)
+
+
+def backup(path: Sequence[Node], value: float, draw: float) -> None:
+    """Add a leaf's ``value`` (for its side to move) and its probability of a ``draw`` to
+    every node on ``path``, root first.
+
+    The sign of the value flips at every ply, because each node keeps the value for the
+    player who made the move into it; a draw is a draw for both players, so it does not.
     """
     for node in reversed(path):
         value = -value
         node.visits += 1
         node.value_sum += value
+        node.draw_sum += draw
 
 
 def most_visited(node: Node) -> chess.Move:
@@ -243,13 +277,13 @@ class MCTS:
                 pushed += 1
             collided = node.pending
             if node.terminal is not None:
-                backup(path, node.terminal)
+                backup(path, node.terminal, terminal_draw(node.terminal))
                 finished += 1
             elif not collided:
                 value = terminal_value(game) if pushed else None
                 if value is not None:
                     node.terminal = value
-                    backup(path, value)
+                    backup(path, value, terminal_draw(value))
                     finished += 1
                 else:
                     node.pending = True
@@ -268,7 +302,7 @@ class MCTS:
                 leaf.pending = False
                 for visited in path:
                     visited.virtual -= 1
-                backup(path, evaluation.value)
+                backup(path, evaluation.value, evaluation.draw)
                 finished += 1
         return finished
 
@@ -277,11 +311,15 @@ class MCTS:
         assert children, "the root is expanded by its first playout"
         move = most_visited(root)
         chosen = children[move]
+        value, draw = -root.q, root.d
+        move_value, move_draw = (chosen.q, chosen.d) if chosen.visits else (value, draw)
         return SearchResult(
             move=move,
             visits={move: child.visits for move, child in children.items()},
-            value=-root.q,
-            move_value=chosen.q if chosen.visits else -root.q,
+            value=value,
+            move_value=move_value,
+            wdl=wdl_of(value, draw),
+            move_wdl=wdl_of(move_value, move_draw),
             mate_in_one=chosen.terminal == -1.0,
             pv=self.principal_variation(),
             playouts=playouts,

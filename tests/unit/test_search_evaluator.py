@@ -4,14 +4,17 @@ import copy
 from pathlib import Path
 
 import chess
+import numpy as np
 import pytest
 import torch
 
 from chessnet.config import MODEL_PRESETS
+from chessnet.encoding.board import encode_board
 from chessnet.encoding.moves import mirror_move
 from chessnet.model.checkpoint import save_checkpoint
 from chessnet.model.resnet import ChessNet
 from chessnet.search.evaluator import NetworkEvaluator, position_key
+from chessnet.search.mcts import wdl_of
 
 from helpers import positions
 
@@ -49,6 +52,23 @@ def test_priors_cover_exactly_the_legal_moves_and_sum_to_one(
     assert sum(evaluation.priors.values()) == pytest.approx(1.0)
     assert all(prior > 0 for prior in evaluation.priors.values())
     assert -1.0 <= evaluation.value <= 1.0
+
+
+def test_the_value_and_the_draw_are_the_networks_wdl(
+    network: ChessNet, evaluator: NetworkEvaluator
+) -> None:
+    boards = [chess.Board(fen) for fen in FENS]
+    planes = torch.from_numpy(np.stack([encode_board(board) for board in boards]))
+    with torch.inference_mode():
+        probabilities = torch.softmax(network(planes).value, dim=-1).numpy()
+    for evaluation, (win, draw, loss) in zip(
+        evaluator.evaluate(boards), probabilities, strict=True
+    ):
+        assert evaluation.value == pytest.approx(win - loss, abs=1e-6)
+        assert evaluation.draw == pytest.approx(draw, abs=1e-6)
+        assert wdl_of(evaluation.value, evaluation.draw) == pytest.approx(
+            (win, draw, loss), abs=1e-6
+        )
 
 
 def test_a_finished_game_has_no_priors(evaluator: NetworkEvaluator) -> None:
@@ -146,6 +166,7 @@ def test_from_checkpoint(network: ChessNet, tmp_path: Path) -> None:
     [evaluation] = evaluator.evaluate([chess.Board()])
     [expected] = NetworkEvaluator(network).evaluate([chess.Board()])
     assert evaluation.value == pytest.approx(expected.value, abs=1e-6)
+    assert evaluation.draw == pytest.approx(expected.draw, abs=1e-6)
     assert evaluator.cache_size == 10
 
 

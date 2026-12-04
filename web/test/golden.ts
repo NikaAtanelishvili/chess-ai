@@ -31,6 +31,8 @@ export interface GoldenOutput {
   policy: number[];
   wdl: [number, number, number];
   value: number;
+  /** P(draw), from the WDL logits. */
+  draw: number;
   safe?: string;
 }
 
@@ -52,6 +54,9 @@ export interface GoldenSearchStep {
   visits: [string, number][];
   value: number;
   move_value: number;
+  /** Win, draw and loss chances of `value` and of `move_value`. */
+  wdl: [number, number, number];
+  move_wdl: [number, number, number];
   mate_in_one: boolean;
   pv: string[];
   playouts: number;

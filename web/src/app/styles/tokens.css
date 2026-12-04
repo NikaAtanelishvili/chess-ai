@@ -44,11 +44,17 @@
   font-display: swap;
 }
 
-/* The evaluation bar's value (main.ts sets it), registered so that it can move in steps. */
+/* The evaluation bars' data, White's chances of a win and of a draw in percent (main.ts sets
+   them), registered so that they can move in steps. */
 @property --white-chance {
   syntax: "<number>";
   inherits: true;
-  initial-value: 50;
+  initial-value: 0;
+}
+@property --draw-chance {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
 }
 
 /* ---- Colour: light theme ("Notebook day") ---------------------------------------------- */

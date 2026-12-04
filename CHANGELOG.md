@@ -68,6 +68,13 @@ All notable changes to this project are documented here. The format follows
   processor. Software GPU renderers count as no GPU.
 - The Space shows the app full-screen under Hugging Face's mini header, and the page keeps
   clear of that header when it is framed. The About page links the app's own address.
+- Win, draw and loss chances through the search (as Leela): the evaluator returns the value
+  head's probability of a draw, every node sums it, and search results report win, draw and
+  loss for the side to move (`wdl`, and `move_wdl` for the chosen move), with win minus
+  loss equal to the value. Moves, visits and values are unchanged. The UCI engine has the
+  standard `UCI_ShowWDL` option (off by default), which adds `wdl W D L` in per mille to
+  its info lines. The web app's outcome card and evaluation bar show White's win, draw and
+  loss chances, and a finished game its result.
 - The web app's new look: a retro console on notebook paper, in day and night themes that
   follow the system by default. A sidebar (an icon rail on tablets, a drawer on phones) has
   New game, Settings, About, the theme and links. The board sits in the console between

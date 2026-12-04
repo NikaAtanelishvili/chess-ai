@@ -1,7 +1,8 @@
-/** The panels' helpers: the engine tiles, the presets' marks, captures, the line, review. */
+/** The panels' helpers: the engine tiles, the presets' marks, captures, the line, review, the chances. */
 import { describe, expect, test } from "vitest";
 import { captures, formatBalance } from "../src/app/captured.ts";
 import { numberedLine } from "../src/app/line.ts";
+import { finalChances, percentages, SEGMENTS, segments, whiteView } from "../src/app/outcome.ts";
 import { fenAfter, lastMoveAt } from "../src/app/review.ts";
 import { meterLevel, recommendedPreset, SLOW_SECONDS, searchTiles, shortSeconds } from "../src/app/strength.ts";
 import { type Piece, Position, START_FEN } from "../src/core/chess.ts";
@@ -114,5 +115,71 @@ describe("review", () => {
     expect(() => fenAfter(START_FEN, ["e2e4"], 2)).toThrow(RangeError);
     expect(() => fenAfter(START_FEN, ["e2e4"], -1)).toThrow(RangeError);
     expect(() => fenAfter(START_FEN, ["e2e5"], 1)).toThrow("illegal move e2e5");
+  });
+});
+
+describe("the outcome card's chances", () => {
+  test("White's view swaps win and loss when chessnet plays Black", () => {
+    expect(whiteView([0.5, 0.3, 0.2], "w")).toEqual([0.5, 0.3, 0.2]);
+    expect(whiteView([0.5, 0.3, 0.2], "b")).toEqual([0.2, 0.3, 0.5]);
+  });
+
+  test.each([
+    [
+      [1, 0, 0],
+      [100, 0, 0],
+    ], // a checkmate
+    [
+      [0, 1, 0],
+      [0, 100, 0],
+    ], // a draw on the board
+    [
+      [0.4141, 0.2626, 0.3233],
+      [42, 26, 32],
+    ], // 41.41 + 26.26 + 32.33: the win has the largest remainder
+    [
+      [0.412, 0.268, 0.32],
+      [41, 27, 32],
+    ], // the largest remainder rounds up
+    [
+      [1 / 3, 1 / 3, 1 / 3],
+      [34, 33, 33],
+    ], // ties: win first
+    [
+      [0.005, 0.99, 0.005],
+      [1, 99, 0],
+    ],
+    [
+      [0, 0.5, 0.5000001],
+      [0, 50, 50],
+    ], // clipped rounding: still 100 in all
+    [
+      [-1e-17, 0.25, 0.75],
+      [0, 25, 75],
+    ],
+  ] as const)("percentages of %o: %o, summing to 100", (wdl, expected) => {
+    expect(percentages(wdl)).toEqual(expected);
+    expect(expected.reduce<number>((sum, part) => sum + part, 0)).toBe(100);
+  });
+
+  test.each([
+    [[100, 0, 0], { white: 24, draw: 0 }],
+    [[0, 100, 0], { white: 0, draw: 24 }],
+    [[0, 0, 100], { white: 0, draw: 0 }],
+    [[41, 26, 33], { white: 10, draw: 6 }], // 9.84 and 16.08 segments
+    [[52, 47, 1], { white: 12, draw: 12 }], // 12.48 and 23.76: never more than the bar
+    [[2, 97, 1], { white: 0, draw: 24 }],
+  ] as const)("segments of %o: %o", (shares, expected) => {
+    expect(segments(shares)).toEqual(expected);
+    expect(expected.white + expected.draw).toBeLessThanOrEqual(SEGMENTS);
+  });
+
+  test("a game decided on the board shows its result; a resignation does not", () => {
+    expect(finalChances(null)).toBeNull();
+    expect(finalChances({ result: "1-0", reason: "checkmate" })).toEqual([1, 0, 0]);
+    expect(finalChances({ result: "0-1", reason: "checkmate" })).toEqual([0, 0, 1]);
+    expect(finalChances({ result: "1/2-1/2", reason: "stalemate" })).toEqual([0, 1, 0]);
+    expect(finalChances({ result: "1/2-1/2", reason: "threefold repetition" })).toEqual([0, 1, 0]);
+    expect(finalChances({ result: "1-0", reason: "resignation" })).toBeNull();
   });
 });

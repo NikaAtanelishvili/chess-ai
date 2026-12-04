@@ -15,6 +15,8 @@ const read = (path: string) => readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\
 const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|lab|lch)\(/i;
 // Lengths a design would choose; 1px (visually hidden) and -999px (skip link) are mechanics.
 const LENGTH = /(?<![\w-])(?!1px\b)(?!-999px\b)-?\d*\.?\d+(?:px|rem|em|vw|vh|ch|s|ms)\b/;
+/** The custom properties main.ts may set: the evaluation bars' data (White's win and draw chances). */
+const BAR_DATA = ["--white-chance", "--draw-chance"];
 
 describe("styles", () => {
   const sheets = readdirSync(STYLES).filter((f) => f.endsWith(".css") && f !== "tokens.css");
@@ -35,7 +37,7 @@ describe("styles", () => {
   test("every token used is defined", () => {
     const tokens = read(join(STYLES, "tokens.css"));
     const defined = new Set([...tokens.matchAll(/(--[\w-]+):/g)].map((m) => m[1]));
-    defined.add("--white-chance"); // the evaluation bar's data, set by main.ts
+    for (const data of BAR_DATA) defined.add(data); // the evaluation bars' data, set by main.ts
     for (const file of sheets) {
       for (const [, name] of read(join(STYLES, file)).matchAll(/var\((--[\w-]+)\)/g)) expect(defined).toContain(name);
     }
@@ -45,7 +47,7 @@ describe("styles", () => {
     const source = readFileSync(join(APP, file), "utf8");
     const styleWrites = [...source.matchAll(/\.style\.(\w+)/g)].map((m) => m[1]);
     expect(styleWrites.every((name) => name === "setProperty")).toBe(true);
-    for (const [, name] of source.matchAll(/setProperty\("([^"]+)"/g)) expect(name).toBe("--white-chance");
+    for (const [, name] of source.matchAll(/setProperty\("([^"]+)"/g)) expect(BAR_DATA).toContain(name);
     expect(source).not.toMatch(COLOUR);
   });
 });

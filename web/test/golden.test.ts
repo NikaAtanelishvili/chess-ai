@@ -8,7 +8,7 @@ import { Position } from "../src/core/chess.ts";
 import { encode, INPUT_SIZE } from "../src/core/encoding.ts";
 import { indexToMove, moveIndices, POLICY_SIZE } from "../src/core/moves.ts";
 import { safePolicyMove, terminalValue } from "../src/core/rules.ts";
-import { legalPriors, scalarValue } from "../src/core/value.ts";
+import { drawProbability, legalPriors, scalarValue } from "../src/core/value.ts";
 import { expectedPlanes, outputs, play, positions, safeCases, tables } from "./golden.ts";
 
 const uciOf = (move: { from: number; to: number; promotion?: string | undefined }) =>
@@ -86,6 +86,7 @@ describe("the network's outputs as the search reads them", () => {
       const output = outputs[i];
       if (output === undefined) throw new Error(`no output for ${entry.name}`);
       expect(Math.abs(scalarValue(output.wdl) - output.value)).toBeLessThan(1e-6);
+      expect(Math.abs(drawProbability(output.wdl) - output.draw)).toBeLessThan(1e-6);
       if (output.safe === undefined) {
         expect(entry.legal).toEqual([]);
         return;

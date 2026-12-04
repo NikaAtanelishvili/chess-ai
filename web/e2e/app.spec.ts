@@ -201,6 +201,36 @@ test("New game in the game-over dialog goes back to the PLAY tab", async ({ page
   await expect(page.locator("#status")).toHaveText("Your move.");
 });
 
+test("the outcome card shows win, draw and loss from White's view; a finished game its result", async ({ page }) => {
+  await open(page);
+  const chances = async () =>
+    Promise.all(["#chance-white", "#chance-draw", "#chance-black"].map((id) => page.locator(id).textContent()));
+  expect(await chances()).toEqual(["–", "–", "–"]);
+  await expect(page.locator(".eval")).toHaveAttribute("data-empty", "true");
+  await start(page, "custom", "w", 32);
+  await move(page, "e2", "e4");
+  await expect(page.locator("#status")).toHaveText("Your move.");
+  const shown = (await chances()).map((text) => Number(text?.replace("%", "")));
+  expect(shown.every((n) => Number.isInteger(n) && n >= 0)).toBe(true);
+  expect(shown.reduce((sum, n) => sum + n, 0)).toBe(100);
+  await expect(page.locator(".eval")).toHaveAttribute("data-empty", "false");
+  await expect(page.locator(".eval")).toHaveAttribute(
+    "aria-valuetext",
+    /^White wins \d+%, draw \d+%, Black wins \d+%$/,
+  );
+  // Stalemate: a certain draw.
+  await loadFen(page, "k7/8/1Q6/8/8/8/8/7K w - - 0 1");
+  await move(page, "b6", "c7");
+  await expect(page.locator("#game-over")).toBeVisible();
+  expect(await chances()).toEqual(["0%", "100%", "0%"]);
+  await page.locator("#game-over").getByRole("button", { name: "Close" }).first().click();
+  // Checkmate: a certain win for White.
+  await loadFen(page, "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1");
+  await move(page, "a1", "a8");
+  await expect(page.locator("#game-over")).toBeVisible();
+  expect(await chances()).toEqual(["100%", "0%", "0%"]);
+});
+
 test("keyboard play: a move on the board with the arrow keys and Enter, and one typed", async ({ page }) => {
   await open(page);
   await start(page, "instant");

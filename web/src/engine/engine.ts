@@ -6,7 +6,7 @@
  */
 import { type Move, Position } from "../core/chess.ts";
 import { safePolicyMove } from "../core/rules.ts";
-import { type Evaluator, leafOf, MCTS, type SearchConfig, type SearchResult } from "./mcts.ts";
+import { type Evaluator, leafOf, MCTS, type SearchConfig, type SearchResult, type Wdl, wdlOf } from "./mcts.ts";
 
 export interface GoOptions {
   /** Playouts. */
@@ -23,6 +23,8 @@ export interface SearchInfo {
   readonly san: string;
   /** Expected outcome for the side to move, in [-1, 1]. */
   readonly value: number;
+  /** Win, draw and loss chances for the side to move (win - loss is `value`). */
+  readonly wdl: Wdl;
   /** The expected line, in UCI and SAN. */
   readonly pv: readonly string[];
   readonly pvSan: readonly string[];
@@ -122,6 +124,7 @@ export class Engine {
       move: move.uci,
       san: game.san(move),
       value: evaluation.value,
+      wdl: wdlOf(evaluation.value, evaluation.draw),
       pv: [move.uci],
       pvSan: [game.san(move)],
       playouts: 0,
@@ -146,6 +149,7 @@ export class Engine {
       move: result.move.uci,
       san: game.san(result.move),
       value: result.value,
+      wdl: result.wdl,
       pv: result.pv.map((move) => move.uci),
       pvSan,
       playouts: result.playouts,

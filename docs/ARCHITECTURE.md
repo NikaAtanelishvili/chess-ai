@@ -1,8 +1,8 @@
 # Architecture
 
 How chessnet works, and the conventions the code relies on: the encoding, which every
-other component builds on, the network, the search and the players, the UCI engine, and the
-evaluation. Training is described in [TRAINING.md](TRAINING.md).
+other component builds on, the network, the search and the players, the UCI engine, the
+evaluation, and the web app. Training is described in [TRAINING.md](TRAINING.md).
 
 ```
 Lichess PGN dump --preprocess--> shards (packed positions) --train--> checkpoint (.pt)
@@ -12,6 +12,8 @@ Lichess PGN dump --preprocess--> shards (packed positions) --train--> checkpoint
                      MCTS (PUCT): priors guide the search, values score its leaves
                                                                           |
               chessnet play (terminal) / chessnet-uci (GUIs) / chessnet eval, ladder
+                                                                          |
+              web/: the same encoding and search in TypeScript, in the browser
 ```
 
 | Package | Role |
@@ -495,3 +497,82 @@ TensorBoard scalars go to `eval/results/tb/`.
 - **Exit:** workers close their players themselves before exiting. python-chess drives each
   engine from a non-daemon thread, and Python waits for those threads before it runs exit
   handlers, so a worker that left an engine open would never exit.
+
+## The web app (`web/`)
+
+The engine also runs in the browser, on the player's own device: the page downloads the
+network once and searches with WebGPU or WebAssembly. Nothing about the game leaves the
+device. The app is TypeScript (Vite, no framework) and is independent of the Python
+package; the Python package does not need `web/`.
+
+```
+main thread                               Web Worker
+app (board, presets, panels)  <--msgs-->  Engine: MCTS + NetworkEvaluator (LRU cache)
+  src/app/                                  ONNX Runtime Web session (WebGPU or WASM)
+                                            network + ORT binary: verified Cache Storage
+```
+
+| Module | Role |
+|--------|------|
+| `src/core/` | the encoding port: positions and rules (chess.js internals behind one adapter, held to perft), the 19 planes, the 4,672 move index, the value |
+| `src/engine/mcts.ts` | the PUCT search, ported line for line from `chessnet.search` |
+| `src/engine/network.ts` | the evaluator: batches leaves, deduplicates them, caches evaluations (LRU), counts what the network itself evaluated |
+| `src/engine/providers.ts` | the backend choice, the provider settings and the ONNX Runtime session |
+| `src/engine/model.ts`, `runtime.ts` | the verified file cache, and ONNX Runtime's binaries pinned by SHA-256 |
+| `src/engine/engine.ts`, `handler.ts`, `worker.ts`, `client.ts`, `protocol.ts` | the engine behind a Web Worker, and the messages between them |
+| `src/app/` | the page: the board (cm-chessboard), the game, the strength presets and their calibration, PGN |
+| `src/app/styles/` | the design tokens (`tokens.css`) and the stylesheets that use only them |
+
+### Parity with Python
+
+Encoding and search are re-implemented in TypeScript, not shared, so tests hold them to
+the Python reference:
+
+- **Golden vectors:** `scripts/export_golden_vectors.py` writes `web/test/golden/` from
+  Python: planes, move indices and legal-move order for many positions, network outputs,
+  and the full statistics of 29 searches with deterministic stub evaluators. The
+  TypeScript tests must match exactly (the searches bit for bit). CI regenerates the
+  vectors and fails if they differ.
+- **Network:** ONNX Runtime Web in Node against PyTorch, on the same positions.
+- **Strength:** `scripts/web_strength_parity.py` plays the TypeScript engine (under Node)
+  against the Python engine at equal playouts. 40 games scored 50%, and every opening
+  pair was identical move for move.
+
+### Backends
+
+The worker picks one of three backends from what the browser offers (`chooseBackend`):
+
+| Browser | Provider | Network | Search speed (docs/WEB_PERF.md, Intel Gen-12LP laptop) |
+|---------|----------|---------|-------------------------------|
+| WebGPU with `shader-f16` | WebGPU, 64 leaves a call | `model.fp16.onnx` (7.3 MB, tag v1.1.0) | 625 playouts/s |
+| WebGPU without `shader-f16` | WebGPU, 64 leaves a call | `model.onnx` (14.3 MB, the v1.0.0 commit) | 482 playouts/s |
+| no WebGPU, or a software adapter | WebAssembly, 16 leaves a call, min(2, cores) threads | `model.fp16.onnx` | 103 playouts/s (2 threads) |
+
+If WebGPU fails anyway, the worker falls back to WebAssembly and says why. Before it
+reports ready, it runs one evaluation, so the badge always names the backend that plays.
+More than one WebAssembly thread needs a cross-origin isolated page (COOP and COEP).
+
+### Files and caching
+
+The networks come from the Hub by commit (a tag can move), and ONNX Runtime's binaries come
+from the site. The worker downloads only the files its backend needs, checks each one's
+size and SHA-256, keeps it in Cache Storage, and hands the bytes to ONNX Runtime. Later
+visits then need no download, and files of earlier versions are pruned. The app does the
+caching itself because the host serves large files through signed CDN redirects that the
+browser's HTTP cache never reuses.
+
+### Strength presets and speed
+
+On the first visit the page measures this device's playouts per second (per backend, model
+file and app version). Each preset searches its nominal playouts (400, 800, 1,600), or
+fewer if a move would take longer than its time cap (1, 2, 3 s). The panel shows the
+network's speed (the positions it evaluated per second, cache hits excluded) apart from
+each move's playouts and time.
+
+### Hosting
+
+A Hugging Face static Space (`nikaata007/chessnet`, and `nikaata007/chessnet-staging` for
+tests) serves the build with COOP and COEP headers from its README's `custom_headers`.
+`scripts/deploy_space.py` uploads it, and the Deploy workflow publishes to staging on every
+push to main and to production by a manual run. The measurements behind this choice are in
+[DECISIONS.md](DECISIONS.md).

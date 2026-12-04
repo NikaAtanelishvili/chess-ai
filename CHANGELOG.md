@@ -85,6 +85,9 @@ All notable changes to this project are documented here. The format follows
   the arrow, the expected line, the coordinates and the effects. Rematch swaps colours.
   The fonts (Press Start 2P, Silkscreen, VT323) and icons (pixelarticons) are served by
   the app; the About page credits them, and the app ships their licence texts.
+- `chessnet hf-card --web-app <url>` also puts a "Play it in your browser" line under the
+  base card's introduction. The fp16 row says that GPUs without half-precision shaders run
+  `model.onnx`.
 
 ### Changed
 

@@ -1,405 +1,271 @@
 /*
- * Design tokens: every colour, font, size and spacing value of the app.
- *
- * The values come from the chessnet UI design ("retro console meets school notebook"). The
- * other stylesheets (app.css, board.css) use only these custom properties, and no
- * TypeScript sets a style, so a restyle changes this file (and the board assets named in
- * theme.ts) without touching tested logic. test/styles.test.ts enforces both rules.
- *
- * Colour meanings (one each):
- *   neutral = paper / console / teal (structure: sidebar, board frame, neutral headers)
- *   mustard = YOU · selection · focus (player bar, selected tab and option, last move, focus ring)
- *   berry   = CHESSNET, the engine (opponent bar, engine arrow, expected line, Engine header)
- *   moss    = primary action
- *   sky     = info / review (Moves header, the GPU badge, review buttons, "why?")
- *   orange  = danger (Resign, check)
- * Text on coloured fills uses --on-light or --on-dark, which do not change with the theme.
- *
- * Themes: [data-theme="light"|"dark"] on <html>; without it the system preference decides.
+ * The design's tokens: every colour, font and size the stylesheets use. The first part is
+ * the v2 design's token file as handed over ("Stone & berry"); the rest are the font files
+ * and the layout and component sizes from its component patterns and screens, so that the
+ * other stylesheets hold no literal values (a test checks it).
  */
 
-/* Fonts: self-hosted latin subsets (SIL Open Font License 1.1; see ../licenses.txt). */
-@font-face {
-  font-family: "Press Start 2P";
-  src: url("../fonts/press-start-2p-latin-400-normal.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Silkscreen";
-  src: url("../fonts/silkscreen-latin-400-normal.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Silkscreen";
-  src: url("../fonts/silkscreen-latin-700-normal.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: "VT323";
-  src: url("../fonts/vt323-latin-400-normal.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
+/* chessnet v2 tokens: "Stone & berry". Berry = you and actions; teal = chessnet (the engine); red = check; everything else cool grey.
+   Accent ONLY for the primary action, selected states, the current move and focus; last move = light accent tint; check = red. */
 
-/* The evaluation bars' data, White's chances of a win and of a draw in percent (main.ts sets
-   them), registered so that they can move in steps. */
-@property --white-chance {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-@property --draw-chance {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-
-/* ---- Colour: light theme ("Notebook day") ---------------------------------------------- */
 :root,
 [data-theme="light"] {
-  color-scheme: light;
-  --paper: #f4ebdd;
-  --grid-line: #d3dee5;
-  --grid-line-major: #b7cad6;
+  --bg: #f3f3f4;
+  --surface: #ffffff;
+  --surface-2: #e8e8ea;
+  --line: #dddde0;
+  --line-strong: #c4c3c8;
+  --text: #1d1b1e; /* 15.4:1 on --bg */
+  --text-2: #5d5a62; /* 6.1:1 on --bg, 5.5:1 on --surface-2 */
+  --accent: #8e2c5c; /* berry; white text 7.9:1 */
+  --accent-hover: #77234c;
+  --accent-ink: #ffffff;
+  --accent-soft: #f3e3eb;
+  --accent-text: #7a2450; /* 7.7:1 on --accent-soft */
+  --focus: #8e2c5c; /* 7.1:1 against --bg */
 
-  --ink: #1e2430;
-  --ink-muted: #4a5462;
-  --outline: #1e2430;
-  --shadow: #1e2430;
-  --on-dark: #f4ebdd;
-  --on-light: #1e2430;
+  --board-light: #e8e3e7;
+  --board-dark: #9c8494;
+  --mark-last: rgba(142, 44, 92, 0.22); /* light tint of the accent */
+  --mark-check: rgba(204, 36, 36, 0.75); /* check stays red */
+  --mark-check-fill: rgba(204, 36, 36, 0.22);
+  --mark-move: rgba(29, 27, 30, 0.22);
+  --arrow: #2f7a6a; /* engine arrow = engine colour */
+  --arrow-halo: rgba(255, 255, 255, 0.9); /* white halo: 3.4:1 on dark squares; teal 5.1:1 on halo */
 
-  --console: #e3d7bf;
-  --console-hi: #eee5d2;
-  --console-edge: #b8a88a;
-  --screen: #1f3b45;
-  --lcd: #9ed8a6;
+  /* secondary colour, ONE meaning: chessnet (the engine) */
+  --engine: #2f7a6a; /* arrow, search progress, engine marker */
+  --engine-text: #29695b; /* teal text: 5.5:1 on --engine-tint, 6.4:1 on white */
+  --engine-tint: #e3f0ec;
 
-  --teal: #1f4e5a;
-  --teal-deep: #173c46;
-  --teal-hover: #28606d;
-  --teal-ink-muted: #b5ccc8;
-  --tab-off: #6e9aa1;
-  --tab-off-ink: #1e2430;
+  --eval-white: #ffffff;
+  --eval-draw: #b9b6bc;
+  --eval-black: #262328;
+  --eval-idle: #dddde0;
 
-  --primary: #3b7329;
-  --primary-hi: #6bb04f;
-  --primary-hover: #336524;
-  --primary-ink: #f4ebdd;
-
-  --highlight: #e8b23a;
-  --highlight-tint: #f6e3b4;
-
-  --berry: #7e3370;
-  --berry-arrow: #a8418f;
-  --berry-tint: #f0e0ec;
-  --berry-ink: #7a2f66;
-
-  --sky: #7db9d3;
-  --sky-tint: #dcebf2;
-  --info: #245b75;
-
-  --accent: #b3421b;
-  --accent-hi: #d9572b;
-  --accent-hover: #9e3915;
-
-  --backdrop: rgba(30, 36, 48, 0.62);
-  --scanline: rgba(0, 0, 0, 0.06);
-
-  --board-light: #e9ddbf;
-  --board-dark: #47704f;
-  --eval-white: #f4ebdd;
-  --eval-draw: #8c949e;
-  --eval-black: #10161d;
-
-  /* Board markers: shapes, never colour alone. */
-  --marker-last-fill: rgba(232, 178, 58, 0.42);
-  --marker-check-fill: rgba(179, 66, 27, 0.38);
-  --marker-legal: rgba(30, 36, 48, 0.45);
+  --scrim: rgba(29, 27, 30, 0.4);
+  --shadow-pop: 0 1px 2px rgba(29, 27, 30, 0.08), 0 8px 24px rgba(29, 27, 30, 0.12);
 }
 
-/* ---- Colour: dark theme ("Notebook night") --------------------------------------------- */
 [data-theme="dark"] {
-  color-scheme: dark;
-  --paper: #182027;
-  --grid-line: #222e37;
-  --grid-line-major: #2b3a45;
+  --bg: #141215;
+  --surface: #1c1a1d;
+  --surface-2: #262428;
+  --line: #333036;
+  --line-strong: #4a4650;
+  --text: #eceaee; /* 15.6:1 on --bg */
+  --text-2: #a6a2ab; /* 7.4:1 on --bg, 6.1:1 on --surface-2 */
+  --accent: #d0609a; /* berry; dark text 5.2:1 */
+  --accent-hover: #da78ab;
+  --accent-ink: #141215;
+  --accent-soft: #3a1f2d;
+  --accent-text: #e89bc2; /* 7.0:1 on --accent-soft */
+  --focus: #d0609a; /* 5.2:1 against --bg */
 
-  --ink: #ede4d3;
-  --ink-muted: #a3aab3;
-  --outline: #0b1014;
-  --shadow: #0b1014;
-  --on-dark: #f4ebdd;
-  --on-light: #1e2430;
+  --board-light: #e8e3e7; /* same board in both themes */
+  --board-dark: #9c8494;
+  --mark-last: rgba(142, 44, 92, 0.26);
+  --mark-check: rgba(204, 36, 36, 0.8);
+  --mark-check-fill: rgba(204, 36, 36, 0.26);
+  --mark-move: rgba(20, 18, 21, 0.3);
+  --arrow: #5cc2a8;
+  --arrow-halo: rgba(20, 18, 21, 0.85); /* dark halo: 5.5:1 on dark squares, 14.7:1 on light; teal 8.6:1 on halo */
 
-  --console: #263440;
-  --console-hi: #2e3e4c;
-  --console-edge: #3a5064;
-  --screen: #0f2229;
-  --lcd: #9ed8a6;
+  --engine: #5cc2a8;
+  --engine-text: #5cc2a8; /* 6.6:1 on --engine-tint, 8.6:1 on --bg */
+  --engine-tint: #1f2e2a;
 
-  --teal: #1d5260;
-  --teal-deep: #153d48;
-  --teal-hover: #246474;
-  --teal-ink-muted: #b5ccc8;
-  --tab-off: #3e6a72;
-  --tab-off-ink: #f4ebdd;
+  --eval-white: #eceaee;
+  --eval-draw: #6f6b74;
+  --eval-black: #0a090b;
+  --eval-idle: #333036;
 
-  --primary: #40782c;
-  --primary-hi: #6bb04f;
-  --primary-hover: #336524;
-  --primary-ink: #f4ebdd;
-
-  --highlight: #f0be4a;
-  --highlight-tint: #4a3e22;
-
-  --berry: #8a3c7b;
-  --berry-arrow: #c056a6;
-  --berry-tint: #362636;
-  --berry-ink: #e59ad0;
-
-  --sky: #6faecb;
-  --sky-tint: #1e3442;
-  --info: #8fc4dc;
-
-  --accent: #b8461e;
-  --accent-hi: #e0663a;
-  --accent-hover: #9e3915;
-
-  --backdrop: rgba(7, 10, 13, 0.7);
-  --scanline: rgba(0, 0, 0, 0.06);
-
-  --board-light: #d9ccaa;
-  --board-dark: #456b50;
-  --eval-white: #ede4d3;
-  --eval-draw: #7c8590;
-  --eval-black: #070a0d;
-
-  --marker-last-fill: rgba(240, 190, 74, 0.42);
-  --marker-check-fill: rgba(184, 70, 30, 0.42);
-  --marker-legal: rgba(30, 36, 48, 0.45);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
-/* No choice saved: the system decides (the same values as [data-theme="dark"]). */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    color-scheme: dark;
-    --paper: #182027;
-    --grid-line: #222e37;
-    --grid-line-major: #2b3a45;
-    --ink: #ede4d3;
-    --ink-muted: #a3aab3;
-    --outline: #0b1014;
-    --shadow: #0b1014;
-    --console: #263440;
-    --console-hi: #2e3e4c;
-    --console-edge: #3a5064;
-    --screen: #0f2229;
-    --teal: #1d5260;
-    --teal-deep: #153d48;
-    --teal-hover: #246474;
-    --tab-off: #3e6a72;
-    --tab-off-ink: #f4ebdd;
-    --primary: #40782c;
-    --highlight: #f0be4a;
-    --highlight-tint: #4a3e22;
-    --berry: #8a3c7b;
-    --berry-arrow: #c056a6;
-    --berry-tint: #362636;
-    --berry-ink: #e59ad0;
-    --sky: #6faecb;
-    --sky-tint: #1e3442;
-    --info: #8fc4dc;
-    --accent: #b8461e;
-    --accent-hi: #e0663a;
-    --backdrop: rgba(7, 10, 13, 0.7);
-    --board-light: #d9ccaa;
-    --board-dark: #456b50;
-    --eval-white: #ede4d3;
-    --eval-draw: #7c8590;
-    --eval-black: #070a0d;
-    --marker-last-fill: rgba(240, 190, 74, 0.42);
-    --marker-check-fill: rgba(184, 70, 30, 0.42);
-  }
-}
+:root,
+[data-theme] {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace; /* notation, numbers */
 
-/* ---- Type, space, shape, motion (both themes) ------------------------------------------ */
-:root {
-  --font-display: "Press Start 2P", monospace; /* large sizes only */
-  --font-label: "Silkscreen", "Courier New", monospace; /* labels, buttons, headings */
-  --font-body: "VT323", ui-monospace, "Cascadia Mono", monospace; /* body, moves, numbers (>= 18px) */
-
-  --text-2xs: 10px;
   --text-xs: 12px;
-  --text-sm: 14px;
-  --text-btn-lg: 16px;
-  --text-body-sm: 18px;
-  --text-md: 20px;
-  --text-body: 21px;
-  --text-num: 22px;
-  --text-lg: 24px;
-  --text-over: 28px;
-  --text-xl: 32px;
-  --text-2xl: 48px;
-  --text-wordmark: 13px;
-  --text-loading: 20px;
-  --line-tight: 1;
-  --line-body: 1.15;
-  --weight-bold: 700;
-  --tracking-label: 0.04em;
-  --tracking-strip: 0.08em;
-  --tracking-display: 0.02em;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
 
-  --grid: 24px; /* notebook square */
-  --grid-major: 120px; /* a stronger line every 5 squares */
-  --grid-hair: 1px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-7: 28px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-  --space-1h: 6px;
-  --space-2h: 10px;
-  --space-3h: 14px;
-  --space-4h: 18px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
 
-  --border-w: 3px;
-  --border-thin: 2px;
-  --radius: 0;
-  --shadow-hard: 7px 7px 0 0 var(--shadow);
-  --shadow-btn: 5px 5px 0 0 var(--shadow);
-  --shadow-pressed: 2px 2px 0 0 var(--shadow);
-  --press-offset: 2px;
-  /* The stepped pixel outline: four hard edges, no rounded corner. */
-  --outline-px:
-    0 calc(-1 * var(--border-w)) 0 0 var(--outline), 0 var(--border-w) 0 0 var(--outline),
-    calc(-1 * var(--border-w)) 0 0 0 var(--outline), var(--border-w) 0 0 0 var(--outline);
-  --focus-w: 3px;
-  --focus-offset: 5px;
-  --focus-inset: 3px;
-  --opacity-disabled: 0.45;
-  --opacity-muted-field: 0.6;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
 
-  --dur-fast: 100ms;
-  --dur: 150ms;
-  --ease-pixel: steps(2);
-  --dot-cycle: 0.9s;
-  --dot-delay-2: 0.3s;
-  --dot-delay-3: 0.6s;
-  --toast-in: 150ms;
+  --dur: 120ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
 
-  /* Layout */
-  --page-pad-top: 36px;
-  --page-pad-x: 24px;
-  --page-pad-bottom: 48px;
-  --page-gap: 40px;
-  --page-gap-tight: 24px;
-  --sidebar-w: 216px;
-  --sidebar-min-h: 960px;
-  --rail-w: 64px;
-  --drawer-w: 300px;
-  --console-w: 672px;
-  --console-pad: 18px;
-  --console-gap: 14px;
-  --screen-pad: 12px;
-  --panel-min: 360px;
-  --panel-max: 392px;
-  --panel-tablet: 320px;
-  --panel-gap: 22px;
-  --about-w: 760px;
-  --topbar-h: 56px;
+/* Geist and Geist Mono (SIL OFL 1.1), latin subsets served by the app. */
+@font-face {
+  font-family: "Geist";
+  src: url("../fonts/geist-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("../fonts/geist-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("../fonts/geist-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../fonts/geist-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../fonts/geist-mono-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../fonts/geist-mono-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
 
-  /* Components */
-  --ico: 20px;
-  --ico-sm: 16px;
-  --ico-over: 48px;
-  --ico-piece: 28px;
-  --brand-mark: 32px;
-  --avatar: 36px;
-  --avatar-ico: 24px;
-  --control-h: 44px;
-  --control-h-sm: 36px;
-  --control-h-md: 40px;
-  --control-h-lg: 56px;
-  --control-h-tall: 64px;
-  --tab-h: 48px;
-  --seg-h: 40px;
-  --seg-h-lg: 48px;
-  --chip-h: 36px;
-  --preset-h: 52px;
-  --preset-radio: 14px;
-  --preset-radio-col: 20px;
-  --meter-bar: 5px;
-  --meter-h: 18px;
-  --meter-gap: 2px;
-  --theme-segs-w: 210px;
-  --time-col: 4ch;
-  --switch-w: 52px;
-  --switch-h: 28px;
-  --switch-knob: 20px;
-  --switch-inset: 4px;
-  --switch-travel: 24px;
-  --range-h: 12px;
-  --range-thumb-w: 16px;
-  --range-thumb-h: 24px;
-  --field-h: 40px;
-  --row-h: 30px;
-  --mv-h: 26px;
-  --move-num-col: 44px;
-  --movelist-h: 216px;
-  --movelist-h-mobile: 186px;
-  --tile-num: 32px;
-  --tile-line: 0.85;
-  --outcome-h: 18px;
-  --eval-w: 24px;
-  --eval-h-mobile: 10px;
-  --eval-segments: 24;
-  --eval-dir: to top; /* app.css turns it for a flipped board and for phones */
-  --eval-gap: 2px;
-  --eval-tick-w: 7px;
-  --eval-tick-h: 4px;
-  --eval-tick-left: 26px;
-  --vent-w: 40px;
-  --vent-h: 6px;
-  --screw: 8px;
-  --screw-inset: 6px;
-  --dot-size: 6px;
-  --captured-piece: 28px;
-  --loading-bar-h: 34px;
-  --loading-segments: 20;
-  --loading-pad: 40px;
-  --loading-gap: 22px;
-  --steps-mark: 3ch;
-  --popover-arrow: 12px;
-  --popover-arrow-left: 40px;
-  --browser-col: 112px;
-  --modal-w: 500px;
-  --modal-over-w: 460px;
-  --modal-about-w: 600px;
+/* Layout and component sizes, from the design's screens and component patterns. */
+:root {
+  --text-2xl: 28px; /* dialog titles */
+  --text-title-sheet: 26px; /* the game-over sheet on phones */
+  --text-notation: 14px; /* moves, fields */
+  --text-button-lg: 16px;
+  --text-wordmark: 17px;
+  --text-wordmark-sm: 16px;
+  --text-wordmark-about: 20px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --tracking-tight: -0.02em;
+  --tracking-title: -0.01em;
+  --leading: 1.4;
+  --leading-loose: 1.55;
+
+  --border: 1px;
+  --border-strong: 1.5px; /* the selected segment's ring, the option dot */
+  --focus-width: 2px;
+  --focus-offset: 2px;
+
+  --header-height: 56px;
+  --header-height-sm: 52px;
+  --page-pad: 24px;
+  --page-pad-sm: 16px;
+  --play-gap: 48px; /* board column to panel */
+  --section-gap: 28px; /* panel sections */
+  --controls-pad: 20px; /* above the game controls' hairline */
+
+  --board-max: 688px;
+  --board-min: 480px;
+  --panel-width: 340px;
+  --panel-min: 300px;
+  --eval-width: 8px;
+  --eval-height-sm: 6px;
+  --eval-gap: 10px;
+  --coord-gutter: 22px;
+  --coord-gutter-sm: 14px;
+  --board-radius: 4px;
+  --bar-min: 36px; /* the player bars */
+  --progress-height: 2px;
+  --meter-height: 4px; /* the engine section's bar, the loading bar */
+  --engine-mark: 8px;
+  --engine-mark-radius: 2px;
+  --piece-mini: 22px; /* captured pieces */
+  --piece-mini-overlap: -6px;
+  --wordmark-cell: 7px;
+
+  /*
+   * The board's size: the space next to the panel (desktop and tablet: the page width less
+   * the panel, the gaps, the evaluation bar and the coordinates) or the window's height,
+   * within 480 to 688 px; on phones the full width less the coordinates.
+   */
+  --board-fluid: calc(100vw - 476px);
+  --board-fit-height: calc(100vh - 220px);
+  --board-stacked: calc(100vw - 2 * var(--page-pad) - var(--coord-gutter));
+  --board-phone: calc(100vw - var(--coord-gutter-sm));
+  --board-phone-full: 100vw;
+  --sheet-max-height: 85vh;
+
+  --control-height: 40px;
+  --control-height-sm: 32px;
+  --control-height-lg: 48px;
+  --control-pad: 14px;
+  --segment-height: 36px;
+  --segment-pad: 3px;
+  --option-height: 44px;
+  --menu-item-height: 38px;
+  --menu-item-height-touch: 46px;
+  --menu-pad: 8px;
+  --toggle-width: 40px;
+  --toggle-height: 24px;
+  --toggle-knob: 18px;
+  --toggle-inset: 3px;
+  --toggle-travel: 16px;
+  --dot-size: 16px;
+  --dot-on: 5px;
+  --think-dot: 4px;
+  --think-gap: 3px;
+  --icon: 18px;
+  --icon-sm: 14px;
+  --icon-link: 15px;
+  --icon-stroke: 1.75;
+  --chip-pad: 1px 6px; /* the expected line's first move */
+  --chip-radius: 4px;
+  --move-number-col: 36px;
+  --move-pad: 5px 8px;
+  --move-list-height: 300px;
+  --move-list-height-sm: 150px;
+  --custom-width: 96px;
+  --row-min: 52px; /* settings rows */
+  --row-min-last: 60px;
+  --field-pad: 0 12px;
+
+  --menu-width: 290px;
+  --strength-pop-width: 280px;
+  --loading-width: 360px;
+  --dialog-width: 400px;
+  --dialog-width-settings: 440px;
+  --dialog-width-engine: 460px;
+  --dialog-width-about: 520px;
+  --dialog-pad: 28px;
+  --dialog-pad-top: 24px;
+  --dialog-gap: 18px;
+  --close-size: 36px;
+  --close-inset: 12px;
+  --sheet-radius: 16px;
+  --sheet-handle-width: 36px;
+  --sheet-handle-height: 4px;
+  --sheet-pad: 10px 20px 28px;
   --toast-bottom: 24px;
-  --framed-top-inset: 64px; /* the Space page's floating header, top right */
-  --framed-bottom-inset: 72px; /* on phones it is a button at the bottom right */
-  --scan-line: 1px;
-  --scan-period: 3px;
+  --offscreen: -999px;
 
-  /* The board's SVG units: 40 per square. */
-  --font-size-coordinate: 6px;
-
-  /* Aliases kept from the previous theme's names (board.css). */
-  --color-square-light: var(--board-light);
-  --color-square-dark: var(--board-dark);
-  --color-coordinate-on-light: var(--on-light);
-  --color-coordinate-on-dark: var(--on-dark);
-
-  /* Breakpoints (documentation; media queries cannot read custom properties). */
-  --bp-tablet: 768px;
-  --bp-desktop: 1200px;
+  --dur-think: 1.2s;
+  --think-delay-2: 0.15s;
+  --think-delay-3: 0.3s;
+  --dur-board: 180ms;
+  --press: 1px; /* a button's travel when pressed */
 }

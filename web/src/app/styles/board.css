@@ -1,111 +1,92 @@
 /* The board's theme ("chessnet", set in theme.ts): cm-chessboard's own parts, coloured by tokens. */
 
 .cm-chessboard.chessnet .board .square.white {
-  fill: var(--color-square-light);
+  fill: var(--board-light);
 }
 .cm-chessboard.chessnet .board .square.black {
-  fill: var(--color-square-dark);
+  fill: var(--board-dark);
 }
 .cm-chessboard.chessnet .board .border {
-  stroke: var(--color-square-dark);
   stroke-width: 0;
-  fill: var(--color-square-dark);
+  fill: var(--board-dark);
 }
 
-/* Coordinates: the label font, dark on light squares and light on dark ones. */
-.cm-chessboard.chessnet .coordinates {
-  pointer-events: none;
-  user-select: none;
-}
-.cm-chessboard.chessnet .coordinates .coordinate {
-  font-family: var(--font-label);
-  font-weight: var(--weight-bold);
-  font-size: var(--font-size-coordinate);
-  text-transform: uppercase;
-  cursor: default;
-}
-.cm-chessboard.chessnet .coordinates .coordinate.white {
-  fill: var(--color-coordinate-on-light);
-}
-.cm-chessboard.chessnet .coordinates .coordinate.black {
-  fill: var(--color-coordinate-on-dark);
-}
-:root[data-coords="off"] .cm-chessboard.chessnet .coordinates {
-  display: none;
-}
-
-/* Markers: shapes as well as colours (fill, frame, dot, ring). */
+/* Markers: last move a light berry tint; check a red ring and tint; legal moves a dot (a ring on a capture). */
 .cm-chessboard.chessnet .markers .marker {
   opacity: 1;
 }
-.cm-chessboard.chessnet .markers .marker.marker-last {
-  fill: var(--marker-last-fill);
-}
-.cm-chessboard.chessnet .markers .marker.marker-last-frame,
+.cm-chessboard.chessnet .markers .marker.marker-last,
 .cm-chessboard.chessnet .markers .marker.marker-selected {
-  stroke: var(--highlight);
+  fill: var(--mark-last);
 }
 .cm-chessboard.chessnet .markers .marker.marker-check {
-  fill: var(--marker-check-fill);
+  fill: var(--mark-check-fill);
 }
 .cm-chessboard.chessnet .markers .marker.marker-check-frame {
-  stroke: var(--accent);
-  color: var(--on-light);
+  stroke: var(--mark-check);
 }
 .cm-chessboard.chessnet .markers .marker.marker-dot {
-  fill: var(--marker-legal);
+  fill: var(--mark-move);
 }
 .cm-chessboard.chessnet .markers .marker.marker-bevel {
-  stroke: var(--marker-legal);
+  stroke: var(--mark-move);
 }
 
-/* The engine's planned move: a berry shaft with square caps on an ink outline. */
+/* chessnet's planned move: a teal arrow with round caps on a halo that reads on both square colours. */
 .cm-chessboard.chessnet .arrow-engine {
-  filter: drop-shadow(var(--border-thin) 0 0 var(--outline))
-    drop-shadow(calc(-1 * var(--border-thin)) 0 0 var(--outline)) drop-shadow(0 var(--border-thin) 0 var(--outline))
-    drop-shadow(0 calc(-1 * var(--border-thin)) 0 var(--outline));
+  filter: drop-shadow(var(--focus-width) 0 0 var(--arrow-halo))
+    drop-shadow(calc(-1 * var(--focus-width)) 0 0 var(--arrow-halo))
+    drop-shadow(0 var(--focus-width) 0 var(--arrow-halo))
+    drop-shadow(0 calc(-1 * var(--focus-width)) 0 var(--arrow-halo));
 }
 .cm-chessboard.chessnet .arrow-engine .arrow-line {
-  stroke: var(--berry-arrow);
-  stroke-linecap: square;
+  stroke: var(--arrow);
+  stroke-linecap: round;
   opacity: 1;
 }
 .cm-chessboard.chessnet .arrow-engine .arrow-head {
-  fill: var(--berry-arrow);
+  fill: var(--arrow);
 }
 
-/* Promotion: the choices in a column over the target file, the rest of the board dimmed. */
+/* Promotion: a column of choices over the target file, the queen first, the board dimmed. */
 .cm-chessboard.chessnet:has(.promotion-dialog-group > *) .board,
 .cm-chessboard.chessnet:has(.promotion-dialog-group > *) .pieces-layer {
   opacity: 0.45;
 }
 svg.cm-chessboard.chessnet .promotion-dialog-group .promotion-dialog {
-  fill: var(--console-hi);
+  fill: var(--surface);
   fill-opacity: 1;
-  stroke: var(--outline);
-  stroke-width: var(--border-thin);
+  stroke: var(--line);
+  stroke-width: var(--border);
+  filter: drop-shadow(0 var(--space-1) var(--space-3) var(--scrim));
 }
 svg.cm-chessboard.chessnet .promotion-dialog-group .promotion-dialog-button:hover {
-  fill: var(--highlight-tint);
+  fill: var(--surface-2);
 }
 svg.cm-chessboard.chessnet .promotion-dialog-group .promotion-dialog-button-group:focus .promotion-dialog-button {
-  fill: var(--highlight);
-  stroke: var(--outline);
-  stroke-width: var(--border-thin);
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: var(--border-strong);
 }
-:root[data-reduce="true"] svg.cm-chessboard.chessnet .promotion-dialog-group rect,
-:root[data-reduce="true"] svg.cm-chessboard.chessnet .promotion-dialog-group g[data-piece] {
-  animation: none;
+@media (prefers-reduced-motion: reduce) {
+  svg.cm-chessboard.chessnet .promotion-dialog-group rect,
+  svg.cm-chessboard.chessnet .promotion-dialog-group g[data-piece] {
+    animation: none;
+  }
 }
 
-/* Keyboard play: the focused square in mustard, the chosen piece's square in a heavier frame. */
+/* Keyboard play: the focused square framed in the focus colour, the chosen piece's square tinted
+   (only for the keyboard: a click on the board focuses it too). */
 .cm-chessboard.chessnet .keyboard-focus-indicator .keyboard-focus {
-  stroke: var(--highlight);
-  stroke-width: var(--border-w);
+  stroke: var(--focus);
+  stroke-width: var(--focus-width);
   fill: none;
 }
 .cm-chessboard.chessnet .keyboard-focus-indicator .keyboard-from-square {
-  stroke: var(--highlight);
-  stroke-width: var(--border-w);
-  fill: var(--marker-last-fill);
+  stroke: var(--focus);
+  stroke-width: var(--focus-width);
+  fill: var(--mark-last);
+}
+.cm-chessboard.chessnet:not(:focus-visible) .keyboard-focus-indicator .keyboard-focus {
+  stroke: none;
 }

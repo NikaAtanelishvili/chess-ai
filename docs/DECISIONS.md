@@ -1370,3 +1370,45 @@ and in the TypeScript port, without changing how moves are chosen.
   overfills. A game decided on the board shows its result: checkmate 100% for the winner,
   stalemate or a draw rule 100% draw; after a resignation the last search's chances stay.
   Before the first search the bars are unlit.
+
+## 2026-12-05: A calm, board-first redesign
+
+**Context.** The retro console look (v1.1.0) was busy: tabs, a device badge, segmented
+bars and three display fonts competed with the board. A new visual design puts the board
+first and keeps everything else neutral.
+
+**Decision:** restyle and re-lay-out the app; the engine, worker, search, encoding and game
+logic are unchanged, and so are their tests. Where the design and the app's tested
+behaviour disagree, the behaviour stays and the difference is listed here.
+
+- **Palette ("Stone & berry"), light and dark:** berry is the player and actions (primary
+  button, selections, the current move, focus, a light tint on the last move); teal is
+  chessnet (its arrow, the first move of the line it expects, its search progress, its
+  marker); red is check only; everything else is neutral. The tokens replace the old ones
+  in `tokens.css`; the theme follows the system unless chosen, resolved before paint.
+- **Type and icons:** Geist and Geist Mono (OFL 1.1) and Lucide icons (ISC; Feather's MIT),
+  all self-hosted, credited in About and in the bundled licence texts. Pieces stay Cburnett.
+- **Layout:** the board with coordinates outside it, a slim win/draw/loss bar beside it
+  (above it on phones; unlit before the first search; off in Settings), chessnet's bar
+  above (strength, thinking, `playouts / target` and a progress line) and yours below. The
+  side panel has two states: before a game (colour, strength with the time per move here,
+  Custom playouts, Start) and during one (moves with review, a typed-move field, chances and
+  the expected line, Undo / Flip / Resign, Rematch after the end). The rest is in the header
+  menu (a bottom sheet on phones): theme, PGN, FEN, engine info, Settings, About, links.
+- **Kept from the app where the design differs:** the strength list marks the preset that
+  is best for this device; the preset playouts and ratings stay per playout count (the
+  presets scale to the device, so per-preset ratings would mislead); the engine info keeps
+  the app's own explanation of a slower device (the presets search fewer playouts there, so
+  it plays a little weaker; it does not play the same moves more slowly), the WebGPU help
+  and the last move's search; Custom keeps the engine's bounds (32 to 20000 playouts); the
+  evaluation bar turns with the board; a screen-reader line confirms the next move's search.
+- **Dropped with the old design:** the "Slow here" tag, "Adaptive: coming soon", the Reduce
+  effects setting (the system's reduced-motion setting still applies), the device badge (in
+  Engine info now), the Play button of the move field (Enter plays), the game-over icon and
+  copy button.
+- **Styles test:** properties a stylesheet derives for one component (the board's size from
+  the window, the evaluation bar's stops from its data) count as defined, and `--progress`
+  (the search's and the download's progress) joins the values main.ts may set. Colours and
+  lengths still come only from the tokens.
+- **Contrast test:** the new pairs at AA in both themes, 3:1 for the focus ring and the
+  marks, and the engine's arrow measured over its halo on both square colours.

@@ -132,6 +132,22 @@ describe("the engine", () => {
     await expect(empty.go({ policy: true })).rejects.toThrow(/returned nothing/);
   });
 
+  test("a node limit bounds the tree, counting the visits reused from the last search", async () => {
+    const engine = new Engine(new UniformStub(), { batchSize: 8 });
+    // The limit is checked after each batch of 8 (a fresh root's first playout runs alone).
+    const first = await engine.go({ simulations: 200, nodes: 64 });
+    expect(first.playouts).toBe(65); // stopped at 65 root visits, long before its 200 playouts
+    expect(engine.mcts.root?.visits).toBe(65);
+    // The same position again: the tree is reused, so the limit leaves room for 40 more.
+    const second = await engine.go({ simulations: 200, nodes: 100 });
+    expect(second.playouts).toBe(40);
+    expect(engine.mcts.root?.visits).toBe(105);
+    // Already at the limit: the first batch still runs, so there is a move.
+    const third = await engine.go({ simulations: 200, nodes: 50 });
+    expect(third.playouts).toBe(8);
+    await expect(engine.go({ simulations: 10, nodes: 0 })).rejects.toThrow(/nodes must be positive/);
+  });
+
   test("a new game forgets the tree", async () => {
     const engine = new Engine(new UniformStub());
     await engine.go({ simulations: 20 });

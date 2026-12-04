@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
   panel that holds the game's setup before a game and its moves, chances and controls during
   one, and a header menu for the rest. Geist fonts and Lucide icons replace the retro ones.
   No new features; the Reduce effects setting gives way to the system's reduced-motion setting.
+- Custom playouts are capped per device: at most what fits in about 30 seconds a move at the
+  measured speed and in a memory budget for the search tree (6,144 playouts), with the
+  estimated time a move shown beside the value. Every search stops at that budget, counting
+  the tree reused from earlier moves. The strength list no longer marks a preset "best here".
 
 ## [1.1.0] - 2026-12-04
 

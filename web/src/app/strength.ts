@@ -24,7 +24,33 @@ export const PRESETS: readonly Preset[] = [
 
 /** Fewer playouts than this barely search. */
 export const MIN_SIMULATIONS = 32;
-export const MAX_CUSTOM_SIMULATIONS = 20_000;
+
+/** A Custom move takes at most about this long on the device (from its measured speed). */
+export const MAX_CUSTOM_SECONDS = 30;
+/**
+ * Bytes of the worker's heap per playout of the search tree, rounded up from the most
+ * `node --expose-gc bench/tree-memory.ts` measured (12.2 kB, in the widest position).
+ */
+export const TREE_BYTES_PER_PLAYOUT = 16 * 1024;
+/**
+ * The search tree's memory budget in the worker, well under what a phone gives a page (the
+ * evaluation cache, about 19 MB at its bound, and the network's runtime come on top).
+ */
+export const TREE_MEMORY_BUDGET = 96 * 1024 * 1024;
+/**
+ * The most root visits the tree may hold (6144), from the budget. Every search stops there,
+ * counting the visits reused from earlier moves, and Custom asks for no more.
+ */
+export const MAX_TREE_NODES = Math.floor(TREE_MEMORY_BUDGET / TREE_BYTES_PER_PLAYOUT);
+
+/**
+ * Custom's most playouts on a device that runs `rate` playouts per second: what fits in
+ * about `MAX_CUSTOM_SECONDS` a move and in the tree's memory budget (never below the minimum).
+ */
+export function maxCustomSimulations(rate: number): number {
+  const byTime = Math.floor(rate * MAX_CUSTOM_SECONDS);
+  return Math.max(MIN_SIMULATIONS, Math.min(MAX_TREE_NODES, byTime));
+}
 
 /** A preset's playouts on a device that runs `rate` playouts per second. */
 export function scaledSimulations(preset: Preset, rate: number): number {
@@ -35,7 +61,7 @@ export function scaledSimulations(preset: Preset, rate: number): number {
 
 /** The playouts per move a choice gives the engine (0 = the policy-safe move, no search). */
 export function simulationsFor(choice: PresetId, rate: number, custom: number): number {
-  if (choice === "custom") return Math.max(MIN_SIMULATIONS, Math.min(MAX_CUSTOM_SIMULATIONS, Math.round(custom)));
+  if (choice === "custom") return Math.max(MIN_SIMULATIONS, Math.min(maxCustomSimulations(rate), Math.round(custom)));
   const preset = PRESETS.find((p) => p.id === choice);
   if (preset === undefined) throw new RangeError(`unknown preset ${choice}`);
   return scaledSimulations(preset, rate);
@@ -173,15 +199,6 @@ export function shortSeconds(seconds: number): string {
   if (seconds === 0) return "instant";
   if (seconds < 0.1) return "<0.1 s";
   return `~${seconds < 10 ? seconds.toFixed(1).replace(/\.0$/, "") : Math.round(seconds)} s`;
-}
-
-/**
- * The preset marked "best for this device": the strongest one that plays its full playouts
- * within its time here (Normal when the device is too slow for any of them).
- */
-export function recommendedPreset(rate: number): Exclude<PresetId, "custom" | "instant"> {
-  const full = PRESETS.filter((p) => p.simulations > 0 && scaledSimulations(p, rate) === p.simulations);
-  return (full.at(-1)?.id ?? "normal") as Exclude<PresetId, "custom" | "instant">;
 }
 
 /** A move that takes longer than this is marked "slow here". */

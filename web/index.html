@@ -139,7 +139,8 @@
             <div id="presets" class="opts" role="radiogroup" aria-labelledby="strength-label"></div>
             <div id="custom-row" class="custom-row" hidden>
               <label for="custom" class="lbl lbl-strong">Playouts per move</label>
-              <input id="custom" class="field field-number" type="number" inputmode="numeric" min="32" max="20000" step="1" value="400" />
+              <input id="custom" class="field field-number" type="number" inputmode="numeric" min="32" step="1" value="400" aria-describedby="custom-time" />
+              <span id="custom-time" class="custom-time mono" aria-live="polite"></span>
             </div>
           </div>
           <button id="start" class="btn btn-primary btn-lg btn-block" type="button" disabled>Loading engine…</button>

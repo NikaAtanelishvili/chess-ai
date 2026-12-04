@@ -311,14 +311,6 @@ code {
 .opt:has(input:checked) .t {
   color: var(--accent-text);
 }
-.opt .best {
-  font-size: var(--text-sm);
-  color: var(--text-2);
-}
-.opt:has(input:checked) .best {
-  color: var(--accent-text);
-}
-
 /* Fields. */
 .field {
   font: inherit;
@@ -821,9 +813,14 @@ code {
 }
 .custom-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--eval-gap);
   padding-left: var(--border-strong);
+}
+.custom-time {
+  font-size: var(--text-sm);
+  color: var(--text-2);
 }
 .section-head {
   display: flex;

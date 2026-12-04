@@ -4,7 +4,7 @@ import { captures, formatBalance } from "../src/app/captured.ts";
 import { numberedLine } from "../src/app/line.ts";
 import { finalChances, percentages, SEGMENTS, segments, whiteView } from "../src/app/outcome.ts";
 import { fenAfter, lastMoveAt } from "../src/app/review.ts";
-import { meterLevel, recommendedPreset, SLOW_SECONDS, searchTiles, shortSeconds } from "../src/app/strength.ts";
+import { meterLevel, SLOW_SECONDS, searchTiles, shortSeconds } from "../src/app/strength.ts";
 import { type Piece, Position, START_FEN } from "../src/core/chess.ts";
 
 const piecesOf = (fen: string): Piece[] => {
@@ -47,14 +47,6 @@ describe("the presets' marks", () => {
     expect(shortSeconds(2)).toBe("~2 s");
     expect(shortSeconds(16.4)).toBe("~16 s");
     expect(SLOW_SECONDS).toBe(5);
-  });
-
-  test("the best preset is the strongest at full playouts, else Normal", () => {
-    expect(recommendedPreset(625)).toBe("max"); // 1600 in 2.6 s
-    expect(recommendedPreset(500)).toBe("strong"); // 800 in 1.6 s; 1600 would take 3.2 s
-    expect(recommendedPreset(420)).toBe("strong"); // 800 in 1.9 s
-    expect(recommendedPreset(380)).toBe("normal"); // Normal itself scaled down
-    expect(recommendedPreset(103)).toBe("normal"); // a slow processor: every preset scaled down
   });
 
   test("the meter grows with the playouts", () => {

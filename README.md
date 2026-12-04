@@ -12,11 +12,11 @@ install. The network and the search run on your own device, on the graphics card
 WebGPU or on the processor. (It is also on its
 [Hugging Face Space page](https://huggingface.co/spaces/nikaata007/chessnet).)
 
-> **Status:** `1.1.0`. The `base` network (10 residual blocks, 3.5M parameters) was trained
+> **Status:** `1.1.1`. The `base` network (10 residual blocks, 3.5M parameters) was trained
 > on 77M positions from games between players rated 2000 or more; it predicts the move
-> played 55% of the time on held-out games. 1.1.0 adds the browser app and publishes the
-> network and the training data on Hugging Face; the engine, its network and its moves are
-> unchanged from 1.0.0. The previous implementation is preserved under the `legacy-v0` tag;
+> played 55% of the time on held-out games. 1.1.0 added the browser app and published the
+> network and the training data on Hugging Face; 1.1.1 redesigns the app. The engine, its
+> network and its moves are unchanged from 1.0.0. The previous implementation is preserved under the `legacy-v0` tag;
 > [docs/AUDIT.md](docs/AUDIT.md) explains why it was replaced.
 
 ## Quickstart
@@ -102,7 +102,7 @@ take 1.5 to 2 s per move; 1,600 take about 4 s.
 2. Open **Engines** (bottom of the left sidebar), click **Add New** (in some versions a
    **+** button), choose the **Local** tab, click **Binary file**, and select
    the `chessnet-uci` path printed above. Save the engine, which is named
-   `chessnet 1.1.0`.
+   `chessnet 1.1.1`.
 3. To play: open a new tab with **+**, choose **Play Chess**, set the opponent to the
    engine **chessnet**, and limit it by **nodes** (for example 800), **time** or **depth**.
    Depth N means `10 x N^2` playouts: depth 9 is about the default 800, depth 20 is 4,000.

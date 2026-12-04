@@ -7,9 +7,10 @@ AlphaZero it is trained with supervised learning on rated human games from the
 terminal, in any UCI chess GUI, or in the browser, and the trained network is released with
 the code.
 
-**[Play it in your browser]({{SPACE_URL}})**: nothing to install. The network and the
-search run on your own device, on the graphics card with WebGPU or on the processor. (It is
-also on its [Hugging Face Space page](https://huggingface.co/spaces/nikaata007/chessnet).)
+**[Play it in your browser](https://nikaata007-chessnet.static.hf.space/)**: nothing to
+install. The network and the search run on your own device, on the graphics card with
+WebGPU or on the processor. (It is also on its
+[Hugging Face Space page](https://huggingface.co/spaces/nikaata007/chessnet).)
 
 > **Status:** `1.1.0`. The `base` network (10 residual blocks, 3.5M parameters) was trained
 > on 77M positions from games between players rated 2000 or more; it predicts the move
@@ -50,13 +51,14 @@ the packed shards, and Parquet files that any tool reads.
 
 ### In the browser
 
-Open **<{{SPACE_URL}}>**. The first visit downloads the network (7.3 MB, or 14.3 MB on
-graphics cards without half-precision shaders) and ONNX Runtime (15 to 29 MB), checks them
-against their SHA-256, and keeps them in the browser. It then measures the device's speed
-for a few seconds; later visits start in about 2 seconds. Strength presets
-(Instant, Normal, Strong, Max, Custom) show each move's playouts and expected time on
-this device. The badge says whether the engine runs on the GPU or the CPU, and "why?"
-explains it:
+Open **<https://nikaata007-chessnet.static.hf.space/>**. The first visit downloads the
+network (7.3 MB, or 14.3 MB on graphics cards without half-precision shaders) and ONNX
+Runtime (15 to 29 MB), checks them against their SHA-256, and keeps them in the browser.
+It then measures the device's speed for a few seconds; later visits start in 2 to 3
+seconds. Strength presets (Instant, Normal, Strong, Max, Custom) show each move's playouts
+and expected time on this device. While you play, the outcome card shows White's chances
+to win, draw and lose from the engine's last search, and the expected line. The badge says
+whether the engine runs on the GPU or the CPU, and "why?" explains it:
 
 - Chrome and Edge on Windows, macOS and ChromeOS use the GPU (WebGPU), at about 500 to
   600 playouts per second on a laptop's integrated graphics.

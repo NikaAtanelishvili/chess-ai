@@ -68,6 +68,16 @@ All notable changes to this project are documented here. The format follows
   processor. Software GPU renderers count as no GPU.
 - The Space shows the app full-screen under Hugging Face's mini header, and the page keeps
   clear of that header when it is framed. The About page links the app's own address.
+- The web app's new look: a retro console on notebook paper, in day and night themes that
+  follow the system by default. A sidebar (an icon rail on tablets, a drawer on phones) has
+  New game, Settings, About, the theme and links. The board sits in the console between
+  chessnet's bar (with a playout counter while it thinks) and yours (with your captures).
+  A PLAY tab chooses the colour and the strength before Start; a GAME tab shows the moves
+  (each can be reviewed), the engine's speed, this move, White's chances and the expected
+  line (whose first move the board draws as an arrow), and the controls. Settings switch
+  the arrow, the expected line, the coordinates and the effects. Rematch swaps colours.
+  The fonts (Press Start 2P, Silkscreen, VT323) and icons (pixelarticons) are served by
+  the app; the About page credits them, and the app ships their licence texts.
 
 ### Changed
 

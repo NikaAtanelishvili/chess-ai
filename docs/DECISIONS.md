@@ -1280,3 +1280,60 @@ adapter.
 `shader-f16`) ran the fp32 network on WebGPU and played a move. The badge, the panel and
 the console reported it, and Cache Storage held exactly the fp32 network and the WebGPU
 binary.
+
+## 2026-12-04: The web app's restyle, and where it differs from the design
+
+**Context.** The owner commissioned a UI design for the web app (retro console on notebook
+paper; desktop, tablet and phone screens in day and night themes, a component sheet, design
+tokens, an asset list). The design was made from a brief written before the app existed, so
+it disagrees with the app in places. The rule: the app's real, tested behaviour wins; the
+design wins on visual style.
+
+**Decision.** The tokens (`web/src/app/styles/tokens.css`) are the design's, under its
+names, plus size tokens for every length the components use (the styles test allows no
+other values); the board's colours and coordinates keep their previous token names as
+aliases. Assets are self-hosted: the latin subsets of Press Start 2P, Silkscreen and VT323
+(OFL 1.1, from Fontsource), 25 pixelarticons inlined as SVG symbols (MIT), and
+cm-chessboard's "Standard" pieces (CC BY-SA 3.0, Cburnett and Rfc1394), already in use.
+The board's markers and arrow head are chessnet's own sprites (plain squares and a
+triangle). `web/src/app/licenses.txt` holds every licence text, linked from the About page.
+
+Where the app differs from the design, and why:
+
+- **Evaluation:** the design shows win, draw and loss. The search keeps only the expected
+  outcome (win minus loss), so the bars show White's chances in two bands and the card
+  gives White's and Black's chances and the value. Showing W/D/L needs the engine to carry
+  the network's draw probability through the search: an engine change, left for later.
+- **Presets:** the design gives each preset fixed playouts (400, 800, 1600) and a time. The
+  app scales each preset's playouts to this device's measured speed (a move takes at most 1,
+  2 or 3 s), so each preset shows its playouts here and the time. "Best for this device" is
+  the strongest preset that plays its full playouts; on a slow processor, Normal. The custom
+  slider runs from 32 playouts (fewer barely search) to 3200.
+- **Speeds:** the PLAY tab gives the measured speed in playouts per second (the
+  calibration's unit); the engine card's Speed counts network evaluations only, and "This
+  move" gives the time, the playouts and how many came from memory (seen before, or a
+  finished game). The times per move do not update during play; the note says they are
+  measured on this device.
+- **Badge:** "GPU", "GPU, float32" or "CPU, N threads", as before; the "why?" panel keeps
+  the app's reason for the choice and its details, with the design's browser list. The
+  design's "same moves, just slower" is not true (the presets search less on a processor),
+  so the panel says so instead.
+- **Game over:** the design's dialog has Close, Rematch and Copy PGN; the app keeps New
+  game as well. Undo stays available after a checkmate (as before; only a resignation
+  cannot be taken back). Rematch swaps colours in the same starting position, as the design
+  and the original brief ask.
+- **Start:** the app no longer starts a game on load: the PLAY tab chooses the colour and
+  the strength, and Start begins. New game returns to the PLAY tab.
+- **About:** a dialog, as designed, with the measured ratings by playouts (the design's
+  per-preset placeholders cannot be filled: the presets scale with the device) and the
+  caveat; the long About page stays for the intervals and the method.
+- **Library limits:** the strength chip is a native select, styled as the design's list
+  where the browser supports customisable selects (Chromium) and drawn by the system
+  elsewhere. The arrow's ink outline is a hard drop shadow (cm-chessboard draws one line).
+  The promotion picker keeps cm-chessboard's layout; the rest of the board dims behind it.
+- **Dialogs** (settings, About, game over) are native modal dialogs, centred in the window
+  rather than over the console; they trap the focus and close with Escape.
+- **Captures:** a long list of captured pieces wraps inside your bar instead of running
+  over your name.
+- **Framed Space page:** on wide screens the page leaves room at the top for Hugging Face's
+  floating header; on phones the Start bar leaves the bottom-right corner for its button.

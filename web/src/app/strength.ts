@@ -138,3 +138,60 @@ export function saveCalibration(storage: Pick<Storage, "setItem"> | undefined, k
 
 /** A middlegame position whose search speed stands for a game's. */
 export const CALIBRATION_FEN = "r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PP3PPP/R1BQKB1R w KQ - 0 8";
+
+/**
+ * The engine card's two tiles for a search: the network's speed (as in `searchSummary`)
+ * and this move's time, playouts and playouts answered without the network ("from
+ * memory": positions seen before, or finished games).
+ */
+export function searchTiles(info: {
+  playouts: number;
+  evaluated: number;
+  seconds: number;
+  evaluatedPerSecond: number;
+}): {
+  speed: string;
+  speedUnit: string;
+  seconds: string;
+  detail: string;
+} {
+  const seconds = formatTime(info.seconds);
+  if (info.playouts === 0) {
+    return { speed: "–", speedUnit: "no search this move", seconds, detail: "no search: the network's first choice" };
+  }
+  const measured = info.evaluated >= MIN_EVALUATED_FOR_SPEED;
+  return {
+    speed: measured ? Math.round(info.evaluatedPerSecond).toLocaleString("en") : "–",
+    speedUnit: measured ? "positions/s (network)" : "too few new positions to measure",
+    seconds,
+    detail: `${formatPlayouts(info.playouts)} · ${(info.playouts - info.evaluated).toLocaleString("en")} from memory`,
+  };
+}
+
+/** "~1.4 s", "<0.1 s", "instant": a preset's time per move, short. */
+export function shortSeconds(seconds: number): string {
+  if (seconds === 0) return "instant";
+  if (seconds < 0.1) return "<0.1 s";
+  return `~${seconds < 10 ? seconds.toFixed(1).replace(/\.0$/, "") : Math.round(seconds)} s`;
+}
+
+/**
+ * The preset marked "best for this device": the strongest one that plays its full playouts
+ * within its time here (Normal when the device is too slow for any of them).
+ */
+export function recommendedPreset(rate: number): Exclude<PresetId, "custom" | "instant"> {
+  const full = PRESETS.filter((p) => p.simulations > 0 && scaledSimulations(p, rate) === p.simulations);
+  return (full.at(-1)?.id ?? "normal") as Exclude<PresetId, "custom" | "instant">;
+}
+
+/** A move that takes longer than this is marked "slow here". */
+export const SLOW_SECONDS = 5;
+
+/** The strength meter's lit bars (of 5) for a number of playouts. */
+export function meterLevel(simulations: number): number {
+  if (simulations === 0) return 1;
+  if (simulations < 200) return 2;
+  if (simulations < 600) return 3;
+  if (simulations < 1200) return 4;
+  return 5;
+}

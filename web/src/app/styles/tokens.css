@@ -1,114 +1,399 @@
 /*
  * Design tokens: every colour, font, size and spacing value of the app.
  *
- * The other stylesheets (app.css, board.css) use only these custom properties, and no
+ * The values come from the chessnet UI design ("retro console meets school notebook"). The
+ * other stylesheets (app.css, board.css) use only these custom properties, and no
  * TypeScript sets a style, so a restyle changes this file (and the board assets named in
  * theme.ts) without touching tested logic. test/styles.test.ts enforces both rules.
+ *
+ * Colour meanings (one each):
+ *   neutral = paper / console / teal (structure: sidebar, board frame, neutral headers)
+ *   mustard = YOU · selection · focus (player bar, selected tab and option, last move, focus ring)
+ *   berry   = CHESSNET, the engine (opponent bar, engine arrow, expected line, Engine header)
+ *   moss    = primary action
+ *   sky     = info / review (Moves header, the GPU badge, review buttons, "why?")
+ *   orange  = danger (Resign, check)
+ * Text on coloured fills uses --on-light or --on-dark, which do not change with the theme.
+ *
+ * Themes: [data-theme="light"|"dark"] on <html>; without it the system preference decides.
  */
 
-:root {
-  /* Colour, light theme */
-  --color-bg: #f6f5f2;
-  --color-fg: #1f1f1f;
-  --color-muted: #5d5d5d;
-  --color-panel: #ffffff;
-  --color-line: #d8d6d0;
-  --color-accent: #2f6f4f;
-  --color-accent-fg: #ffffff;
-  --color-danger: #b3261e;
-  --color-eval-white: #f2f2f2;
-  --color-eval-black: #2b2b2b;
-  --color-square-light: #ecdab9;
-  --color-square-dark: #c5a076;
-  --color-coordinate-on-light: #b5936d;
-  --color-coordinate-on-dark: #eeddbf;
-  --color-marker-frame: #000000;
-  --color-marker-last-move: #000000;
-  --opacity-marker-frame: 0.5;
-  --opacity-marker-last-move: 0.11;
-  --mix-overlay: 82%;
-  --mix-selected: 12%;
+/* Fonts: self-hosted latin subsets (SIL Open Font License 1.1; see ../licenses.txt). */
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("../fonts/press-start-2p-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Silkscreen";
+  src: url("../fonts/silkscreen-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Silkscreen";
+  src: url("../fonts/silkscreen-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "VT323";
+  src: url("../fonts/vt323-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* The evaluation bar's value (main.ts sets it), registered so that it can move in steps. */
+@property --white-chance {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 50;
+}
+
+/* ---- Colour: light theme ("Notebook day") ---------------------------------------------- */
+:root,
+[data-theme="light"] {
   color-scheme: light;
+  --paper: #f4ebdd;
+  --grid-line: #d3dee5;
+  --grid-line-major: #b7cad6;
 
-  /* Type */
-  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, monospace;
-  --font-size-body: 15px;
-  --line-height-body: 1.45;
-  --font-size-title: 1.25rem;
-  --font-size-icon: 1.2rem;
-  --font-size-heading: 0.85rem;
-  --font-size-about-heading: 1.1rem;
-  --font-size-small: 0.9rem;
-  --font-size-xsmall: 0.85rem;
-  --font-size-badge: 0.8rem;
-  --font-size-code: 0.8rem;
-  --font-size-coordinate: 7px; /* board SVG units */
-  --font-weight-strong: 600;
-  --letter-spacing-heading: 0.05em;
+  --ink: #1e2430;
+  --ink-muted: #4a5462;
+  --outline: #1e2430;
+  --shadow: #1e2430;
+  --on-dark: #f4ebdd;
+  --on-light: #1e2430;
 
-  /* Spacing */
-  --space-3xs: 0.1rem;
-  --space-2xs: 0.2rem;
-  --space-xs: 0.3rem;
-  --space-sm: 0.5rem;
-  --space-md: 0.75rem;
-  --space-lg: 1rem;
-  --space-xl: 1.25rem;
-  --space-2xl: 1.5rem;
+  --console: #e3d7bf;
+  --console-hi: #eee5d2;
+  --console-edge: #b8a88a;
+  --screen: #1f3b45;
+  --lcd: #9ed8a6;
 
-  /* Shape */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-pill: 999px;
-  --border-width: 1px;
-  --focus-width: 2px;
+  --teal: #1f4e5a;
+  --teal-deep: #173c46;
+  --teal-hover: #28606d;
+  --teal-ink-muted: #b5ccc8;
+  --tab-off: #6e9aa1;
+  --tab-off-ink: #1e2430;
+
+  --primary: #3b7329;
+  --primary-hi: #6bb04f;
+  --primary-hover: #336524;
+  --primary-ink: #f4ebdd;
+
+  --highlight: #e8b23a;
+  --highlight-tint: #f6e3b4;
+
+  --berry: #7e3370;
+  --berry-arrow: #a8418f;
+  --berry-tint: #f0e0ec;
+  --berry-ink: #7a2f66;
+
+  --sky: #7db9d3;
+  --sky-tint: #dcebf2;
+  --info: #245b75;
+
+  --accent: #b3421b;
+  --accent-hi: #d9572b;
+  --accent-hover: #9e3915;
+
+  --backdrop: rgba(30, 36, 48, 0.62);
+  --scanline: rgba(0, 0, 0, 0.06);
+
+  --board-light: #e9ddbf;
+  --board-dark: #47704f;
+  --eval-white: #f4ebdd;
+  --eval-draw: #8c949e;
+  --eval-black: #10161d;
+
+  /* Board markers: shapes, never colour alone. */
+  --marker-last-fill: rgba(232, 178, 58, 0.42);
+  --marker-check-fill: rgba(179, 66, 27, 0.38);
+  --marker-legal: rgba(30, 36, 48, 0.45);
+}
+
+/* ---- Colour: dark theme ("Notebook night") --------------------------------------------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #182027;
+  --grid-line: #222e37;
+  --grid-line-major: #2b3a45;
+
+  --ink: #ede4d3;
+  --ink-muted: #a3aab3;
+  --outline: #0b1014;
+  --shadow: #0b1014;
+  --on-dark: #f4ebdd;
+  --on-light: #1e2430;
+
+  --console: #263440;
+  --console-hi: #2e3e4c;
+  --console-edge: #3a5064;
+  --screen: #0f2229;
+  --lcd: #9ed8a6;
+
+  --teal: #1d5260;
+  --teal-deep: #153d48;
+  --teal-hover: #246474;
+  --teal-ink-muted: #b5ccc8;
+  --tab-off: #3e6a72;
+  --tab-off-ink: #f4ebdd;
+
+  --primary: #40782c;
+  --primary-hi: #6bb04f;
+  --primary-hover: #336524;
+  --primary-ink: #f4ebdd;
+
+  --highlight: #f0be4a;
+  --highlight-tint: #4a3e22;
+
+  --berry: #8a3c7b;
+  --berry-arrow: #c056a6;
+  --berry-tint: #362636;
+  --berry-ink: #e59ad0;
+
+  --sky: #6faecb;
+  --sky-tint: #1e3442;
+  --info: #8fc4dc;
+
+  --accent: #b8461e;
+  --accent-hi: #e0663a;
+  --accent-hover: #9e3915;
+
+  --backdrop: rgba(7, 10, 13, 0.7);
+  --scanline: rgba(0, 0, 0, 0.06);
+
+  --board-light: #d9ccaa;
+  --board-dark: #456b50;
+  --eval-white: #ede4d3;
+  --eval-draw: #7c8590;
+  --eval-black: #070a0d;
+
+  --marker-last-fill: rgba(240, 190, 74, 0.42);
+  --marker-check-fill: rgba(184, 70, 30, 0.42);
+  --marker-legal: rgba(30, 36, 48, 0.45);
+}
+
+/* No choice saved: the system decides (the same values as [data-theme="dark"]). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --paper: #182027;
+    --grid-line: #222e37;
+    --grid-line-major: #2b3a45;
+    --ink: #ede4d3;
+    --ink-muted: #a3aab3;
+    --outline: #0b1014;
+    --shadow: #0b1014;
+    --console: #263440;
+    --console-hi: #2e3e4c;
+    --console-edge: #3a5064;
+    --screen: #0f2229;
+    --teal: #1d5260;
+    --teal-deep: #153d48;
+    --teal-hover: #246474;
+    --tab-off: #3e6a72;
+    --tab-off-ink: #f4ebdd;
+    --primary: #40782c;
+    --highlight: #f0be4a;
+    --highlight-tint: #4a3e22;
+    --berry: #8a3c7b;
+    --berry-arrow: #c056a6;
+    --berry-tint: #362636;
+    --berry-ink: #e59ad0;
+    --sky: #6faecb;
+    --sky-tint: #1e3442;
+    --info: #8fc4dc;
+    --accent: #b8461e;
+    --accent-hi: #e0663a;
+    --backdrop: rgba(7, 10, 13, 0.7);
+    --board-light: #d9ccaa;
+    --board-dark: #456b50;
+    --eval-white: #ede4d3;
+    --eval-draw: #7c8590;
+    --eval-black: #070a0d;
+    --marker-last-fill: rgba(240, 190, 74, 0.42);
+    --marker-check-fill: rgba(184, 70, 30, 0.42);
+  }
+}
+
+/* ---- Type, space, shape, motion (both themes) ------------------------------------------ */
+:root {
+  --font-display: "Press Start 2P", monospace; /* large sizes only */
+  --font-label: "Silkscreen", "Courier New", monospace; /* labels, buttons, headings */
+  --font-body: "VT323", ui-monospace, "Cascadia Mono", monospace; /* body, moves, numbers (>= 18px) */
+
+  --text-2xs: 10px;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-btn-lg: 16px;
+  --text-body-sm: 18px;
+  --text-md: 20px;
+  --text-body: 21px;
+  --text-num: 22px;
+  --text-lg: 24px;
+  --text-over: 28px;
+  --text-xl: 32px;
+  --text-2xl: 48px;
+  --text-wordmark: 13px;
+  --text-loading: 20px;
+  --line-tight: 1;
+  --line-body: 1.15;
+  --weight-bold: 700;
+  --tracking-label: 0.04em;
+  --tracking-strip: 0.08em;
+  --tracking-display: 0.02em;
+
+  --grid: 24px; /* notebook square */
+  --grid-major: 120px; /* a stronger line every 5 squares */
+  --grid-hair: 1px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-1h: 6px;
+  --space-2h: 10px;
+  --space-3h: 14px;
+  --space-4h: 18px;
+
+  --border-w: 3px;
+  --border-thin: 2px;
+  --radius: 0;
+  --shadow-hard: 7px 7px 0 0 var(--shadow);
+  --shadow-btn: 5px 5px 0 0 var(--shadow);
+  --shadow-pressed: 2px 2px 0 0 var(--shadow);
+  --press-offset: 2px;
+  /* The stepped pixel outline: four hard edges, no rounded corner. */
+  --outline-px:
+    0 calc(-1 * var(--border-w)) 0 0 var(--outline), 0 var(--border-w) 0 0 var(--outline),
+    calc(-1 * var(--border-w)) 0 0 0 var(--outline), var(--border-w) 0 0 0 var(--outline);
+  --focus-w: 3px;
+  --focus-offset: 5px;
+  --focus-inset: 3px;
+  --opacity-disabled: 0.45;
+  --opacity-muted-field: 0.6;
+
+  --dur-fast: 100ms;
+  --dur: 150ms;
+  --ease-pixel: steps(2);
+  --dot-cycle: 0.9s;
+  --dot-delay-2: 0.3s;
+  --dot-delay-3: 0.6s;
+  --toast-in: 150ms;
 
   /* Layout */
-  --layout-max-width: 78rem;
-  --layout-panel-width: 22rem;
-  --layout-about-width: 44rem;
-  --layout-dialog-width: 34rem;
-  --layout-board-vertical-margin: 7rem;
-  --eval-width: 14px;
-  --moves-max-height: 12rem;
-  --moves-number-width: 2.2rem;
-  --progress-width: 16rem;
-  /* Room kept clear at the top right inside the Space page (its floating header). */
-  --framed-top-inset: 28rem;
+  --page-pad-top: 36px;
+  --page-pad-x: 24px;
+  --page-pad-bottom: 48px;
+  --page-gap: 40px;
+  --page-gap-tight: 24px;
+  --sidebar-w: 216px;
+  --sidebar-min-h: 960px;
+  --rail-w: 64px;
+  --drawer-w: 300px;
+  --console-w: 672px;
+  --console-pad: 18px;
+  --console-gap: 14px;
+  --screen-pad: 12px;
+  --panel-min: 360px;
+  --panel-max: 392px;
+  --panel-tablet: 320px;
+  --panel-gap: 22px;
+  --about-w: 760px;
+  --topbar-h: 56px;
 
-  /* Motion */
-  --duration-eval: 0.4s;
-}
+  /* Components */
+  --ico: 20px;
+  --ico-sm: 16px;
+  --ico-over: 48px;
+  --ico-piece: 28px;
+  --brand-mark: 32px;
+  --avatar: 36px;
+  --avatar-ico: 24px;
+  --control-h: 44px;
+  --control-h-sm: 36px;
+  --control-h-md: 40px;
+  --control-h-lg: 56px;
+  --control-h-tall: 64px;
+  --tab-h: 48px;
+  --seg-h: 40px;
+  --seg-h-lg: 48px;
+  --chip-h: 36px;
+  --preset-h: 52px;
+  --preset-radio: 14px;
+  --preset-radio-col: 20px;
+  --meter-bar: 5px;
+  --meter-h: 18px;
+  --meter-gap: 2px;
+  --theme-segs-w: 210px;
+  --time-col: 4ch;
+  --switch-w: 52px;
+  --switch-h: 28px;
+  --switch-knob: 20px;
+  --switch-inset: 4px;
+  --switch-travel: 24px;
+  --range-h: 12px;
+  --range-thumb-w: 16px;
+  --range-thumb-h: 24px;
+  --field-h: 40px;
+  --row-h: 30px;
+  --mv-h: 26px;
+  --move-num-col: 44px;
+  --movelist-h: 216px;
+  --movelist-h-mobile: 186px;
+  --tile-num: 32px;
+  --tile-line: 0.85;
+  --outcome-h: 18px;
+  --eval-w: 24px;
+  --eval-h-mobile: 10px;
+  --eval-segments: 24;
+  --eval-dir: to top; /* app.css turns it for a flipped board and for phones */
+  --eval-gap: 2px;
+  --eval-tick-w: 7px;
+  --eval-tick-h: 4px;
+  --eval-tick-left: 26px;
+  --vent-w: 40px;
+  --vent-h: 6px;
+  --screw: 8px;
+  --screw-inset: 6px;
+  --dot-size: 6px;
+  --captured-piece: 28px;
+  --loading-bar-h: 34px;
+  --loading-segments: 20;
+  --loading-pad: 40px;
+  --loading-gap: 22px;
+  --steps-mark: 3ch;
+  --popover-arrow: 12px;
+  --popover-arrow-left: 40px;
+  --browser-col: 112px;
+  --modal-w: 500px;
+  --modal-over-w: 460px;
+  --modal-about-w: 600px;
+  --toast-bottom: 24px;
+  --framed-top-inset: 64px; /* the Space page's floating header, top right */
+  --framed-bottom-inset: 72px; /* on phones it is a button at the bottom right */
+  --scan-line: 1px;
+  --scan-period: 3px;
 
-/* Colour, dark theme: chosen with the ◐ button, or by the system when none is chosen. */
-:root[data-theme="dark"] {
-  --color-bg: #17181a;
-  --color-fg: #e8e6e3;
-  --color-muted: #a5a29d;
-  --color-panel: #222326;
-  --color-line: #3a3b3f;
-  --color-accent: #5fb38a;
-  --color-accent-fg: #0d1f16;
-  --color-danger: #f2b8b5;
-  --color-eval-white: #e9e9e9;
-  --color-eval-black: #0e0e0e;
-  color-scheme: dark;
-}
+  /* The board's SVG units: 40 per square. */
+  --font-size-coordinate: 6px;
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --color-bg: #17181a;
-    --color-fg: #e8e6e3;
-    --color-muted: #a5a29d;
-    --color-panel: #222326;
-    --color-line: #3a3b3f;
-    --color-accent: #5fb38a;
-    --color-accent-fg: #0d1f16;
-    --color-danger: #f2b8b5;
-    --color-eval-white: #e9e9e9;
-    --color-eval-black: #0e0e0e;
-    color-scheme: dark;
-  }
+  /* Aliases kept from the previous theme's names (board.css). */
+  --color-square-light: var(--board-light);
+  --color-square-dark: var(--board-dark);
+  --color-coordinate-on-light: var(--on-light);
+  --color-coordinate-on-dark: var(--on-dark);
+
+  /* Breakpoints (documentation; media queries cannot read custom properties). */
+  --bp-tablet: 768px;
+  --bp-desktop: 1200px;
 }

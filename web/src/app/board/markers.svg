@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- chessnet's board markers for cm-chessboard: plain squares (MIT, part of chessnet).
+     A square is 40 units; colours come from board.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <title>chessnet board markers</title>
+  <!-- a filled square (last move, check) -->
+  <g id="markerSquare"><rect x="0" y="0" width="40" height="40"/></g>
+  <!-- a frame inside the square, about 4 px wide on a 72 px square (last move, selection) -->
+  <g id="markerFrame" fill="none"><rect x="1.1" y="1.1" width="37.8" height="37.8" stroke-width="2.2"/></g>
+  <!-- check: an orange frame inside an ink frame -->
+  <g id="markerCheck" fill="none">
+    <rect x="0.8" y="0.8" width="38.4" height="38.4" stroke-width="1.6" stroke="currentColor"/>
+    <rect x="2.9" y="2.9" width="34.2" height="34.2" stroke-width="2.6"/>
+  </g>
+  <!-- a legal move to an empty square: a centred square dot, 26% of the square -->
+  <g id="markerDot"><rect x="14.8" y="14.8" width="10.4" height="10.4"/></g>
+  <!-- a legal capture: a ring inside the square, about 5 px wide -->
+  <g id="markerBevel" fill="none"><rect x="1.4" y="1.4" width="37.2" height="37.2" stroke-width="2.8"/></g>
+</svg>

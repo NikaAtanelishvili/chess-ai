@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- chessnet's arrow head for cm-chessboard: a triangle (MIT, part of chessnet). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <title>chessnet arrow head</title>
+  <g id="arrowHead"><path d="M12 10 L30 20 L12 30 Z"/></g>
+</svg>

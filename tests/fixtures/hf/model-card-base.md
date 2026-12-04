@@ -213,7 +213,7 @@ Played in 2 runs: UCI_Elo 1500, 1700, 1900, 2100 and 2300 on 2026-11-27 (2 x Tes
 
 ## How to use
 
-With [chessnet](https://github.com/NikaAtanelishvili/chess-ai), which needs [uv](https://docs.astral.sh/uv/). `download-weights --source hf` needs chessnet ≥ 1.1. Until v1.1.0 is released, install chessnet from `main`, as below (`git clone` checks out `main`).
+With [chessnet](https://github.com/NikaAtanelishvili/chess-ai), which needs [uv](https://docs.astral.sh/uv/). `download-weights --source hf` needs chessnet ≥ 1.1.
 
 ```bash
 git clone https://github.com/NikaAtanelishvili/chess-ai && cd chess-ai

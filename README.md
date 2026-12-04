@@ -102,7 +102,7 @@ take 1.5 to 2 s per move; 1,600 take about 4 s.
 2. Open **Engines** (bottom of the left sidebar), click **Add New** (in some versions a
    **+** button), choose the **Local** tab, click **Binary file**, and select
    the `chessnet-uci` path printed above. Save the engine, which is named
-   `chessnet 1.0.0`.
+   `chessnet 1.1.0`.
 3. To play: open a new tab with **+**, choose **Play Chess**, set the opponent to the
    engine **chessnet**, and limit it by **nodes** (for example 800), **time** or **depth**.
    Depth N means `10 x N^2` playouts: depth 9 is about the default 800, depth 20 is 4,000.

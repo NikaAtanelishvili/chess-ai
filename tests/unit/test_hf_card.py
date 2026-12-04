@@ -98,8 +98,7 @@ def test_the_base_card_holds_every_required_value(sources: dict[str, CardSources
         "\n**Against a random mover** the policy scores well.\n",
         "| policy-safe vs random | 100 | 100 / 0 / 0 | 100.0% | ≥ +566 (perfect score, upper "
         "bound undefined) |",
-        "`download-weights --source hf` needs chessnet ≥ 1.1. Until v1.1.0 is released, "
-        "install chessnet from `main`",
+        "`download-weights --source hf` needs chessnet ≥ 1.1.\n",
         "(tag `v1.0.0` here and on GitHub). Tag `v1.1.0` holds the same weights and adds the "
         "browser app's fp16 export.",
         "| `model.fp16.onnx` | the same network in half precision (7.3 MB), the browser app's "
@@ -292,3 +291,15 @@ def test_the_onnx_example_runs_with_onnx_runtime(
     monkeypatch.chdir(tmp_path)
     exec(compile(ONNX_EXAMPLE, "example", "exec"), {"__name__": "example"})
     assert "v = " in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("version", "until_released"), [("1.0.0", True), ("1.1.0", False), ("1.2.0.dev1", False)]
+)
+def test_the_hub_note_points_to_main_until_1_1_is_released(
+    monkeypatch: pytest.MonkeyPatch, version: str, until_released: bool
+) -> None:
+    monkeypatch.setattr(card_module, "__version__", version)
+    note = card_module._hub_source_note()
+    assert note.startswith("`download-weights --source hf` needs chessnet ≥ 1.1.")
+    assert ("install chessnet from `main`" in note) is until_released

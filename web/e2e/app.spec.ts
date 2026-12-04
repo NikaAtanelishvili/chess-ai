@@ -160,10 +160,10 @@ test("typed moves, takeback, a game as Black and a FEN", async ({ page }) => {
   await expect(page.locator("#game-over-detail")).toHaveText("By checkmate. 1-0");
   await expect(page.locator("#rematch-note")).toHaveText("Rematch swaps colours: you play Black.");
   await page.locator("#rematch").click();
-  await expect(over).toBeHidden();
+  // chessnet, now White in the same position, moves first (here it has the same mate in
+  // one, so the dialog may come straight back: the closing is checked after a resignation).
   await expect(page.locator("#player-sub")).toHaveText("Black");
-  await expect(moveCells(page).nth(0)).not.toHaveText(""); // chessnet, now White, moves first
-  await expect(page.locator("#status")).toHaveText(/Your move|wins|Draw/);
+  await expect(moveCells(page).nth(0)).not.toHaveText("");
 });
 
 test("resigning ends the game; Rematch replaces Resign", async ({ page }) => {
@@ -178,6 +178,13 @@ test("resigning ends the game; Rematch replaces Resign", async ({ page }) => {
   await expect(page.locator("#resign")).toBeHidden();
   await expect(page.locator("#rematch-panel")).toBeVisible();
   await expect(page.locator("#engine-status")).toHaveText("Game over");
+  // Rematch closes the result and starts again from the start, colours swapped.
+  await page.locator("#rematch-panel").click();
+  await expect(page.locator("#player-sub")).toHaveText("Black");
+  await expect(moveCells(page).nth(0)).not.toHaveText("");
+  await expect(page.locator("#status")).toHaveText("Your move.");
+  await expect(page.locator("#game-over")).toBeHidden();
+  await expect(page.locator("#resign")).toBeVisible();
 });
 
 test("New game in the game-over dialog goes back to the PLAY tab", async ({ page }) => {

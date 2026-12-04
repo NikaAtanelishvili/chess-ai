@@ -1,10 +1,10 @@
 /**
- * The app: the board, the controls and the panels around a `Game`, with the engine in a
- * Web Worker. The player picks a colour and a strength on the PLAY tab and presses Start;
- * then moves by dragging, clicking, the keyboard (on the board, or typed in the move box);
- * the engine answers with the chosen strength, scaled to this device by a measurement on
- * the first visit. The GAME tab shows the moves (each one can be reviewed), what the
- * engine found and the game's controls.
+ * The app: the board, the player bars and the side panel around a `Game`, with the engine in
+ * a Web Worker. Before a game the panel chooses a colour and a strength; then the player
+ * moves by dragging, clicking, the keyboard (on the board, or typed in the move field), and
+ * the engine answers with the chosen strength, scaled to this device by a measurement on the
+ * first visit. During a game the panel shows the moves (each one can be reviewed), what the
+ * engine expects and the game's controls; the header menu holds the rest.
  */
 import "./styles/index.css";
 import { Chessboard, INPUT_EVENT_TYPE, type MoveInputEvent } from "cm-chessboard";
@@ -18,11 +18,11 @@ import type { GoOptions, SearchInfo } from "../engine/engine.ts";
 import type { Wdl } from "../engine/mcts.ts";
 import type { Ready } from "../engine/protocol.ts";
 import { MODELS } from "../models.ts";
-import { captures, formatBalance } from "./captured.ts";
+import { captures } from "./captured.ts";
 import { markFramed } from "./framed.ts";
 import { type Color, Game, outcomeMessage } from "./game.ts";
 import { numberedLine } from "./line.ts";
-import { finalChances, percentages, SEGMENTS, segments, whiteView } from "./outcome.ts";
+import { finalChances, percentages, whiteView } from "./outcome.ts";
 import { toPgn } from "./pgn.ts";
 import { fenAfter, lastMoveAt } from "./review.ts";
 import {
@@ -31,20 +31,17 @@ import {
   formatPlayouts,
   formatSeconds,
   loadCalibration,
+  MAX_CUSTOM_SIMULATIONS,
   MIN_SIMULATIONS,
-  meterLevel,
   PRESETS,
   type PresetId,
   recommendedPreset,
-  SLOW_SECONDS,
   saveCalibration,
   scaledSimulations,
-  searchSummary,
   searchTiles,
   secondsPerMove,
   shortSeconds,
   simulationsFor,
-  strengthHint,
 } from "./strength.ts";
 import {
   ARROW_HEAD,
@@ -56,6 +53,7 @@ import {
   PIECES_SPRITE,
 } from "./theme.ts";
 import { APP_VERSION } from "./version.ts";
+import { coordinates, memoryShare, overText, rematchLabel, resultLine, runningOn, threadsText } from "./view.ts";
 
 markFramed();
 
@@ -70,55 +68,48 @@ const storage = (() => {
 })();
 const root = document.documentElement;
 const COLOUR_NAME: Record<Color, string> = { w: "White", b: "Black" };
-/** The custom slider's range (the engine accepts more; the slider stops at 3200). */
-const CUSTOM_MAX = 3200;
+const phone = matchMedia("(max-width: 767px)");
 
-for (const use of document.querySelectorAll<SVGUseElement>("use[data-piece]")) {
-  use.setAttribute("href", `${PIECES_SPRITE}#${use.dataset.piece}`);
-}
-
-// --- theme, settings, sidebar ------------------------------------------------------------
+// --- theme and settings ------------------------------------------------------------------
 
 type ThemeChoice = "auto" | "light" | "dark";
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
 
 function applyTheme(choice: ThemeChoice, save = true): void {
-  if (choice === "auto") delete root.dataset.theme;
-  else root.dataset.theme = choice;
+  root.dataset.theme = choice === "auto" ? (systemDark.matches ? "dark" : "light") : choice;
   if (save) {
     if (choice === "auto") storage?.removeItem("chessnet.theme");
     else storage?.setItem("chessnet.theme", choice);
   }
-  for (const input of document.querySelectorAll<HTMLInputElement>("input[name=theme], input[name=theme-settings]")) {
+  for (const button of document.querySelectorAll<HTMLButtonElement>("button[data-theme-choice]")) {
+    button.setAttribute("aria-checked", String(button.dataset.themeChoice === choice));
+  }
+  for (const input of document.querySelectorAll<HTMLInputElement>("input[name=theme-settings]")) {
     input.checked = input.value === choice;
   }
-  const dark = choice === "dark" || (choice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-  $("theme-cycle")
-    .querySelector("use")
-    ?.setAttribute("href", dark ? "#i-moon" : "#i-sun");
-  $("theme-cycle").setAttribute("aria-label", `Theme: ${choice === "auto" ? "auto" : dark ? "night" : "day"}; change`);
 }
 const savedTheme = storage?.getItem("chessnet.theme");
 let theme: ThemeChoice = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "auto";
 applyTheme(theme, false);
-for (const input of document.querySelectorAll<HTMLInputElement>("input[name=theme], input[name=theme-settings]")) {
+systemDark.addEventListener("change", () => {
+  if (theme === "auto") applyTheme(theme, false);
+});
+for (const button of document.querySelectorAll<HTMLButtonElement>("button[data-theme-choice]")) {
+  button.addEventListener("click", () => {
+    theme = button.dataset.themeChoice as ThemeChoice;
+    applyTheme(theme);
+  });
+}
+for (const input of document.querySelectorAll<HTMLInputElement>("input[name=theme-settings]")) {
   input.addEventListener("change", () => {
     theme = input.value as ThemeChoice;
     applyTheme(theme);
   });
 }
-$("theme-cycle").addEventListener("click", () => {
-  theme = theme === "auto" ? "light" : theme === "light" ? "dark" : "auto";
-  applyTheme(theme);
-});
 
-type Setting = "arrow" | "line" | "coords" | "reduce";
+type Setting = "eval" | "arrow" | "line" | "coords";
 const settings: Record<Setting, boolean> = (() => {
-  const defaults = {
-    arrow: true,
-    line: true,
-    coords: true,
-    reduce: matchMedia("(prefers-reduced-motion: reduce)").matches,
-  };
+  const defaults = { eval: true, arrow: true, line: true, coords: true };
   try {
     return { ...defaults, ...JSON.parse(storage?.getItem("chessnet.settings") ?? "{}") };
   } catch {
@@ -126,9 +117,9 @@ const settings: Record<Setting, boolean> = (() => {
   }
 })();
 function applySettings(): void {
+  root.dataset.eval = settings.eval ? "on" : "off";
   root.dataset.line = settings.line ? "on" : "off";
   root.dataset.coords = settings.coords ? "on" : "off";
-  root.dataset.reduce = String(settings.reduce);
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-setting]")) {
     button.setAttribute("aria-checked", String(settings[button.dataset.setting as Setting]));
   }
@@ -147,50 +138,59 @@ for (const button of document.querySelectorAll<HTMLButtonElement>("[data-setting
   });
 }
 
-function setCollapsed(collapsed: boolean, save = true): void {
-  root.dataset.collapsed = String(collapsed);
-  $("collapse").setAttribute("aria-expanded", String(!collapsed));
-  $("collapse").setAttribute("aria-label", collapsed ? "Expand the sidebar" : "Collapse the sidebar");
-  if (save) storage?.setItem("chessnet.sidebar", collapsed ? "collapsed" : "expanded");
-}
-const savedSidebar = storage?.getItem("chessnet.sidebar");
-setCollapsed(savedSidebar ? savedSidebar === "collapsed" : window.innerWidth < 1200, false);
-$("collapse").addEventListener("click", () => setCollapsed(root.dataset.collapsed !== "true"));
+// --- the header menu ---------------------------------------------------------------------
 
-// The drawer (phones): the sidebar slides in over the page.
-function setDrawer(open: boolean): void {
-  const sidebar = $("sidebar");
-  if (open === (sidebar.dataset.open === "true")) return;
-  sidebar.dataset.open = String(open);
-  $("drawer-backdrop").hidden = !open;
+const menuItems = () =>
+  [...$("menu-panel").querySelectorAll<HTMLElement>("[role=menuitem], [role=menuitemradio]")].filter(
+    (item) => item.offsetParent !== null,
+  );
+
+function setMenu(open: boolean, focusButton = true): void {
+  const panel = $("menu-panel");
+  if (open === !panel.hidden) return;
+  panel.hidden = !open;
+  $("menu-scrim").hidden = !open || !phone.matches;
   $("menu").setAttribute("aria-expanded", String(open));
-  if (open) $<HTMLButtonElement>("new-game").focus();
-  else $<HTMLButtonElement>("menu").focus();
+  if (open) menuItems()[0]?.focus();
+  else if (focusButton) $("menu").focus();
 }
-$("menu").addEventListener("click", () => setDrawer(true));
-$("drawer-close").addEventListener("click", () => setDrawer(false));
-$("drawer-backdrop").addEventListener("click", () => setDrawer(false));
-document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape") return;
-  if ($("sidebar").dataset.open === "true") setDrawer(false);
-  if (!$("why-dialog").hidden) showWhy(false);
+$("menu").addEventListener("click", () => setMenu($("menu-panel").hidden !== false));
+$("menu-scrim").addEventListener("click", () => setMenu(false));
+$("menu-panel").addEventListener("keydown", (event) => {
+  const items = menuItems();
+  const index = items.indexOf(document.activeElement as HTMLElement);
+  const next: Record<string, number> = {
+    ArrowDown: (index + 1) % items.length,
+    ArrowUp: (index - 1 + items.length) % items.length,
+    Home: 0,
+    End: items.length - 1,
+  };
+  if (event.key in next) {
+    event.preventDefault();
+    items[next[event.key] as number]?.focus();
+  } else if (event.key === "Escape") {
+    event.preventDefault();
+    setMenu(false);
+  } else if (event.key === "Tab") setMenu(false, false);
 });
-const closeDrawer = () => {
-  if ($("sidebar").dataset.open === "true") setDrawer(false);
-};
-
-// Dialogs: Settings and About (native modal dialogs: focus stays inside, Esc closes, and
-// focus returns to the opener).
-function openDialog(dialog: HTMLDialogElement, opener: HTMLElement): void {
-  closeDrawer();
-  dialog.showModal();
-  opener.setAttribute("aria-expanded", "true");
-  dialog.addEventListener("close", () => opener.setAttribute("aria-expanded", "false"), { once: true });
+// A menu action closes the menu (the theme's choices keep it open).
+for (const item of $("menu-panel").querySelectorAll<HTMLElement>("[role=menuitem]")) {
+  item.addEventListener("click", () => setMenu(false, false));
 }
-$("open-settings").addEventListener("click", () =>
-  openDialog($<HTMLDialogElement>("settings-dialog"), $("open-settings")),
-);
-$("open-about").addEventListener("click", () => openDialog($<HTMLDialogElement>("about-dialog"), $("open-about")));
+
+// Dialogs: native modal dialogs (focus stays inside, Esc closes). The menu that opened one
+// is gone by then, so the focus returns to the menu button.
+function openDialog(dialog: HTMLDialogElement): void {
+  dialog.showModal();
+  dialog.addEventListener("close", () => $("menu").focus(), { once: true });
+}
+$("open-settings").addEventListener("click", () => openDialog($<HTMLDialogElement>("settings-dialog")));
+$("open-about").addEventListener("click", () => openDialog($<HTMLDialogElement>("about-dialog")));
+$("open-engine").addEventListener("click", () => openDialog($<HTMLDialogElement>("engine-dialog")));
+$("open-fen").addEventListener("click", () => {
+  fieldError($<HTMLInputElement>("fen"), $("fen-error"), null);
+  openDialog($<HTMLDialogElement>("fen-dialog"));
+});
 for (const button of document.querySelectorAll<HTMLButtonElement>("dialog [data-close]")) {
   button.addEventListener("click", () => button.closest("dialog")?.close());
 }
@@ -209,9 +209,11 @@ function toast(message: string): void {
 // --- state -------------------------------------------------------------------------------
 
 let game = new Game("w");
-/** Choosing the next game (the PLAY tab) or playing one. */
+/** Choosing the next game (the panel before a game) or playing one. */
 let phase: "setup" | "playing" = "setup";
 let ready: Ready | null = null;
+/** True while the first visit measures this device. */
+let measuring = false;
 /** Measured playouts per second on this device. */
 let rate = 0;
 let preset: PresetId = (storage?.getItem("chessnet.preset") as PresetId | null) ?? "normal";
@@ -248,6 +250,17 @@ const board: Chessboard = new Chessboard($("board"), {
 });
 applySettings();
 
+/** The board's orientation, with the coordinates and the evaluation bar that follow it. */
+function orient(color: Color, animated = false): void {
+  void board.setOrientation(color, animated);
+  const labels = coordinates(color);
+  const span = (text: string) => Object.assign(document.createElement("span"), { textContent: text });
+  $("ranks").replaceChildren(...labels.ranks.map(span));
+  $("files").replaceChildren(...labels.files.map(span));
+  document.querySelector(".eval")?.setAttribute("data-flipped", String(color === "b"));
+}
+orient("w");
+
 function onBoardInput(event: MoveInputEvent): boolean | undefined {
   if (event.type === INPUT_EVENT_TYPE.movingOverSquare) return undefined;
   if (event.type !== INPUT_EVENT_TYPE.moveInputFinished) board.removeLegalMovesMarkers();
@@ -276,6 +289,7 @@ function onBoardInput(event: MoveInputEvent): boolean | undefined {
 // --- rendering ---------------------------------------------------------------------------
 
 const reviewing = () => viewPly !== null && viewPly < game.moves.length;
+const other = (color: Color): Color => (color === "w" ? "b" : "w");
 
 function piecesOf(position: Position): Piece[] {
   const pieces: Piece[] = [];
@@ -295,16 +309,9 @@ function render(animated = true): void {
   const ply = viewPly ?? game.moves.length;
   const shown = reviewing() ? Position.fromFen(fenAfter(game.startFen, game.moves, ply)) : game.position;
   void board.setPosition(shown.fen(), animated);
-  for (const kind of [MARKERS.lastMove, MARKERS.lastMoveFrame, MARKERS.check, MARKERS.checkFrame]) {
-    board.removeMarkers(kind);
-  }
+  for (const kind of [MARKERS.lastMove, MARKERS.check, MARKERS.checkFrame]) board.removeMarkers(kind);
   const last = lastMoveAt(game.moves, ply);
-  if (last) {
-    for (const square of [last.from, last.to]) {
-      board.addMarker(MARKERS.lastMove, square);
-      board.addMarker(MARKERS.lastMoveFrame, square);
-    }
-  }
+  if (last) for (const square of [last.from, last.to]) board.addMarker(MARKERS.lastMove, square);
   const king = shown.isCheck() ? kingSquare(shown, shown.turn) : undefined;
   if (king) {
     board.addMarker(MARKERS.check, king);
@@ -318,6 +325,8 @@ function render(animated = true): void {
     if (input !== null) board.enableMoveInput(onBoardInput, input);
     inputColour = input;
   }
+  $("panel-play").hidden = phase !== "setup";
+  $("panel-game").hidden = phase === "setup";
   renderMoves();
   renderStatus();
   renderBars(shown);
@@ -329,17 +338,10 @@ function render(animated = true): void {
   $<HTMLButtonElement>("resign").hidden = over;
   $<HTMLButtonElement>("resign").disabled = busy || over;
   $<HTMLButtonElement>("rematch-panel").hidden = !over;
+  $("line-block").hidden = over; // the game is over: nothing more to expect
   $<HTMLButtonElement>("start").disabled = !ready;
-  $("start").textContent = ready ? "Press start" : "Loading…";
-  $("start-note").textContent = ready
-    ? "The times per move are measured on this device."
-    : "Start unlocks once the engine is ready.";
-  const input$ = $<HTMLInputElement>("move-input");
-  input$.disabled = !canMove;
-  input$.placeholder = canMove ? "e.g. e4, Nf3, O-O" : "e4 · Nf3 · O-O";
-  ($("move-form").querySelector("button") as HTMLButtonElement).disabled = !canMove;
-  $("engine-meta").textContent = thinking ? "Thinking" : "Idle";
-  $("move-label").textContent = over ? "Last move" : "This move";
+  $("start").textContent = ready ? "Start game" : "Loading engine…";
+  $<HTMLInputElement>("move-input").disabled = !canMove;
   announceOutcome();
 }
 
@@ -349,28 +351,17 @@ function announceOutcome(): void {
   const outcome = game.outcome;
   if (outcome === null || announced === game || !ready) return;
   announced = game;
-  const { title, detail } = outcomeMessage(outcome, game.player);
+  const { title, reason } = overText(outcome, game.player, game.moves.length, game.position.fullmoveNumber);
   const dialog = $<HTMLDialogElement>("game-over");
-  const draw = outcome.result === "1/2-1/2";
-  const won = !draw && title === "You win";
-  dialog.dataset.result = draw ? "draw" : won ? "win" : "loss";
-  $("game-over-icon").setAttribute("href", draw ? "#i-chess" : won ? "#i-trophy" : "#i-robot-face");
-  // A draw's reason is too long for the banner: "Draw" there, the reason underneath.
-  $("game-over-title").textContent = draw ? "Draw" : title;
-  $("game-over-detail").textContent = draw
-    ? `${outcome.reason.charAt(0).toUpperCase()}${outcome.reason.slice(1)}. ${outcome.result}`
-    : detail;
-  const moves = Math.ceil(game.moves.length / 2);
-  $("game-over-meta").textContent =
-    `You played ${COLOUR_NAME[game.player]} · chessnet on ${presetLabel()} · ${moves} move${moves === 1 ? "" : "s"}`;
-  $("rematch-note").textContent = `Rematch swaps colours: you play ${COLOUR_NAME[other(game.player)]}.`;
+  dialog.dataset.result = outcome.result === "1/2-1/2" ? "draw" : title === "You win" ? "win" : "loss";
+  $("game-over-title").textContent = title;
+  $("game-over-detail").textContent = reason;
+  $("rematch").textContent = rematchLabel(game.player);
   if (!dialog.open) dialog.showModal();
 }
 
-const other = (color: Color): Color => (color === "w" ? "b" : "w");
-
 function presetLabel(): string {
-  if (preset === "custom") return `Custom ${simulationsFor("custom", rate, customValue())}`;
+  if (preset === "custom") return `Custom · ${simulationsFor("custom", rate, customValue()).toLocaleString("en")}`;
   return PRESETS.find((p) => p.id === preset)?.label ?? "Normal";
 }
 
@@ -417,16 +408,19 @@ function renderMoves(): void {
     number++;
   }
   const outcome = game.outcome;
-  $("result").hidden = outcome === null;
-  if (outcome) $("result").textContent = `${outcome.result} · ${outcome.reason}`;
-  $("moves-meta").textContent = `Move ${game.position.fullmoveNumber}`;
+  const result = $("result");
+  result.hidden = outcome === null;
+  if (outcome) {
+    const line = resultLine(outcome, game.player);
+    const score = Object.assign(document.createElement("span"), { className: "mono", textContent: line.score });
+    const reason = Object.assign(document.createElement("span"), { className: "muted", textContent: line.reason });
+    result.replaceChildren(score, " ", reason);
+  }
+  $<HTMLButtonElement>("first").disabled = current === 0;
   $<HTMLButtonElement>("prev").disabled = current === 0;
   $<HTMLButtonElement>("next").disabled = !reviewing();
-  $("review-note").textContent = reviewing()
-    ? `Reviewing ${current} of ${game.moves.length}`
-    : outcome
-      ? "Final position"
-      : "Live";
+  $<HTMLButtonElement>("last").disabled = !reviewing();
+  $("review-note").textContent = reviewing() ? `Reviewing ${current} of ${game.moves.length}` : "";
   const box = $("move-list");
   const active = list.querySelector('[aria-current="step"]');
   if (reviewing() && active) active.scrollIntoView({ block: "nearest" });
@@ -439,13 +433,21 @@ function review(ply: number): void {
   viewPly = ply >= last ? null : Math.max(0, ply);
   render(false);
 }
-$("prev").addEventListener("click", () => review((viewPly ?? game.moves.length) - 1));
-$("next").addEventListener("click", () => review((viewPly ?? game.moves.length) + 1));
+const viewing = () => viewPly ?? game.moves.length;
+$("first").addEventListener("click", () => review(0));
+$("prev").addEventListener("click", () => review(viewing() - 1));
+$("next").addEventListener("click", () => review(viewing() + 1));
+$("last").addEventListener("click", () => review(game.moves.length));
 $("move-list").addEventListener("keydown", (event) => {
-  if (event.key === "ArrowLeft") review((viewPly ?? game.moves.length) - 1);
-  else if (event.key === "ArrowRight") review((viewPly ?? game.moves.length) + 1);
-  else return;
+  const to: Record<string, number> = {
+    ArrowLeft: viewing() - 1,
+    ArrowRight: viewing() + 1,
+    Home: 0,
+    End: game.moves.length,
+  };
+  if (!(event.key in to)) return;
   event.preventDefault();
+  review(to[event.key] as number);
 });
 
 function renderStatus(): void {
@@ -462,34 +464,18 @@ function renderStatus(): void {
   $("status").textContent = text;
 }
 
-/** The bars above and below the board: who plays what, the engine's state, the captures. */
-function renderBars(shown: Position): void {
-  const engineSide = other(game.player);
-  let state: string;
-  if (!ready) state = rate === 0 && $("step-measure").dataset.state === "active" ? "Measuring" : "Loading";
-  else if (phase === "setup") state = "Ready";
-  else if (game.outcome) state = "Game over";
-  else if (thinking) state = "Thinking";
-  else state = "Waiting";
-  $("engine-status").textContent = state;
-  $("dots").hidden = !thinking;
-  $("counter").hidden = !thinking || !running;
-  $("opponent-sub").textContent = !ready
-    ? "Booting"
-    : phase === "setup"
-      ? `Strength: ${presetLabel()}`
-      : `${COLOUR_NAME[engineSide]} · ${presetLabel()}`;
-  $("player-sub").textContent = COLOUR_NAME[phase === "setup" ? chosenColourPreview() : game.player];
-  const taken = captures(piecesOf(shown), game.player);
-  $("captured-wrap").hidden = phase === "setup" || !ready;
-  const box = $("captured");
-  box.replaceChildren(
+const PIECE_NAME: Record<string, string> = { q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
+
+/** One side's captured pieces, and its material lead (shown by the side that leads). */
+function showCaptures(wrap: string, pieces: string, material: string, taken: ReturnType<typeof captures>): void {
+  $(pieces).replaceChildren(
     ...taken.byPlayer.map((piece) => {
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("role", "img");
+      svg.setAttribute("viewBox", "0 0 40 40");
       svg.setAttribute(
         "aria-label",
-        `${COLOUR_NAME[piece.charAt(0) as Color].toLowerCase()} ${PIECE_NAME[piece.charAt(1)]}`,
+        `captured ${COLOUR_NAME[piece.charAt(0) as Color].toLowerCase()} ${PIECE_NAME[piece.charAt(1)]}`,
       );
       const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
       use.setAttribute("href", `${PIECES_SPRITE}#${piece}`);
@@ -497,13 +483,35 @@ function renderBars(shown: Position): void {
       return svg;
     }),
   );
-  box.hidden = taken.byPlayer.length === 0;
-  $("material").textContent = formatBalance(taken.balance);
-  $("material").setAttribute("aria-label", `Material: ${taken.balance === 0 ? "level" : formatBalance(taken.balance)}`);
+  $(material).textContent = taken.balance > 0 ? `+${taken.balance}` : "";
+  $(material).setAttribute("aria-label", taken.balance > 0 ? `ahead by ${taken.balance}` : "");
+  $(wrap).hidden = phase === "setup" || !ready || (taken.byPlayer.length === 0 && taken.balance <= 0);
 }
-const PIECE_NAME: Record<string, string> = { q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
 
-/** The colour the PLAY tab has chosen (Random shows White until the game starts). */
+/** The bars above and below the board: who plays what, the engine's state, the captures. */
+function renderBars(shown: Position): void {
+  let state: string;
+  if (!ready) state = measuring ? "Measuring" : "Loading";
+  else if (phase === "setup") state = "Ready";
+  else if (game.outcome) state = "Game over";
+  else if (thinking) state = "Thinking";
+  else state = "Waiting";
+  $("engine-status").textContent = state;
+  // Loading, Ready and Waiting are said to screen readers only (the loading card shows the
+  // loading); the bar stays quiet.
+  $("engine-status").dataset.quiet = String(["Loading", "Measuring", "Ready", "Waiting"].includes(state));
+  $("dots").hidden = !thinking;
+  $("counter").hidden = !thinking || !running;
+  $("progress").dataset.active = String(thinking && Boolean(running));
+  $("strength-name").textContent = presetLabel();
+  $("strength-button").setAttribute("aria-label", `Strength: ${presetLabel()}. Change strength`);
+  $("player-sub").textContent = COLOUR_NAME[phase === "setup" ? chosenColourPreview() : game.player];
+  const pieces = piecesOf(shown);
+  showCaptures("captured-wrap", "captured", "material", captures(pieces, game.player));
+  showCaptures("engine-captured", "engine-pieces", "engine-material", captures(pieces, other(game.player)));
+}
+
+/** The colour chosen before the game (Random shows White until the game starts). */
 function chosenColourPreview(): Color {
   const choice = document.querySelector<HTMLInputElement>("input[name=colour]:checked")?.value;
   return choice === "b" ? "b" : "w";
@@ -513,21 +521,21 @@ function chosenColourPreview(): Color {
 let searchedChances: Wdl | null = null;
 
 /**
- * The outcome card and the evaluation bar, from White's view: the chances are data (custom
- * properties, the ARIA value, the numbers); CSS draws them.
+ * The evaluation bar and the engine section's chances, from White's view: the chances are
+ * data (custom properties, the ARIA value, the numbers); CSS draws them.
  */
 function showChances(wdl: Wdl | null): void {
   const meter = document.querySelector(".eval") as HTMLElement;
   const card = document.querySelector(".outcome") as HTMLElement;
   meter.dataset.empty = card.dataset.empty = String(wdl === null);
   const [win, draw, loss] = wdl === null ? [0, 0, 0] : percentages(wdl);
-  // The bars move in steps of one of their segments.
-  const filled = segments([win, draw, loss]);
-  root.style.setProperty("--white-chance", String((filled.white * 100) / SEGMENTS));
-  root.style.setProperty("--draw-chance", String((filled.draw * 100) / SEGMENTS));
+  root.style.setProperty("--white-chance", String(win));
+  root.style.setProperty("--draw-chance", String(draw));
   meter.setAttribute("aria-valuenow", String(win));
   const label =
-    wdl === null ? "White's chances: not measured yet" : `White wins ${win}%, draw ${draw}%, Black wins ${loss}%`;
+    wdl === null
+      ? "Evaluation appears after chessnet has searched"
+      : `White wins ${win}%, draw ${draw}%, Black wins ${loss}%`;
   meter.setAttribute("aria-valuetext", label);
   meter.title = label;
   $("chance-white").textContent = wdl === null ? "–" : `${win}%`;
@@ -549,36 +557,38 @@ function showInfo(info: SearchInfo, engineSide: Color, final: boolean): void {
     pv.replaceChildren(
       ...numberedLine(info.pvSan, searchFrom.fullmove, searchFrom.turn).flatMap((move, i) => {
         const parts: (string | HTMLElement)[] = [];
-        if (move.number) parts.push(`${move.number} `);
         if (i === 0) {
           const first = document.createElement("span");
           first.className = "first";
-          first.textContent = move.san;
+          first.textContent = move.number ? `${move.number} ${move.san}` : move.san;
           parts.push(first);
-        } else parts.push(move.san);
+        } else parts.push(move.number ? `${move.number} ${move.san}` : move.san);
         parts.push(" ");
         return parts;
       }),
     );
   }
   const tiles = searchTiles(info);
-  $("speed-num").textContent = tiles.speed;
-  $("speed-unit").textContent = tiles.speedUnit;
-  $("move-secs").textContent = tiles.seconds;
+  $("speed-num").textContent = tiles.speed === "–" ? tiles.speedUnit : `${tiles.speed} positions/s`;
+  $("search-speed").textContent =
+    info.playouts > 0 ? `${Math.round(info.playoutsPerSecond).toLocaleString("en")} playouts/s` : "–";
+  $("memory").textContent = memoryShare(info.playouts, info.evaluated);
   $("move-detail").textContent = tiles.detail;
-  const summary = searchSummary(info);
-  $("speed").title = `Speed: ${summary.speed}. Positions the network evaluated per second: this device's speed.`;
-  $("this-move").title = `This move: ${summary.move}.`;
-  if (running) $("counter").textContent = `${info.playouts.toLocaleString("en")}/${running.toLocaleString("en")}`;
+  $("move-secs").textContent = `· ${tiles.seconds}`;
+  if (running) {
+    $("counter").textContent = `${info.playouts.toLocaleString("en")} / ${running.toLocaleString("en")}`;
+    $("progress").style.setProperty("--progress", String(Math.min(100, (100 * info.playouts) / running)));
+  }
   board.removeArrows();
   const plan = info.pv[0];
   if (!final && settings.arrow && plan) board.addArrow(ENGINE_ARROW, plan.slice(0, 2), plan.slice(2, 4));
 }
 
 function clearInfo(): void {
-  for (const id of ["pv", "speed-num", "move-secs"]) $(id).textContent = "–";
-  $("move-detail").textContent = "";
-  $("speed-unit").textContent = "positions/s (network)";
+  $("pv").textContent = "–";
+  for (const id of ["speed-num", "memory", "move-detail"]) $(id).textContent = "–";
+  $("move-secs").textContent = "";
+  $("search-speed").textContent = rate > 0 ? `${Math.round(rate).toLocaleString("en")} playouts/s (measured)` : "–";
   searchedChances = null;
   showChances(null);
   board.removeArrows();
@@ -586,13 +596,9 @@ function clearInfo(): void {
 
 // --- strength ----------------------------------------------------------------------------
 
-function normalSimulations(): number {
-  return scaledSimulations(PRESETS[1] as (typeof PRESETS)[number], rate);
-}
-
 function customValue(): number {
   const value = Number($<HTMLInputElement>("custom").value);
-  return Number.isFinite(value) ? value : 400;
+  return Number.isFinite(value) && value > 0 ? value : 400;
 }
 
 function chosenSimulations(): number {
@@ -611,122 +617,128 @@ function setPreset(choice: PresetId): void {
   renderBars(game.position);
 }
 
+/** A preset's time per move on this device: "instant", "~1 s", or "–" until measured. */
 function presetTime(simulations: number): string {
-  if (simulations === 0) return "<0.1 s";
-  return rate > 0 ? shortSeconds(secondsPerMove(simulations, rate)) : "…";
+  if (rate === 0) return "–"; // not measured yet
+  if (simulations === 0) return "instant";
+  return rate > 0 ? shortSeconds(secondsPerMove(simulations, rate)) : "–";
+}
+
+/** The strength choices: the presets scaled to this device, then Custom. */
+function strengthChoices(): { id: PresetId; label: string; simulations: number }[] {
+  return [
+    ...PRESETS.map((p) => ({ id: p.id, label: p.label, simulations: scaledSimulations(p, rate) })),
+    { id: "custom" as PresetId, label: "Custom", simulations: simulationsFor("custom", rate, customValue()) },
+  ];
 }
 
 function renderPresets(): void {
-  const fieldset = $("presets");
-  for (const label of fieldset.querySelectorAll("label")) label.remove();
+  const group = $("presets");
   const best = rate > 0 ? recommendedPreset(rate) : null;
-  const choices: { id: PresetId | "adaptive"; label: string; simulations: number; desc: string }[] = [
-    ...PRESETS.map((p) => {
-      const simulations = scaledSimulations(p, rate);
-      return {
-        id: p.id,
-        label: p.label,
-        simulations,
-        desc:
-          simulations === 0
-            ? "Intuition only, no search"
-            : rate > 0
-              ? formatPlayouts(simulations)
-              : `up to ${formatPlayouts(p.simulations)}`,
-      };
+  group.replaceChildren(
+    ...strengthChoices().map((choice) => {
+      const label = document.createElement("label");
+      label.className = "opt";
+      label.dataset.playouts = String(choice.simulations);
+      if (rate > 0) {
+        label.title =
+          choice.simulations === 0
+            ? "No search: the network's first choice"
+            : `${formatPlayouts(choice.simulations)} per move on this device`;
+      }
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "preset";
+      input.value = choice.id;
+      input.checked = choice.id === preset;
+      input.addEventListener("change", () => setPreset(choice.id));
+      const dot = Object.assign(document.createElement("span"), { className: "dot" });
+      dot.setAttribute("aria-hidden", "true");
+      const name = Object.assign(document.createElement("span"), { textContent: choice.label });
+      label.append(input, dot, name);
+      if (choice.id === best) {
+        label.append(Object.assign(document.createElement("span"), { className: "best", textContent: "· best here" }));
+      }
+      const time = document.createElement("span");
+      time.className = "t mono time";
+      time.textContent = choice.id === "custom" && preset !== "custom" ? "" : presetTime(choice.simulations);
+      label.append(time);
+      return label;
     }),
-    {
-      id: "custom",
-      label: "Custom",
-      simulations: simulationsFor("custom", rate, customValue()),
-      desc:
-        preset === "custom" ? formatPlayouts(simulationsFor("custom", rate, customValue())) : "Pick a playout count…",
-    },
-    { id: "adaptive", label: "Adaptive", simulations: -1, desc: "Matches your level as you play" },
-  ];
-  for (const choice of choices) {
-    const label = document.createElement("label");
-    label.className = "preset";
-    const input = document.createElement("input");
-    input.type = "radio";
-    input.name = "preset";
-    input.value = choice.id;
-    const adaptive = choice.id === "adaptive";
-    input.disabled = adaptive;
-    input.checked = choice.id === preset;
-    if (!adaptive) input.addEventListener("change", () => setPreset(choice.id as PresetId));
-    const text = document.createElement("span");
-    text.className = "preset-text";
-    const name = document.createElement("span");
-    name.className = "preset-name";
-    const title = document.createElement("span");
-    title.className = "label preset-title";
-    title.textContent = choice.label;
-    name.append(title);
-    const seconds = choice.simulations > 0 && rate > 0 ? secondsPerMove(choice.simulations, rate) : 0;
-    const tags: [string, string][] = [];
-    if (choice.id === best) tags.push(["tag tag-best", "Best for this device"]);
-    if (seconds > SLOW_SECONDS) tags.push(["tag", "Slow here"]);
-    if (adaptive) tags.push(["tag", "Coming soon"]);
-    for (const [cls, words] of tags) {
-      const tag = document.createElement("span");
-      tag.className = cls;
-      tag.textContent = words;
-      name.append(tag);
-    }
-    const desc = document.createElement("span");
-    desc.className = "preset-desc";
-    desc.textContent = choice.desc;
-    text.append(name, desc);
-    const right = document.createElement("span");
-    right.className = "preset-right";
-    const time = document.createElement("span");
-    time.className = "time";
-    time.textContent = adaptive ? "" : presetTime(choice.simulations);
-    const meter = document.createElement("span");
-    meter.className = "meter";
-    meter.setAttribute("aria-hidden", "true");
-    const lit = adaptive ? 0 : meterLevel(choice.simulations);
-    for (let i = 1; i <= 5; i++) {
-      const bar = document.createElement("i");
-      if (i <= lit) bar.className = "on";
-      meter.append(bar);
-    }
-    right.append(time, meter);
-    label.append(input, text, right);
-    fieldset.append(label);
-  }
-  $("custom-row").hidden = preset !== "custom";
-  const custom = simulationsFor("custom", rate, customValue());
-  $("custom-value").textContent = `${custom.toLocaleString("en")} · ${presetTime(custom)}`;
-  $("hint").textContent = rate > 0 ? strengthHint(chosenSimulations(), normalSimulations()) : "";
-  renderStrengthSelect();
+  );
+  $("custom-row").hidden = preset !== "custom" || !ready;
+  renderStrengthList();
   renderNextMove();
 }
 
-/** The GAME tab's strength chip: the same choice, open as a list. */
-function renderStrengthSelect(): void {
-  const select = $<HTMLSelectElement>("strength");
-  select.replaceChildren(
-    ...[
-      ...PRESETS.map((p) => ({ id: p.id as PresetId, label: p.label, simulations: scaledSimulations(p, rate) })),
-      {
-        id: "custom" as PresetId,
-        label: `Custom ${simulationsFor("custom", rate, customValue())}`,
-        simulations: simulationsFor("custom", rate, customValue()),
-      },
-    ].map((choice) => {
-      const option = document.createElement("option");
-      option.value = choice.id;
-      option.textContent = `${choice.label} · ${presetTime(choice.simulations)}`;
-      option.selected = choice.id === preset;
+/** The strength picker in chessnet's bar: the same choice, for a change during a game. */
+let strengthActive = 0;
+function renderStrengthList(): void {
+  const list = $("strength-list");
+  const choices = strengthChoices();
+  list.replaceChildren(
+    ...choices.map((choice, i) => {
+      const option = document.createElement("span");
+      option.id = `strength-${choice.id}`;
+      option.className = "menu-item";
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", String(choice.id === preset));
+      option.dataset.value = choice.id;
+      option.dataset.active = String(i === strengthActive && !$("strength-pop").hidden);
+      const name = choice.id === "custom" ? `Custom · ${choice.simulations.toLocaleString("en")}` : choice.label;
+      option.append(
+        name,
+        Object.assign(document.createElement("span"), {
+          className: "opt-time mono",
+          textContent: presetTime(choice.simulations),
+        }),
+      );
+      option.addEventListener("click", () => pickStrength(choice.id));
       return option;
     }),
   );
+  const active = choices[strengthActive];
+  if (active) list.setAttribute("aria-activedescendant", `strength-${active.id}`);
 }
-$("strength").addEventListener("change", () => setPreset($<HTMLSelectElement>("strength").value as PresetId));
 
-/** Confirms what chessnet's next move will search; a change applies from that move. */
+function setStrengthPop(open: boolean, focusButton = true): void {
+  const pop = $("strength-pop");
+  if (open === !pop.hidden) return;
+  pop.hidden = !open;
+  $("strength-button").setAttribute("aria-expanded", String(open));
+  if (open) {
+    strengthActive = Math.max(
+      0,
+      strengthChoices().findIndex((choice) => choice.id === preset),
+    );
+    renderStrengthList();
+    $("strength-list").focus();
+  } else if (focusButton) $("strength-button").focus();
+}
+
+function pickStrength(choice: PresetId): void {
+  setPreset(choice);
+  setStrengthPop(false);
+}
+
+$("strength-button").addEventListener("click", () => setStrengthPop($("strength-pop").hidden !== false));
+$("strength-list").addEventListener("keydown", (event) => {
+  const count = strengthChoices().length;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    strengthActive = (strengthActive + (event.key === "ArrowDown" ? 1 : count - 1)) % count;
+    renderStrengthList();
+  } else if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    const choice = strengthChoices()[strengthActive];
+    if (choice) pickStrength(choice.id);
+  } else if (event.key === "Escape") {
+    event.preventDefault();
+    setStrengthPop(false);
+  } else if (event.key === "Tab") setStrengthPop(false, false);
+});
+
+/** Confirms (to screen readers) what chessnet's next move will search; a change applies from that move. */
 function renderNextMove(): void {
   if (rate === 0) return;
   const simulations = chosenSimulations();
@@ -746,36 +758,24 @@ $("custom").addEventListener("input", () => {
   renderPresets();
   renderBars(game.position);
 });
-$<HTMLInputElement>("custom").value = String(
-  Math.min(CUSTOM_MAX, Number(storage?.getItem("chessnet.custom") ?? "400") || 400),
-);
+const custom = $<HTMLInputElement>("custom");
+custom.min = String(MIN_SIMULATIONS);
+custom.max = String(MAX_CUSTOM_SIMULATIONS);
+custom.value = String(Math.min(MAX_CUSTOM_SIMULATIONS, Number(storage?.getItem("chessnet.custom") ?? "400") || 400));
 for (const input of document.querySelectorAll<HTMLInputElement>("input[name=colour]")) {
   input.addEventListener("change", () => renderBars(game.position));
 }
 
-// --- tabs --------------------------------------------------------------------------------
-
-type Tab = "play" | "game";
-function selectTab(tab: Tab, focus = false): void {
-  for (const name of ["play", "game"] as const) {
-    const button = $(`tab-${name}`);
-    button.setAttribute("aria-selected", String(name === tab));
-    button.tabIndex = name === tab ? 0 : -1;
-    $(`panel-${name}`).hidden = name !== tab;
+// Popovers close on a click elsewhere.
+document.addEventListener("click", (event) => {
+  const target = event.target as Node;
+  if (!$("menu-panel").hidden && !$("menu-panel").contains(target) && !$("menu").contains(target)) {
+    setMenu(false, false);
   }
-  $("speed-note").hidden = tab !== "play";
-  $("strength").hidden = tab !== "game";
-  if (focus) $(`tab-${tab}`).focus();
-}
-$("tab-play").addEventListener("click", () => selectTab("play"));
-$("tab-game").addEventListener("click", () => selectTab("game"));
-for (const id of ["tab-play", "tab-game"]) {
-  $(id).addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    selectTab(id === "tab-play" ? "game" : "play", true);
-  });
-}
+  if (!$("strength-pop").hidden && !$("strength-pop").contains(target) && !$("strength-button").contains(target)) {
+    setStrengthPop(false, false);
+  }
+});
 
 // --- engine ------------------------------------------------------------------------------
 
@@ -796,7 +796,8 @@ async function engineMove(): Promise<void> {
   searchFrom = { fullmove: game.position.fullmoveNumber, turn: game.turn };
   const options = goOptions();
   running = options.simulations ?? 0;
-  $("counter").textContent = running ? `0/${running.toLocaleString("en")}` : "";
+  $("counter").textContent = running ? `0 / ${running.toLocaleString("en")}` : "";
+  $("progress").style.setProperty("--progress", "0");
   render(false);
   engine.position(game.startFen, game.moves);
   const answer = engine.go(options, (info) => {
@@ -841,6 +842,11 @@ function playerMove(uci: string): void {
   void engineMove();
 }
 
+function closeGameOver(): void {
+  const over = $<HTMLDialogElement>("game-over");
+  if (over.open) over.close();
+}
+
 /** Start a game: chessnet moves first when the player has Black. */
 function newGame(player: Color, fen?: string): void {
   cancelSearch();
@@ -848,30 +854,22 @@ function newGame(player: Color, fen?: string): void {
   phase = "playing";
   viewPly = null;
   engine.newGame();
-  void board.setOrientation(player);
-  document.querySelector(".eval")?.setAttribute("data-flipped", String(player === "b"));
-  $("pgn").hidden = true;
+  orient(player);
   clearInfo();
-  const over = $<HTMLDialogElement>("game-over");
-  if (over.open) over.close();
-  selectTab("game");
+  closeGameOver();
   render(false);
   void engineMove();
 }
 
-/** Back to the PLAY tab to choose the next game. */
+/** Back to the panel before a game, to choose the next one. */
 function setup(): void {
   cancelSearch();
-  closeDrawer();
-  const over = $<HTMLDialogElement>("game-over");
-  if (over.open) over.close();
+  closeGameOver();
   phase = "setup";
   game = new Game(chosenColourPreview());
   viewPly = null;
-  void board.setOrientation(game.player);
-  document.querySelector(".eval")?.setAttribute("data-flipped", String(game.player === "b"));
+  orient(game.player);
   clearInfo();
-  selectTab("play");
   render(false);
   $<HTMLButtonElement>("start").focus();
 }
@@ -885,6 +883,7 @@ function chosenColour(): Color {
 
 $("start").addEventListener("click", () => newGame(chosenColour()));
 $("new-game").addEventListener("click", setup);
+$("menu-new-game").addEventListener("click", setup);
 $("game-over-new").addEventListener("click", setup);
 const rematch = () => newGame(other(game.player), game.startFen);
 $("rematch").addEventListener("click", rematch);
@@ -901,11 +900,7 @@ $("resign").addEventListener("click", () => {
   game.resign();
   render(false);
 });
-$("flip").addEventListener("click", () => {
-  const next = board.getOrientation() === "w" ? "b" : "w";
-  void board.setOrientation(next, true);
-  document.querySelector(".eval")?.setAttribute("data-flipped", String(next === "b"));
-});
+$("flip").addEventListener("click", () => orient(board.getOrientation() === "w" ? "b" : "w", true));
 
 function fieldError(input: HTMLInputElement, error: HTMLElement, message: string | null): void {
   error.hidden = message === null;
@@ -943,6 +938,8 @@ $("fen-form").addEventListener("submit", (event) => {
     const player = phase === "setup" ? chosenColour() : game.player;
     new Game(player, fen); // validates
     fieldError(input, $("fen-error"), null);
+    $<HTMLDialogElement>("fen-dialog").close();
+    input.value = "";
     newGame(player, fen);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
@@ -951,36 +948,30 @@ $("fen-form").addEventListener("submit", (event) => {
   }
 });
 
-function showPgn(): string {
-  const text = toPgn(game, new Date(), location.origin);
-  const area = $<HTMLTextAreaElement>("pgn");
-  area.value = text;
-  area.hidden = false;
-  return text;
-}
-async function copyPgn(): Promise<void> {
-  const text = showPgn();
+const pgnText = () => toPgn(game, new Date(), location.origin);
+$("copy-pgn").addEventListener("click", async () => {
+  const text = pgnText();
   try {
     await navigator.clipboard.writeText(text);
     $("status").textContent = "The PGN is copied.";
     toast("PGN copied");
   } catch {
-    $<HTMLTextAreaElement>("pgn").select();
-    toast("Select the PGN below and copy it");
+    // No clipboard here: show the PGN to copy by hand.
+    const area = $<HTMLTextAreaElement>("pgn");
+    area.value = text;
+    openDialog($<HTMLDialogElement>("pgn-dialog"));
+    area.select();
   }
-}
-$("copy-pgn").addEventListener("click", copyPgn);
-$("game-over-copy").addEventListener("click", copyPgn);
+});
 $("download-pgn").addEventListener("click", () => {
-  const text = showPgn();
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([text], { type: "application/x-chess-pgn" }));
+  link.href = URL.createObjectURL(new Blob([pgnText()], { type: "application/x-chess-pgn" }));
   link.download = `chessnet-${new Date().toISOString().slice(0, 10)}.pgn`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 });
 
-// --- where it runs: the badge and "why?" -----------------------------------------------
+// --- where it runs: the engine info ----------------------------------------------------
 
 const WHY: Record<string, string> = {
   webgpu: "This browser runs the network on the graphics card (WebGPU), the fastest way.",
@@ -996,33 +987,14 @@ const WHY: Record<string, string> = {
     "network on the graphics card: the released weights themselves, a larger download.",
 };
 const SLOWER =
-  " On the processor the engine is about a sixth as fast as on a graphics card, so the strength presets search fewer playouts to keep each move to a few seconds.";
-
-function deviceLabel(state: Ready): string {
-  return state.provider === "webgpu"
-    ? state.model === "fp32"
-      ? "GPU, float32"
-      : "GPU"
-    : `CPU, ${state.threads} thread${state.threads > 1 ? "s" : ""}`;
-}
+  " On the processor the engine is about a sixth as fast as on a graphics card, so the strength presets search fewer playouts to keep each move to a few seconds: a slower device plays a little weaker.";
 
 function showDevice(state: Ready): void {
-  const badge = $("device");
-  const label = deviceLabel(state);
-  $("device-text").textContent = label;
-  $("device-icon").setAttribute("href", state.provider === "webgpu" ? "#i-zap" : "#i-cpu");
-  badge.dataset.provider = state.provider;
-  badge.setAttribute(
-    "aria-label",
-    `${label}: the network runs on the ${state.provider === "webgpu" ? "graphics card" : "processor"}. Why?`,
-  );
-  badge.hidden = false;
-  $("checking").hidden = true;
-  const top = $("device-top");
-  top.textContent = state.provider === "webgpu" ? "GPU" : "CPU";
-  top.dataset.provider = state.provider;
-  top.hidden = false;
-  $("why-heading").textContent = state.provider === "webgpu" ? "Why GPU mode?" : "Why CPU mode?";
+  const device = $("device-text");
+  device.textContent = runningOn(state.provider, state.model);
+  device.dataset.provider = state.provider;
+  $("threads").textContent = threadsText(state.provider, state.threads);
+  $("model-size").textContent = `${(MODELS[state.model ?? "fp16"].bytes / 1e6).toFixed(1)} MB, cached`;
   $("why-text").textContent = (WHY[state.reason ?? state.provider] ?? "") + (state.provider === "webgpu" ? "" : SLOWER);
   $("why-details").textContent = deviceDetails(state);
   console.info(`chessnet: ${deviceDetails(state)}`);
@@ -1043,75 +1015,38 @@ function deviceDetails(state: Ready): string {
         `downloaded once); the WebGPU build is not needed. Cross-origin isolated: ${isolated}.`;
 }
 
-function showWhy(open: boolean): void {
-  const popover = $("why-dialog");
-  if (open === !popover.hidden) return;
-  popover.hidden = !open;
-  $("device").setAttribute("aria-expanded", String(open));
-  if (open) $<HTMLButtonElement>("why-close").focus();
-  else $<HTMLButtonElement>("device").focus();
-}
-$("device").addEventListener("click", () => showWhy($("why-dialog").hidden !== false));
-$("why-close").addEventListener("click", () => showWhy(false));
-$("device-top").addEventListener("click", () => {
-  $("device").scrollIntoView({ block: "center" });
-  showWhy(true);
-});
-document.addEventListener("click", (event) => {
-  const target = event.target as Node;
-  if (
-    !$("why-dialog").hidden &&
-    !$("why-dialog").contains(target) &&
-    !$("device").contains(target) &&
-    !$("device-top").contains(target)
-  ) {
-    showWhy(false);
-  }
-});
-
 // --- loading -----------------------------------------------------------------------------
 
 function showProgress(fraction: number | null): void {
-  const segments = [...$("loading-bar").children];
-  const lit = fraction === null ? segments.length : Math.round(fraction * segments.length);
-  segments.forEach((segment, i) => {
-    segment.classList.toggle("on", i < lit);
-  });
-  $("loading-bar").dataset.busy = String(fraction === null);
-  if (fraction === null) $("loading-bar").removeAttribute("aria-valuenow");
-  else $("loading-bar").setAttribute("aria-valuenow", String(Math.round(fraction * 100)));
-  $("loading-pct").textContent = fraction === null ? "" : `${Math.round(fraction * 100)}%`;
-}
-
-function step(name: "download" | "measure" | "ready", state: "todo" | "active" | "done"): void {
-  $(`step-${name}`).dataset.state = state;
+  const bar = $("loading-bar");
+  bar.dataset.busy = String(fraction === null);
+  bar.style.setProperty("--progress", String(fraction === null ? 100 : Math.round(fraction * 100)));
+  if (fraction === null) bar.removeAttribute("aria-valuenow");
+  else bar.setAttribute("aria-valuenow", String(Math.round(fraction * 100)));
 }
 
 async function calibrate(state: Ready): Promise<number> {
   const key = calibrationKey(state.provider, MODELS[state.model ?? "fp16"].sha256, APP_VERSION);
   const cached = loadCalibration(storage, key);
   if (cached) return cached.rate;
-  step("download", "done");
-  step("measure", "active");
-  $("loading-head").textContent = "Measuring your device…";
-  $("loading-text").textContent =
-    `Test searches on the ${state.provider === "webgpu" ? "GPU" : "CPU"} · a few seconds, once`;
-  $("loading-note").textContent = "Sets the time-per-move estimates";
-  $("speed-note").textContent = "Measuring speed…";
+  measuring = true;
+  $("loading-head").textContent = "Measuring this device";
+  $("loading-text").textContent = "";
+  $("loading-text").hidden = true;
+  $("loading-note").textContent = "A few seconds. This sets the time per move for each strength.";
   showProgress(null);
   renderBars(game.position);
   engine.position(CALIBRATION_FEN);
   await engine.go({ simulations: MIN_SIMULATIONS }); // warm-up: the first calls compile
   const info = await engine.go({ movetime: 1.5 });
   engine.newGame();
+  measuring = false;
   return saveCalibration(storage, key, info.playoutsPerSecond).rate;
 }
 
 async function start(): Promise<void> {
-  selectTab("play");
   renderPresets();
   render(false);
-  $("speed-note").textContent = "Measuring speed…";
   if (typeof WebAssembly === "undefined" || typeof Worker === "undefined") {
     throw new Error("this browser lacks WebAssembly or Web Workers, which the engine needs");
   }
@@ -1124,33 +1059,28 @@ async function start(): Promise<void> {
       ...((model === "fp16" || model === "fp32") && { model }),
     },
     (loaded, total) => {
-      $("loading-text").textContent = `${(loaded / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB`;
-      $("step-download-text").textContent = `Download the engine · ${(total / 1e6).toFixed(1)} MB`;
+      $("loading-text").textContent = `${(loaded / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`;
       showProgress(loaded / total);
     },
   );
   performance.mark("chessnet-engine-ready");
   showDevice(state);
   rate = await calibrate(state);
-  step("download", "done");
-  step("measure", "done");
-  step("ready", "done");
   performance.mark("chessnet-ready");
   ready = state;
   $("loading").hidden = true;
-  $("speed-note").textContent = `Measured: ${Math.round(rate).toLocaleString("en")} playouts/s`;
+  clearInfo();
   renderPresets();
   render(false);
 }
 
 start().catch((error: unknown) => {
-  const loading = $("loading");
-  loading.classList.add("error");
+  $("loading").classList.add("error");
   $("loading-head").textContent = "The engine could not start";
+  $("loading-text").hidden = false;
   $("loading-text").textContent = error instanceof Error ? error.message : String(error);
-  $("loading-pct").textContent = "";
-  $("loading-note").textContent = "Reload the page to try again";
+  $("loading-note").textContent = "Reload the page to try again.";
   $("loading-bar").hidden = true;
-  $("checking").hidden = true;
+  $("device-text").textContent = "Not started";
   $("status").textContent = "The engine could not start.";
 });

@@ -11,6 +11,7 @@ import markersUrl from "./board/markers.svg?url";
 export const BOARD_STYLE = {
   cssClass: "chessnet",
   borderType: BORDER_TYPE.none,
+  showCoordinates: false, // drawn outside the board by the page (index.html, main.ts)
   pieces: { file: piecesUrl },
   animationDuration: 180,
 };
@@ -23,10 +24,9 @@ export const ARROW_HEAD = "arrowHead";
 /** Marker kinds: a class for board.css and a shape from the markers sprite. */
 export const MARKERS = {
   lastMove: { class: "marker-last", slice: "markerSquare" },
-  lastMoveFrame: { class: "marker-last-frame", slice: "markerFrame" },
   check: { class: "marker-check", slice: "markerSquare" },
   checkFrame: { class: "marker-check-frame", slice: "markerCheck" },
-  selected: { class: "marker-selected", slice: "markerFrame" },
+  selected: { class: "marker-selected", slice: "markerSquare" },
 } as const;
 
 /** The engine's planned move. */

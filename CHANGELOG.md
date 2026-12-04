@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The web app has a calm, board-first design in light and dark themes: the board with
+  coordinates and a slim win/draw/loss bar, chessnet's bar above it and yours below, a side
+  panel that holds the game's setup before a game and its moves, chances and controls during
+  one, and a header menu for the rest. Geist fonts and Lucide icons replace the retro ones.
+  No new features; the Reduce effects setting gives way to the system's reduced-motion setting.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added

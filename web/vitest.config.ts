@@ -20,6 +20,7 @@ export default defineConfig({
         "src/app/line.ts",
         "src/app/review.ts",
         "src/app/outcome.ts",
+        "src/app/view.ts",
       ],
       // The worker's entry point only wires the handler to the worker (end-to-end tests).
       exclude: ["src/engine/worker.ts"],

@@ -5,15 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>About chessnet</title>
+    <script>
+      try {
+        const saved = localStorage.getItem("chessnet.theme");
+        document.documentElement.dataset.theme =
+          saved === "light" || saved === "dark" ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      } catch {}
+    </script>
     <script type="module" src="/src/app/about.ts"></script>
   </head>
-  <body class="paper">
-    <div class="about-page">
-    <header class="about-head px">
-      <h1 class="wordmark"><a href="./">chessnet</a></h1>
-      <a class="btn btn-sm about-back" href="./">Play</a>
+  <body>
+    <div class="doc">
+    <header class="doc-head">
+      <span class="mark" aria-hidden="true"><i class="ink"></i><i class="grey"></i><i></i><i class="ink"></i></span>
+      <h1 class="word"><a href="./">chessnet</a></h1>
+      <span class="grow"></span>
+      <a class="btn btn-small" href="./">Play</a>
     </header>
-    <main class="card px">
+    <main>
       <article>
         <h2>What is this?</h2>
         <p>
@@ -51,7 +60,7 @@
           of the playouts adds about 94 points on that scale; from a 32- to 40-game match per budget against
           Stockfish at UCI_Elo 2300:
         </p>
-        <table class="ratings">
+        <table class="ratings ratings-table">
           <thead>
             <tr><th scope="col">Playouts per move</th><th scope="col">Stockfish UCI_Elo scale (95% interval)</th></tr>
           </thead>
@@ -96,10 +105,8 @@
             <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard">Wikimedia Commons</a>,
             as modified for cm-chessboard by shaack, under
             <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</li>
-          <li>Icons: <a href="https://github.com/halfmage/pixelarticons">pixelarticons</a> by Gerrit Halfmann (MIT).</li>
-          <li>Fonts: <a href="https://fonts.google.com/specimen/Press+Start+2P">Press Start 2P</a>,
-            <a href="https://fonts.google.com/specimen/Silkscreen">Silkscreen</a> and
-            <a href="https://fonts.google.com/specimen/VT323">VT323</a>
+          <li>Icons: <a href="https://lucide.dev/">Lucide</a> (ISC; the icons derived from Feather, MIT).</li>
+          <li>Fonts: <a href="https://vercel.com/font">Geist and Geist Mono</a> by Vercel
             (<a href="https://openfontlicense.org/">SIL Open Font License 1.1</a>), served from this site.</li>
         </ul>
         <p><a id="licenses" href="./">The full licence texts</a>.</p>

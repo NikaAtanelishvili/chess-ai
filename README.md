@@ -97,6 +97,7 @@ take 1.5 to 2 s per move; 1,600 take about 4 s.
 | `LeafBatch` | 32 | leaves per network call (fastest on the CPUs measured) |
 | `Device` | `auto` | `auto`, `cpu` or `cuda` |
 | `MoveOverhead` | 100 | milliseconds kept back per move for GUI and system lag |
+| `UCI_ShowWDL` | `false` | add the chosen move's win, draw and loss chances (`wdl W D L`, per mille) to every `info` line |
 
 `Mode policy` plays **policy-safe**: the network's most likely move, except that it takes
 a mate in one when it has one, and, when the network rates its position better than level,
@@ -109,7 +110,8 @@ The engine understands `go nodes`, `movetime`, `depth`, `wtime`/`btime`/`winc`/`
 With a clock it thinks for `remaining / 30 + 0.8 x increment`,
 less the move overhead, and never more than half the remaining time. Scores are converted
 from the network's expected outcome `v` with Lichess's win-chance model,
-`cp = ln((1 + v) / (1 - v)) / 0.00368208` (`v = 0.18` is about one pawn).
+`cp = ln((1 + v) / (1 - v)) / 0.00368208` (`v = 0.18` is about one pawn). With `UCI_ShowWDL`,
+the win, draw and loss chances follow the score; win minus loss is `v`.
 
 ## Results
 

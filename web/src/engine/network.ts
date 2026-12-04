@@ -2,11 +2,11 @@
  * The network as the search's evaluator: leaves in, priors over the legal moves and a value
  * out, as `NetworkEvaluator` in src/chessnet/search/evaluator.py. Leaves are batched into one
  * call, the softmax runs over the legal moves only, values are P(win) - P(loss) for the side
- * to move, and results are cached by what the network sees (`Leaf.key`).
+ * to move with P(draw) alongside, and results are cached by what the network sees (`Leaf.key`).
  */
 import { INPUT_SIZE } from "../core/encoding.ts";
 import { POLICY_SIZE } from "../core/moves.ts";
-import { legalPriors, scalarValue } from "../core/value.ts";
+import { drawProbability, legalPriors, scalarValue } from "../core/value.ts";
 import type { Evaluation, Evaluator, Leaf } from "./mcts.ts";
 
 /** One network call: `count` positions' planes in, their policy logits and WDL logits out. */
@@ -55,6 +55,7 @@ export class NetworkEvaluator implements Evaluator {
         const evaluation = {
           priors: legalPriors(policy, leaf.indices, i * POLICY_SIZE),
           value: scalarValue(wdl, i * 3),
+          draw: drawProbability(wdl, i * 3),
         };
         found.set(leaf.key, evaluation);
         this.#remember(leaf.key, evaluation);

@@ -12,14 +12,14 @@ import { describe, expect, test } from "vitest";
 import { cachedModel } from "../scripts/fetch-models.ts";
 import { encodePosition, INPUT_SIZE } from "../src/core/encoding.ts";
 import { POLICY_SIZE } from "../src/core/moves.ts";
-import { scalarValue } from "../src/core/value.ts";
+import { drawProbability, scalarValue } from "../src/core/value.ts";
 import { createRunner } from "../src/engine/providers.ts";
 import type { ModelName } from "../src/models.ts";
 import { outputs, play, positions } from "./golden.ts";
 
 const BATCH = 64;
 /**
- * Per model: the largest difference allowed in any logit and in the value. Measured on the
+ * Per model: the largest difference allowed in any logit and in the value (and P(draw)). Measured on the
  * golden positions (2026-12-02): fp32 9e-6 and 2e-6; fp16 0.016 and 0.0044, with the best
  * move the same for 99.8% of the positions and the value 0.0003 off on average.
  */
@@ -64,7 +64,7 @@ async function compare(path: string): Promise<Comparison> {
         maxLogit = Math.max(maxLogit, Math.abs((wdl[i * 3 + k] as number) - logit));
       });
       const dv = Math.abs(scalarValue(wdl, i * 3) - expected.value);
-      maxValue = Math.max(maxValue, dv);
+      maxValue = Math.max(maxValue, dv, Math.abs(drawProbability(wdl, i * 3) - expected.draw));
       sumValue += dv;
       if (logits.length > 0) {
         const argmax = (values: readonly number[]) => values.indexOf(Math.max(...values));

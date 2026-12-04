@@ -28,10 +28,16 @@ def material_value(board: chess.Board) -> float:
 
 
 class UniformEvaluator:
-    """Uniform priors over the legal moves, and a value from ``value_of`` (default 0)."""
+    """Uniform priors over the legal moves, a value from ``value_of`` (default 0) and a
+    probability of a draw from ``draw_of`` (default 0)."""
 
-    def __init__(self, value_of: Callable[[chess.Board], float] = lambda board: 0.0) -> None:
+    def __init__(
+        self,
+        value_of: Callable[[chess.Board], float] = lambda board: 0.0,
+        draw_of: Callable[[chess.Board], float] = lambda board: 0.0,
+    ) -> None:
         self.value_of = value_of
+        self.draw_of = draw_of
         self.calls = 0
         self.positions = 0
         self.batch_sizes: list[int] = []
@@ -44,15 +50,21 @@ class UniformEvaluator:
         for board in boards:
             moves = list(board.legal_moves)
             priors = {move: 1 / len(moves) for move in moves}
-            evaluations.append(Evaluation(priors, self.value_of(board)))
+            evaluations.append(Evaluation(priors, self.value_of(board), self.draw_of(board)))
         return evaluations
 
 
-class MaterialEvaluator(UniformEvaluator):
-    """Uniform priors and the material balance as the value."""
+def material_draw(board: chess.Board) -> float:
+    """A draw chance that falls as the material balance grows: ``(1 - |value|) / 2``."""
+    return (1 - abs(material_value(board))) / 2
 
-    def __init__(self) -> None:
-        super().__init__(material_value)
+
+class MaterialEvaluator(UniformEvaluator):
+    """Uniform priors and the material balance as the value; with ``draws``, a draw chance
+    from :func:`material_draw` (else 0)."""
+
+    def __init__(self, *, draws: bool = False) -> None:
+        super().__init__(material_value, material_draw if draws else lambda board: 0.0)
 
 
 class FixedPriorEvaluator(UniformEvaluator):

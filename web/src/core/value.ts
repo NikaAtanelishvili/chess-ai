@@ -1,6 +1,7 @@
 /**
  * The network's outputs as the search uses them: the port of `scalar_value`
- * (src/chessnet/model/resnet.py) and `legal_priors` (src/chessnet/search/evaluator.py).
+ * (src/chessnet/model/resnet.py), the probability of a draw and `legal_priors`
+ * (src/chessnet/search/evaluator.py).
  */
 
 export const WIN = 0;
@@ -17,6 +18,16 @@ export function scalarValue(wdl: ArrayLike<number>, offset = 0): number {
   const d = Math.exp(draw - top);
   const l = Math.exp(loss - top);
   return (w - l) / (w + d + l);
+}
+
+/** The probability of a draw, P(draw), from the WDL logits at `offset`. */
+export function drawProbability(wdl: ArrayLike<number>, offset = 0): number {
+  const win = wdl[offset + WIN] as number;
+  const draw = wdl[offset + DRAW] as number;
+  const loss = wdl[offset + LOSS] as number;
+  const top = Math.max(win, draw, loss);
+  const d = Math.exp(draw - top);
+  return d / (Math.exp(win - top) + d + Math.exp(loss - top));
 }
 
 /**

@@ -106,7 +106,7 @@
 
         <div class="screen px-flat">
           <!-- biome-ignore lint/a11y/useSemanticElements: a segmented bar, which <meter> cannot draw -->
-          <div class="eval" role="meter" aria-label="White's chances" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="White's chances: 50%">
+          <div class="eval" role="meter" aria-label="White's chances" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="White's chances: not measured yet" title="White's chances: not measured yet" data-empty="true">
             <i class="eval-tick" aria-hidden="true"></i>
           </div>
           <div class="board-wrap">
@@ -249,11 +249,11 @@
               </div>
               <div class="outcome-block">
                 <div class="outcome-head"><span class="label bold">Outcome</span><span class="label muted">White's view</span></div>
-                <div class="outcome px-flat" aria-hidden="true"></div>
+                <div class="outcome px-flat" aria-hidden="true" data-empty="true"></div>
                 <div class="outcome-nums">
-                  <span><span class="label bold">White</span> <span id="chance-white">–</span></span>
-                  <span id="evaluation" class="center" title="The expected outcome for White, from -1 (Black wins) to +1 (White wins)">–</span>
-                  <span class="right"><span class="label bold">Black</span> <span id="chance-black">–</span></span>
+                  <span title="White wins"><abbr class="label bold" title="White wins">W</abbr> <span id="chance-white">–</span></span>
+                  <span class="center" title="Draw"><abbr class="label bold" title="Draw">D</abbr> <span id="chance-draw">–</span></span>
+                  <span class="right" title="Black wins"><abbr class="label bold" title="Black wins (White loses)">L</abbr> <span id="chance-black">–</span></span>
                 </div>
               </div>
               <div id="line-block" class="line-block">

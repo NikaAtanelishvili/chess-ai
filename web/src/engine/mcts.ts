@@ -5,11 +5,14 @@
  *
  * Values are expected outcomes in [-1, 1]. A node's `valueSum` is seen from the player who
  * made the move into it, so a parent compares its children's mean values directly, and
- * `backup` negates the value at every ply.
+ * `backup` negates the value at every ply. Each node also sums the probability of a draw (as
+ * Leela does), which is the same for both players, so `backup` adds it unchanged; the result
+ * reports win, draw and loss chances from the two, with win - loss equal to the value. The
+ * draws are only reported: they take no part in choosing moves.
  *
  * Terminal positions are scored without the network (`terminalValue`): checkmate is -1 for
- * the side to move; stalemate, insufficient material, threefold repetition and the 50-move
- * rule are draws. Repetitions are counted over the real game: the search plays its moves on
+ * the side to move, with no chance of a draw; stalemate, insufficient material, threefold
+ * repetition and the 50-move rule are certain draws. Repetitions are counted over the real game: the search plays its moves on
  * a copy of the game that keeps every move. The root itself is always searched, even where a
  * draw could be claimed.
  */
@@ -44,9 +47,14 @@ export interface Leaf {
 export interface Evaluation {
   /** One prior per legal move, in the leaf's order, summing to 1. */
   readonly priors: ArrayLike<number>;
-  /** Expected outcome in [-1, 1]. */
+  /** Expected outcome in [-1, 1]: P(win) - P(loss). */
   readonly value: number;
+  /** P(draw). */
+  readonly draw: number;
 }
+
+/** Win, draw and loss chances, in that order. */
+export type Wdl = readonly [win: number, draw: number, loss: number];
 
 /** Anything that evaluates leaves for the search: the network, or a test stub. */
 export interface Evaluator {
@@ -72,6 +80,8 @@ export class Node {
   visits = 0;
   /** For the player who made the move into this node. */
   valueSum = 0;
+  /** The probability of a draw, the same for both players. */
+  drawSum = 0;
   /** Selections through this node still waiting for an evaluation. */
   virtual = 0;
   /** The legal moves and their nodes, in python-chess's order; null until expanded. */
@@ -91,6 +101,11 @@ export class Node {
   get q(): number {
     return this.visits ? this.valueSum / this.visits : 0;
   }
+
+  /** Mean probability of a draw; 0 if unvisited. */
+  get d(): number {
+    return this.visits ? this.drawSum / this.visits : 0;
+  }
 }
 
 /** The outcome of one search, seen from the side to move at the root. */
@@ -103,6 +118,10 @@ export interface SearchResult {
   readonly value: number;
   /** Expected outcome for the side to move after `move`. */
   readonly moveValue: number;
+  /** Win, draw and loss chances of `value`. */
+  readonly wdl: Wdl;
+  /** Win, draw and loss chances of `moveValue`. */
+  readonly moveWdl: Wdl;
   /** `move` checkmates. */
   readonly mateInOne: boolean;
   /** The principal variation: the most visited line. */
@@ -114,18 +133,33 @@ export interface SearchResult {
   readonly seconds: number;
 }
 
+/** The probability of a draw in a finished game of `value`: 0 after a checkmate (-1), 1 after a draw (0). */
+export function terminalDraw(value: number): number {
+  return 1 - Math.abs(value);
+}
+
 /**
- * Add a leaf's `value` (for its side to move) to every node on `path`, root first. The sign
- * flips at every ply, because each node keeps the value for the player who made the move
- * into it.
+ * Win, draw and loss chances from an expected outcome `value` = win - loss and the
+ * probability of a `draw` (rounding below 0 is clipped).
  */
-export function backup(path: readonly Node[], value: number): void {
+export function wdlOf(value: number, draw: number): Wdl {
+  return [Math.max(0, (1 + value - draw) / 2), draw, Math.max(0, (1 - value - draw) / 2)];
+}
+
+/**
+ * Add a leaf's `value` (for its side to move) and its probability of a `draw` to every node
+ * on `path`, root first. The sign of the value flips at every ply, because each node keeps
+ * the value for the player who made the move into it; a draw is a draw for both players, so
+ * it does not.
+ */
+export function backup(path: readonly Node[], value: number, draw: number): void {
   let v = value;
   for (let i = path.length - 1; i >= 0; i--) {
     v = -v;
     const node = path[i] as Node;
     node.visits += 1;
     node.valueSum += v;
+    node.drawSum += draw;
   }
 }
 
@@ -326,13 +360,13 @@ export class MCTS {
       }
       const collided = node.pending;
       if (node.terminal !== null) {
-        backup(path, node.terminal);
+        backup(path, node.terminal, terminalDraw(node.terminal));
         finished++;
       } else if (!collided) {
         const value = pushed ? terminalValue(game) : null;
         if (value !== null) {
           node.terminal = value;
-          backup(path, value);
+          backup(path, value, terminalDraw(value));
           finished++;
         } else {
           node.pending = true;
@@ -352,7 +386,7 @@ export class MCTS {
         leaf.children = Array.from(moves, (_, k) => new Node(evaluation.priors[k] as number));
         leaf.pending = false;
         for (const visited of path) visited.virtual--;
-        backup(path, evaluation.value);
+        backup(path, evaluation.value, evaluation.draw);
         finished++;
       });
     }
@@ -364,11 +398,17 @@ export class MCTS {
     const moves = root.moves as Move[];
     const best = mostVisited(root);
     const chosen = children[best] as Node;
+    const value = -root.q;
+    const draw = root.d;
+    const moveValue = chosen.visits ? chosen.q : value;
+    const moveDraw = chosen.visits ? chosen.d : draw;
     return {
       move: moves[best] as Move,
       visits: moves.map((move, i) => ({ move, visits: (children[i] as Node).visits })),
-      value: -root.q,
-      moveValue: chosen.visits ? chosen.q : -root.q,
+      value,
+      moveValue,
+      wdl: wdlOf(value, draw),
+      moveWdl: wdlOf(moveValue, moveDraw),
       mateInOne: chosen.terminal === -1,
       pv: this.principalVariation(),
       playouts,

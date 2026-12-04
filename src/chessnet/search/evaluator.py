@@ -3,8 +3,9 @@
 :class:`NetworkEvaluator` encodes boards from the side to move's perspective, runs the
 network on the whole batch, takes a softmax over the legal moves only, and maps policy
 indices back to real moves with :mod:`chessnet.encoding.moves`. Values are
-``P(win) - P(loss)`` for the side to move. Results are cached by :func:`position_key`,
-which covers everything the network sees.
+``P(win) - P(loss)`` for the side to move, and ``P(draw)`` comes with them, so that the search
+can report win, draw and loss chances. Results are cached by :func:`position_key`, which
+covers everything the network sees.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ import torch
 
 from chessnet.encoding.board import HALFMOVE_SATURATION, encode_board
 from chessnet.encoding.moves import move_to_index
+from chessnet.encoding.value import DRAW
 from chessnet.model.resnet import ChessNet, scalar_value
 
 
@@ -28,7 +30,8 @@ class Evaluation(NamedTuple):
     """An evaluation of one position, from the side to move's perspective."""
 
     priors: dict[chess.Move, float]  # every legal move, summing to 1 (empty if none)
-    value: float  # expected outcome in [-1, 1]
+    value: float  # expected outcome in [-1, 1]: P(win) - P(loss)
+    draw: float = 0.0  # P(draw); 0 from an evaluator that does not estimate it
 
 
 class Evaluator(Protocol):
@@ -143,9 +146,10 @@ class NetworkEvaluator:
             output = self.network(planes.to(self.device))
         logits = output.policy.float().cpu().numpy()
         values = scalar_value(output.value.float()).cpu().numpy()
+        draws = torch.softmax(output.value.float(), dim=-1)[..., DRAW].cpu().numpy()
         self.positions += len(boards)
         self.batches += 1
         return [
-            Evaluation(legal_priors(row, board), float(value))
-            for row, board, value in zip(logits, boards, values, strict=True)
+            Evaluation(legal_priors(row, board), float(value), float(draw))
+            for row, board, value, draw in zip(logits, boards, values, draws, strict=True)
         ]

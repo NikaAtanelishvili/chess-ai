@@ -14,7 +14,17 @@ import pytest
 from helpers.search import tiny_checkpoint
 
 BLACK_TO_MOVE = "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2"
-OPTIONS = {"Weights", "Simulations", "CPuct", "Mode", "LeafBatch", "Device", "MoveOverhead"}
+OPTIONS = {
+    "Weights",
+    "Simulations",
+    "CPuct",
+    "Mode",
+    "LeafBatch",
+    "Device",
+    "MoveOverhead",
+    "UCI_ShowWDL",
+}
+BACK_RANK_MATE = "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1"  # Rd8#
 
 
 @pytest.fixture(scope="module")
@@ -90,6 +100,29 @@ def test_options_change_the_search(engine: chess.engine.SimpleEngine) -> None:
     engine.configure({"Mode": "mcts", "Simulations": 30, "LeafBatch": 8, "CPuct": "1.5"})
     result = engine.play(board, chess.engine.Limit(), info=chess.engine.INFO_ALL)
     assert result.info["nodes"] >= 30
+
+
+def test_show_wdl_reports_win_draw_and_loss(engine: chess.engine.SimpleEngine) -> None:
+    """UCI_ShowWDL, as python-chess reads it: per mille for the side to move, summing to
+    1000, and the same expectation as the centipawn score (win - loss is its value)."""
+    from chessnet.engine.uci import value_to_cp
+
+    assert engine.options["UCI_ShowWDL"].type == "check"
+    assert engine.options["UCI_ShowWDL"].default is False
+    board = chess.Board()
+    assert "wdl" not in engine.analyse(board, chess.engine.Limit(nodes=40))  # off by default
+    engine.configure({"UCI_ShowWDL": True})
+    for position in (chess.Board(), chess.Board(BLACK_TO_MOVE)):
+        info = engine.analyse(position, chess.engine.Limit(nodes=60))
+        wdl = info["wdl"].relative
+        assert info["wdl"].turn == position.turn
+        assert wdl.total() == 1000
+        cp = info["score"].relative.score()
+        assert cp is not None
+        assert abs(value_to_cp((wdl.wins - wdl.losses) / 1000) - cp) <= 2
+    info = engine.analyse(chess.Board(BACK_RANK_MATE), chess.engine.Limit(nodes=400))
+    assert info["score"].relative == chess.engine.Mate(1)
+    assert tuple(info["wdl"].relative) == (1000, 0, 0)  # checkmate: a certain win
 
 
 def test_a_depth_limit_sets_the_node_budget(engine: chess.engine.SimpleEngine) -> None:

@@ -15,12 +15,14 @@ import { PromotionDialog } from "cm-chessboard/src/extensions/promotion-dialog/P
 import { type Piece, Position, squareName } from "../core/chess.ts";
 import { EngineClient } from "../engine/client.ts";
 import type { GoOptions, SearchInfo } from "../engine/engine.ts";
+import type { Wdl } from "../engine/mcts.ts";
 import type { Ready } from "../engine/protocol.ts";
 import { MODELS } from "../models.ts";
 import { captures, formatBalance } from "./captured.ts";
 import { markFramed } from "./framed.ts";
 import { type Color, Game, outcomeMessage } from "./game.ts";
 import { numberedLine } from "./line.ts";
+import { finalChances, percentages, SEGMENTS, segments, whiteView } from "./outcome.ts";
 import { toPgn } from "./pgn.ts";
 import { fenAfter, lastMoveAt } from "./review.ts";
 import {
@@ -320,6 +322,7 @@ function render(animated = true): void {
   renderStatus();
   renderBars(shown);
   renderNextMove();
+  renderChances();
   const busy = !ready || phase !== "playing";
   const over = game.outcome !== null;
   $<HTMLButtonElement>("undo").disabled = busy || game.outcome?.reason === "resignation" || game.moves.length === 0;
@@ -506,26 +509,40 @@ function chosenColourPreview(): Color {
   return choice === "b" ? "b" : "w";
 }
 
-/** The evaluation bars: the chance is data (a custom property and the ARIA value); CSS draws it. */
-function showChance(chance: number | null): void {
-  // The bar moves in steps of one of its 24 segments.
-  const stepped = chance === null ? 50 : Math.round((chance / 100) * 24) * (100 / 24);
-  root.style.setProperty("--white-chance", String(stepped));
+/** White's win, draw and loss chances from the latest search (null before one reports). */
+let searchedChances: Wdl | null = null;
+
+/**
+ * The outcome card and the evaluation bar, from White's view: the chances are data (custom
+ * properties, the ARIA value, the numbers); CSS draws them.
+ */
+function showChances(wdl: Wdl | null): void {
   const meter = document.querySelector(".eval") as HTMLElement;
-  meter.setAttribute("aria-valuenow", String(chance ?? 50));
+  const card = document.querySelector(".outcome") as HTMLElement;
+  meter.dataset.empty = card.dataset.empty = String(wdl === null);
+  const [win, draw, loss] = wdl === null ? [0, 0, 0] : percentages(wdl);
+  // The bars move in steps of one of their segments.
+  const filled = segments([win, draw, loss]);
+  root.style.setProperty("--white-chance", String((filled.white * 100) / SEGMENTS));
+  root.style.setProperty("--draw-chance", String((filled.draw * 100) / SEGMENTS));
+  meter.setAttribute("aria-valuenow", String(win));
   const label =
-    chance === null ? "White's chances: not measured yet" : `White's chances: ${chance}%, Black's: ${100 - chance}%`;
+    wdl === null ? "White's chances: not measured yet" : `White wins ${win}%, draw ${draw}%, Black wins ${loss}%`;
   meter.setAttribute("aria-valuetext", label);
   meter.title = label;
-  $("chance-white").textContent = chance === null ? "–" : `${chance}%`;
-  $("chance-black").textContent = chance === null ? "–" : `${100 - chance}%`;
+  $("chance-white").textContent = wdl === null ? "–" : `${win}%`;
+  $("chance-draw").textContent = wdl === null ? "–" : `${draw}%`;
+  $("chance-black").textContent = wdl === null ? "–" : `${loss}%`;
+}
+
+/** A game decided on the board shows its result; otherwise, the latest search's chances. */
+function renderChances(): void {
+  showChances(finalChances(game.outcome) ?? searchedChances);
 }
 
 function showInfo(info: SearchInfo, engineSide: Color, final: boolean): void {
-  const white = engineSide === "w" ? info.value : -info.value;
-  const chance = Math.round(((white + 1) / 2) * 100);
-  $("evaluation").textContent = `${white >= 0 ? "+" : ""}${white.toFixed(2)}`;
-  showChance(chance);
+  searchedChances = whiteView(info.wdl, engineSide);
+  renderChances();
   const pv = $("pv");
   if (info.pvSan.length === 0) pv.textContent = "–";
   else {
@@ -559,10 +576,11 @@ function showInfo(info: SearchInfo, engineSide: Color, final: boolean): void {
 }
 
 function clearInfo(): void {
-  for (const id of ["evaluation", "pv", "speed-num", "move-secs"]) $(id).textContent = "–";
+  for (const id of ["pv", "speed-num", "move-secs"]) $(id).textContent = "–";
   $("move-detail").textContent = "";
   $("speed-unit").textContent = "positions/s (network)";
-  showChance(null);
+  searchedChances = null;
+  showChances(null);
   board.removeArrows();
 }
 

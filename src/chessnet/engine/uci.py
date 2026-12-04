@@ -59,6 +59,19 @@ def default_weights() -> str:
     return str(REPOSITORY_WEIGHTS)
 
 
+def wdl_per_mille(wdl: tuple[float, float, float]) -> tuple[int, int, int]:
+    """Win, draw and loss chances in per mille, summing to 1000 (largest remainders round up;
+    ties in the order win, draw, loss). The chances sum to 1 up to rounding."""
+    clipped = [max(0.0, chance) for chance in wdl]
+    total = sum(clipped)
+    scaled = [chance / total * 1000 for chance in clipped]
+    whole = [math.floor(part) for part in scaled]
+    by_remainder = sorted(range(3), key=lambda i: whole[i] - scaled[i])  # stable: W, D, L
+    for i in by_remainder[: 1000 - sum(whole)]:
+        whole[i] += 1
+    return whole[0], whole[1], whole[2]
+
+
 def value_to_cp(value: float) -> int:
     """Centipawns for an expected outcome ``value`` in [-1, 1] (Lichess's logistic model).
 
@@ -113,6 +126,7 @@ class Options:
     leaf_batch: int = 32  # the fastest on the CPUs measured (docs/ARCHITECTURE.md)
     device: str = "auto"
     move_overhead: int = round(MOVE_OVERHEAD * 1000)  # milliseconds
+    show_wdl: bool = False  # UCI_ShowWDL: add "wdl W D L" (per mille) to the info lines
 
     def uci_lines(self) -> list[str]:
         return [
@@ -123,6 +137,7 @@ class Options:
             f"option name LeafBatch type spin default {self.leaf_batch} min 1 max 256",
             f"option name Device type combo default {self.device} var auto var cpu var cuda",
             f"option name MoveOverhead type spin default {self.move_overhead} min 0 max 5000",
+            f"option name UCI_ShowWDL type check default {str(self.show_wdl).lower()}",
         ]
 
     def set(self, name: str, value: str) -> None:
@@ -145,6 +160,8 @@ class Options:
             self.device = _choice(value, DEVICES)
         elif key == "moveoverhead":
             self.move_overhead = _bounded_int(value, 0, 5000)
+        elif key == "uci_showwdl":
+            self.show_wdl = _choice(value, ("true", "false")) == "true"
         else:
             raise ValueError(f"unknown option {name}")
 
@@ -236,14 +253,22 @@ def parse_setoption(args: list[str]) -> tuple[str, str]:
     return " ".join(rest), ""
 
 
-def info_line(result: SearchResult) -> str:
-    """``info depth .. score .. nodes .. nps .. time .. pv ..`` for a search result.
+def wdl_field(wdl: tuple[float, float, float]) -> str:
+    """`` wdl W D L`` (per mille), as it follows the score in an info line."""
+    return " wdl {} {} {}".format(*wdl_per_mille(wdl))
+
+
+def info_line(result: SearchResult, *, show_wdl: bool = False) -> str:
+    """``info depth .. score .. [wdl ..] nodes .. nps .. time .. pv ..`` for a search result.
 
     Depth is the length of the principal variation. A move that checkmates is reported
-    as ``score mate 1``; otherwise the chosen move's value in centipawns.
+    as ``score mate 1``; otherwise the chosen move's value in centipawns. With ``show_wdl``
+    (UCI_ShowWDL), the chosen move's win, draw and loss chances follow, in per mille.
     """
     pv = result.pv or [result.move]
     score = "mate 1" if result.mate_in_one else f"cp {value_to_cp(result.move_value)}"
+    if show_wdl:
+        score += wdl_field(result.move_wdl)
     return (
         f"info depth {len(pv)} score {score} nodes {result.nodes} "
         f"nps {round(result.nodes_per_second)} time {round(result.seconds * 1000)} "
@@ -364,22 +389,26 @@ class UCIEngine:
             return None
         if self.options.mode == "policy":
             from chessnet.engine.player import safe_policy_move
+            from chessnet.search.mcts import wdl_of
 
             [evaluation] = evaluator.evaluate([board])
             move = safe_policy_move(board, evaluation.priors, value=evaluation.value)
-            cp = value_to_cp(evaluation.value)
-            self.send(f"info depth 1 score cp {cp} nodes 1 pv {move.uci()}")
+            score = f"cp {value_to_cp(evaluation.value)}"
+            if self.options.show_wdl:
+                score += wdl_field(wdl_of(evaluation.value, evaluation.draw))
+            self.send(f"info depth 1 score {score} nodes 1 pv {move.uci()}")
             return move
         simulations, movetime = self._budget(board, limits)
+        show_wdl = self.options.show_wdl
         result = self._tree(evaluator).search(
             board,
             simulations=simulations,
             movetime=movetime,
             stop=self._stop,
             max_nodes=self.max_nodes,
-            on_progress=lambda interim: self.send(info_line(interim)),
+            on_progress=lambda interim: self.send(info_line(interim, show_wdl=show_wdl)),
         )
-        self.send(info_line(result))
+        self.send(info_line(result, show_wdl=show_wdl))
         return result.move
 
     def _budget(self, board: chess.Board, limits: GoLimits) -> tuple[int | None, float | None]:

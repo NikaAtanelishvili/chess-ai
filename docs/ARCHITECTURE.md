@@ -255,11 +255,18 @@ match the checkpoint's bit for bit on the CPU (a test checks).
   seen from the player who made the move into the node, so a parent compares its children's
   mean values directly. `backup` adds the leaf value up the path and **negates it at every
   ply**; a test checks the signs on a hand-built tree.
+- **Win, draw and loss** (as Leela): the evaluator also returns the value head's P(draw),
+  and each node sums it beside the value. A draw is a draw for both players, so backup adds
+  it **unchanged**. A result reports `wdl = ((1 + v - d) / 2, d, (1 - v - d) / 2)` from a
+  node's mean value `v` and mean draw `d`, so win minus loss is the value. The draws take no
+  part in selection: moves, visits and values are bit for bit what they were without them
+  (tested in Python and in the TypeScript port, whose search vectors carry the chances).
 - **Selection:** `argmax Q + c_puct * P * sqrt(N_parent) / (1 + N_child)` with
   `c_puct = 2.0`. An unvisited child scores the parent's own value minus 0.2 (first-play
   urgency) instead of 0, which would over-explore.
 - **Terminal positions** are scored without the network: checkmate is -1 for the side to
-  move; stalemate, insufficient material, threefold repetition and the 50-move rule are 0.
+  move, with no chance of a draw; stalemate, insufficient material, threefold repetition and
+  the 50-move rule are 0, a certain draw.
   Repetitions count the real game: the search pushes its moves onto a copy of the game
   board that keeps the whole move stack (a regression test for the legacy engine's invented
   history). The root itself is always searched, even where a draw could be claimed.
@@ -362,7 +369,9 @@ During a search, an `info` line appears every second, and a final one before `be
 `info depth <pv length> score cp <cp> nodes <root visits> nps <playouts per second>
 time <ms> pv <moves>`. A move that checkmates is reported as `score mate 1`. The score is
 the chosen move's mean value `v` (expected outcome for the engine), converted with
-Lichess's logistic win-chance model:
+Lichess's logistic win-chance model below. With the standard `UCI_ShowWDL` option on (off by
+default), `wdl <W> <D> <L>` follows the score: the chosen move's win, draw and loss chances
+for the engine in per mille, summing to 1000 (a checkmate `1000 0 0`).
 
 ```
 v  = 2 / (1 + exp(-0.00368208 * cp)) - 1

@@ -17,7 +17,9 @@ from chessnet.search.mcts import (
     backup,
     most_visited,
     sample_move,
+    terminal_draw,
     terminal_value,
+    wdl_of,
 )
 
 from helpers.search import FixedPriorEvaluator, MaterialEvaluator, UniformEvaluator
@@ -80,14 +82,24 @@ def search(board: chess.Board, evaluator: object, simulations: int, **config: in
 
 def test_backup_negates_the_value_at_every_ply() -> None:
     root, child, grandchild = Node(1.0), Node(0.5), Node(0.5)
-    backup([root, child], 0.7)  # a leaf one ply down, worth +0.7 to its side to move
+    backup([root, child], 0.7, 0.2)  # a leaf one ply down, worth +0.7 to its side to move
     assert child.q == pytest.approx(-0.7)  # what the root's mover gets from that child
     assert root.q == pytest.approx(0.7)
-    backup([root, child, grandchild], 0.5)  # two plies down: the root's mover moves again
+    backup([root, child, grandchild], 0.5, 0.1)  # two plies down: the root's mover again
     assert grandchild.q == pytest.approx(-0.5)
     assert child.value_sum == pytest.approx(-0.7 + 0.5)
     assert root.value_sum == pytest.approx(0.7 - 0.5)
     assert (root.visits, child.visits, grandchild.visits) == (2, 2, 1)
+
+
+def test_backup_adds_the_draw_unchanged_at_every_ply() -> None:
+    """A draw is a draw for both players, so its sign never flips (Leela's D)."""
+    root, child, grandchild = Node(1.0), Node(0.5), Node(0.5)
+    backup([root, child], 0.7, 0.2)
+    backup([root, child, grandchild], -0.5, 0.1)
+    assert (root.draw_sum, child.draw_sum, grandchild.draw_sum) == pytest.approx((0.3, 0.3, 0.1))
+    assert root.d == pytest.approx(0.15)
+    assert Node(1.0).d == 0.0  # unvisited
 
 
 @pytest.mark.parametrize(
@@ -111,6 +123,11 @@ def test_terminal_values() -> None:
     assert terminal_value(chess.Board("4k3/8/8/8/8/8/8/R3K3 w - - 100 80")) == 0.0  # 50 moves
     assert terminal_value(chess.Board("4k3/8/8/8/8/8/8/R3K3 w - - 99 80")) is None
     assert terminal_value(chess.Board()) is None
+
+
+def test_terminal_draws() -> None:
+    assert terminal_draw(-1.0) == 0.0  # checkmate: no chance of a draw
+    assert terminal_draw(0.0) == 1.0  # stalemate and the draw rules: a certain draw
 
 
 # --- mates and material ----------------------------------------------------------------
@@ -165,6 +182,7 @@ def test_threefold_repetition_is_detected_from_the_real_move_stack() -> None:
     assert mcts.root.children is not None
     assert mcts.root.children[qd8].terminal == 0.0  # the third occurrence: a draw
     assert result.move == qd8  # which the losing side takes
+    assert result.move_wdl == (0.0, 1.0, 0.0)  # a certain draw
 
     # The same position without its history repeats nothing.
     fresh = MCTS(MaterialEvaluator())
@@ -356,5 +374,60 @@ def test_the_result_reports_the_chosen_moves_value_and_a_mate_in_one() -> None:
     result = MCTS(UniformEvaluator()).search(board, simulations=200)
     assert result.mate_in_one
     assert result.move_value == pytest.approx(1.0)  # the mated side's -1, for the mover
+    assert result.move_wdl == (1.0, 0.0, 0.0)  # a win, certainly
     quiet = MCTS(UniformEvaluator()).search(chess.Board(), simulations=50)
     assert not quiet.mate_in_one
+
+
+# --- win, draw and loss ----------------------------------------------------------------
+
+
+def test_wdl_of_a_value_and_a_draw() -> None:
+    assert wdl_of(0.2, 0.5) == pytest.approx((0.35, 0.5, 0.15))
+    assert wdl_of(1.0, 0.0) == (1.0, 0.0, 0.0)
+    assert wdl_of(0.0, 1.0) == (0.0, 1.0, 0.0)
+    assert wdl_of(-1.0, 1e-17) == (0.0, 1e-17, 1.0)  # rounding below 0 is clipped
+
+
+def test_the_root_reports_the_draws_the_search_backed_up() -> None:
+    evaluator = UniformEvaluator(lambda board: 0.0, lambda board: 0.4)
+    result = MCTS(evaluator).search(chess.Board(), simulations=100)
+    assert result.wdl == pytest.approx((0.3, 0.4, 0.3))
+    assert result.move_wdl == pytest.approx((0.3, 0.4, 0.3))
+
+
+@pytest.mark.parametrize("fen", [chess.STARTING_FEN, *HANGING, LOSING, MATE_IN_ONE[0]])
+def test_win_minus_loss_is_the_value(fen: str) -> None:
+    for board in both_colours(fen):
+        result = MCTS(MaterialEvaluator(draws=True)).search(board, simulations=300)
+        for (win, draw, loss), value in ((result.wdl, result.value),
+                                         (result.move_wdl, result.move_value)):  # fmt: skip
+            assert win - loss == pytest.approx(value, abs=1e-12)
+            assert win + draw + loss == pytest.approx(1.0, abs=1e-12)
+            assert min(win, draw, loss) >= 0.0
+
+
+@pytest.mark.parametrize("batch_size", [1, 16])
+def test_draws_leave_the_search_unchanged(batch_size: int) -> None:
+    """The draws are only reported: the moves, visits and values are bit for bit the same
+    with and without them, over a game that reuses the tree and meets a repetition."""
+    boards = [chess.Board(), *(chess.Board(fen) for fen in HANGING), after_shuffle(LOSING)]
+    for board in boards:
+        plain = MCTS(MaterialEvaluator(), SearchConfig(batch_size=batch_size))
+        drawn = MCTS(MaterialEvaluator(draws=True), SearchConfig(batch_size=batch_size))
+        for _ in range(3):
+            a = plain.search(board, simulations=150)
+            b = drawn.search(board, simulations=150)
+            assert (a.move, a.visits, a.value, a.move_value, a.pv, a.nodes, a.mate_in_one) == (
+                b.move,
+                b.visits,
+                b.value,
+                b.move_value,
+                b.pv,
+                b.nodes,
+                b.mate_in_one,
+            )
+            assert a.wdl != b.wdl  # the draws are there
+            board = after(board, a.move)
+            if board.is_game_over(claim_draw=True):
+                break

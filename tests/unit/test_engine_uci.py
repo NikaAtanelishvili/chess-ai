@@ -20,6 +20,7 @@ from chessnet.engine.uci import (
     parse_position,
     parse_setoption,
     value_to_cp,
+    wdl_per_mille,
 )
 
 from helpers.search import tiny_checkpoint
@@ -95,12 +96,19 @@ def test_options_are_validated() -> None:
     assert (options.simulations, options.c_puct, options.mode) == (1600, 1.5, "policy")
     assert (options.leaf_batch, options.device, options.move_overhead) == (16, "cpu", 250)
     assert options.weights == ""
+    assert not options.show_wdl  # off unless the GUI asks: the info lines stay as they were
+    assert "option name UCI_ShowWDL type check default false" in options.uci_lines()
+    options.set("UCI_ShowWDL", "true")
+    assert options.show_wdl
+    options.set("uci_showwdl", "False")
+    assert not options.show_wdl
     for name, value, error in [
         ("Simulations", "0", "outside"),
         ("CPuct", "-1", "positive"),
         ("Mode", "alphabeta", "not one of"),
         ("LeafBatch", "1000", "outside"),
         ("Device", "tpu", "not one of"),
+        ("UCI_ShowWDL", "yes", "not one of"),
         ("Hash", "128", "unknown option"),
         ("Simulations", "many", "invalid literal"),
     ]:
@@ -156,6 +164,8 @@ def test_info_line() -> None:
         visits={e4: 90},
         value=0.1,
         move_value=0.18,
+        wdl=(0.35, 0.4, 0.25),
+        move_wdl=(0.4141, 0.3518, 0.2341),
         mate_in_one=False,
         pv=[e4, e5],
         playouts=500,
@@ -163,11 +173,45 @@ def test_info_line() -> None:
         seconds=0.5,
     )
     line = info_line(result)
-    assert line.startswith("info depth 2 score cp ")
+    cp = value_to_cp(0.18)
+    assert line.startswith(f"info depth 2 score cp {cp} nodes ")  # no wdl unless asked
     assert " nodes 600 nps 1000 time 500 pv e2e4 e7e5" in line
-    mate = SearchResult(e4, {e4: 1}, 1.0, 1.0, True, [], 1, 1, 0.0)
+    # UCI_ShowWDL: the chosen move's chances (the score's), in per mille.
+    with_wdl = info_line(result, show_wdl=True)
+    assert with_wdl.startswith(f"info depth 2 score cp {cp} wdl 414 352 234 nodes 600 ")
+    mate = SearchResult(
+        move=e4,
+        visits={e4: 1},
+        value=1.0,
+        move_value=1.0,
+        wdl=(1.0, 0.0, 0.0),
+        move_wdl=(1.0, 0.0, 0.0),
+        mate_in_one=True,
+        pv=[],
+        playouts=1,
+        nodes=1,
+        seconds=0.0,
+    )
     assert info_line(mate).startswith("info depth 1 score mate 1 ")
     assert info_line(mate).endswith("pv e2e4")
+    assert info_line(mate, show_wdl=True).startswith("info depth 1 score mate 1 wdl 1000 0 0 ")
+
+
+@pytest.mark.parametrize(
+    ("wdl", "per_mille"),
+    [
+        ((1.0, 0.0, 0.0), (1000, 0, 0)),  # a checkmate
+        ((0.0, 1.0, 0.0), (0, 1000, 0)),  # stalemate, or a draw by the rules
+        ((0.0, 0.0, 1.0), (0, 0, 1000)),
+        ((0.4141, 0.2626, 0.3233), (414, 263, 323)),  # the largest remainder rounds up
+        ((1 / 3, 1 / 3, 1 / 3), (334, 333, 333)),  # ties: win first
+        ((0.0005, 0.999, 0.0005), (1, 999, 0)),
+        ((0.0, 0.5, 0.5000001), (0, 500, 500)),  # clipped rounding: still 1000 in all
+    ],
+)
+def test_wdl_per_mille(wdl: tuple[float, float, float], per_mille: tuple[int, int, int]) -> None:
+    assert wdl_per_mille(wdl) == per_mille
+    assert sum(per_mille) == 1000
 
 
 # --- the engine ------------------------------------------------------------------------
@@ -215,6 +259,7 @@ def test_handshake(weights: Path) -> None:
         "LeafBatch",
         "Device",
         "MoveOverhead",
+        "UCI_ShowWDL",
     ]
     assert f"option name Weights type string default {weights}" in session.lines
     session.send("isready")
@@ -276,6 +321,24 @@ def test_policy_mode_plays_the_networks_move(weights: Path) -> None:
     move = session.best_move()
     assert chess.Move.from_uci(move) in chess.Board().legal_moves
     assert any(line.startswith("info depth 1 score cp") for line in session.lines)
+
+
+def test_show_wdl_adds_the_chances_to_every_info_line(weights: Path) -> None:
+    session = Session(weights)
+    session.send("position startpos", "go nodes 40")
+    session.best_move()
+    assert not any(" wdl " in line for line in session.lines)  # off by default
+    session.send("setoption name UCI_ShowWDL value true", "go nodes 40")
+    session.best_move()
+    info = [line for line in session.lines if line.startswith("info depth")][-1].split()
+    at = info.index("wdl")
+    assert info[at - 3] == "score"
+    assert sum(int(number) for number in info[at + 1 : at + 4]) == 1000
+    session.send("setoption name Mode value policy", "go")  # the network's own chances
+    session.best_move()
+    policy = [line for line in session.lines if line.startswith("info depth 1 ")][-1].split()
+    at = policy.index("wdl")
+    assert sum(int(number) for number in policy[at + 1 : at + 4]) == 1000
 
 
 def test_bad_input_is_reported_and_ignored(weights: Path) -> None:

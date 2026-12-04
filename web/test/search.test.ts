@@ -1,4 +1,7 @@
-/** The search against the Python reference: the same visits, move and values with the same stub. */
+/**
+ * The search against the Python reference: the same visits, move, values and win/draw/loss
+ * chances, bit for bit, with the same stub.
+ */
 import { describe, expect, test } from "vitest";
 import { MCTS } from "../src/engine/mcts.ts";
 import { play, searches } from "./golden.ts";
@@ -17,6 +20,8 @@ describe("searches match Python's exactly", () => {
         visits: result.visits.map(({ move, visits }) => [move.uci, visits]),
         value: result.value,
         move_value: result.moveValue,
+        wdl: result.wdl,
+        move_wdl: result.moveWdl,
         mate_in_one: result.mateInOne,
         pv: result.pv.map((move) => move.uci),
         playouts: result.playouts,

@@ -1300,10 +1300,11 @@ triangle). `web/src/app/licenses.txt` holds every licence text, linked from the 
 
 Where the app differs from the design, and why:
 
-- **Evaluation:** the design shows win, draw and loss. The search keeps only the expected
-  outcome (win minus loss), so the bars show White's chances in two bands and the card
-  gives White's and Black's chances and the value. Showing W/D/L needs the engine to carry
-  the network's draw probability through the search: an engine change, left for later.
+- **Evaluation:** the design shows win, draw and loss. The first restyle showed White's
+  chances in two bands, because the search kept only the expected outcome. Resolved: the
+  search now carries the draw probability (see "Win, draw and loss through the search"
+  below), and the bars and the card show the real win, draw and loss from White's view, as
+  designed.
 - **Presets:** the design gives each preset fixed playouts (400, 800, 1600) and a time. The
   app scales each preset's playouts to this device's measured speed (a move takes at most 1,
   2 or 3 s), so each preset shows its playouts here and the time. "Best for this device" is
@@ -1337,3 +1338,35 @@ Where the app differs from the design, and why:
   over your name.
 - **Framed Space page:** on wide screens the page leaves room at the top for Hugging Face's
   floating header; on phones the Start bar leaves the bottom-right corner for its button.
+
+## 2026-12-04: Win, draw and loss through the search
+
+**Context.** The value head predicts win, draw and loss, but the search kept only
+`v = P(win) - P(loss)`. The app's outcome card and evaluation bar were designed to show all
+three, and GUIs can show them over UCI (`UCI_ShowWDL`).
+
+**Decision** (owner's): carry the draw probability through MCTS, as Leela does, in Python
+and in the TypeScript port, without changing how moves are chosen.
+
+- Each evaluation returns P(draw) beside the value; each node sums it (`draw_sum`). Backup
+  negates the value every ply but adds the draw unchanged: a draw is a draw for both sides.
+- A result reports `wdl = ((1 + v - d) / 2, d, (1 - v - d) / 2)` from a node's mean value
+  and mean draw, for the root (`wdl`) and the chosen move (`move_wdl`), so win minus loss is
+  the value. Tiny negative results of rounding are clipped to 0.
+- Terminal positions: a checkmate backs up no draw (the mating move reports win 1, draw 0,
+  loss 0); stalemate and the draw rules back up a certain draw.
+- Selection never reads the draws, so moves, visits and values are unchanged bit for bit.
+  The Python tests compare searches with and without draws, and the regenerated golden
+  vectors match the previous ones exactly in every existing field; the TypeScript search
+  reproduces the new win/draw/loss numbers exactly. The stub evaluators of the vectors
+  compute their draws with integer arithmetic and one division, so both languages get the
+  same floats, and keep `draw <= 1 - |value|`.
+- UCI: the standard `UCI_ShowWDL` check option, off by default, so v1.0.0's output is
+  unchanged unless a GUI asks. When on, `wdl W D L` (per mille, summing to 1000 by largest
+  remainder) follows the score, from the chosen move's chances like the score itself; in
+  Mode policy, from the network's own evaluation.
+- The web app shows the root's chances from White's view, in whole percentages summing to
+  100. The 24-segment bar rounds the two band boundaries (not the bands), so it never
+  overfills. A game decided on the board shows its result: checkmate 100% for the winner,
+  stalemate or a draw rule 100% draw; after a resignation the last search's chances stay.
+  Before the first search the bars are unlit.

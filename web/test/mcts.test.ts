@@ -4,9 +4,18 @@
  */
 import { describe, expect, test } from "vitest";
 import { type Move, Position } from "../src/core/chess.ts";
-import { backup, type Evaluation, type Leaf, MCTS, mostVisited, Node } from "../src/engine/mcts.ts";
+import {
+  backup,
+  type Evaluation,
+  type Leaf,
+  MCTS,
+  mostVisited,
+  Node,
+  terminalDraw,
+  wdlOf,
+} from "../src/engine/mcts.ts";
 import { play } from "./golden.ts";
-import { MaterialStub, UniformStub } from "./stubs.ts";
+import { MaterialStub, materialValue, UniformStub } from "./stubs.ts";
 
 const MATE_IN_ONE = [
   "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", // back rank: Rd8#
@@ -88,14 +97,25 @@ class FixedPriorStub extends UniformStub {
 describe("signs", () => {
   test("backup negates the value at every ply", () => {
     const [root, child, grandchild] = [new Node(1), new Node(0.5), new Node(0.5)];
-    backup([root, child], 0.7);
+    backup([root, child], 0.7, 0.2);
     expect(child.q).toBeCloseTo(-0.7);
     expect(root.q).toBeCloseTo(0.7);
-    backup([root, child, grandchild], 0.5);
+    backup([root, child, grandchild], 0.5, 0.1);
     expect(grandchild.q).toBeCloseTo(-0.5);
     expect(child.valueSum).toBeCloseTo(-0.7 + 0.5);
     expect(root.valueSum).toBeCloseTo(0.7 - 0.5);
     expect([root.visits, child.visits, grandchild.visits]).toEqual([2, 2, 1]);
+  });
+
+  test("backup adds the draw unchanged at every ply (a draw is a draw for both players)", () => {
+    const [root, child, grandchild] = [new Node(1), new Node(0.5), new Node(0.5)];
+    backup([root, child], 0.7, 0.2);
+    backup([root, child, grandchild], -0.5, 0.1);
+    expect(root.drawSum).toBeCloseTo(0.3);
+    expect(child.drawSum).toBeCloseTo(0.3);
+    expect(grandchild.drawSum).toBeCloseTo(0.1);
+    expect(root.d).toBeCloseTo(0.15);
+    expect(new Node(1).d).toBe(0); // unvisited
   });
 
   test.each([
@@ -158,6 +178,7 @@ describe("repetition: required regression test", () => {
     const result = await mcts.search(position, { simulations: 800 });
     expect(childOf(mcts, "d7d8").terminal).toBe(0); // the third occurrence: a draw
     expect(result.move.uci).toBe("d7d8"); // which the losing side takes
+    expect(result.moveWdl).toEqual([0, 1, 0]); // a certain draw
 
     const fresh = new MCTS(new MaterialStub());
     await fresh.search(Position.fromFen(position.fen()), { simulations: 800 });
@@ -292,6 +313,7 @@ describe("budgets, batches and statistics", () => {
     const result = await new MCTS(new UniformStub()).search(Position.fromFen(MATE_IN_ONE[0]), { simulations: 200 });
     expect(result.mateInOne).toBe(true);
     expect(result.moveValue).toBeCloseTo(1);
+    expect(result.moveWdl).toEqual([1, 0, 0]); // a win, certainly
     const quiet = await new MCTS(new UniformStub()).search(Position.fromFen(), { simulations: 50 });
     expect(quiet.mateInOne).toBe(false);
   });
@@ -308,6 +330,73 @@ describe("budgets, batches and statistics", () => {
     root.children = root.moves.map(() => new Node(0.05));
     mcts.root = root;
     expect(mcts.principalVariation()).toEqual([]);
+  });
+});
+
+describe("win, draw and loss", () => {
+  test("terminal draws: none after a checkmate, certain after a draw", () => {
+    expect(terminalDraw(-1)).toBe(0);
+    expect(terminalDraw(0)).toBe(1);
+  });
+
+  test("wdlOf splits a value and a draw into win and loss", () => {
+    const [win, draw, loss] = wdlOf(0.2, 0.5);
+    expect([win, draw, loss].map((x) => x.toFixed(12))).toEqual(["0.350000000000", "0.500000000000", "0.150000000000"]);
+    expect(wdlOf(1, 0)).toEqual([1, 0, 0]);
+    expect(wdlOf(0, 1)).toEqual([0, 1, 0]);
+    expect(wdlOf(-1, 1e-17)).toEqual([0, 1e-17, 1]); // rounding below 0 is clipped
+  });
+
+  test("the root reports the draws the search backed up", async () => {
+    const result = await new MCTS(
+      new UniformStub(
+        () => 0,
+        () => 0.4,
+      ),
+    ).search(Position.fromFen(), { simulations: 100 });
+    for (const wdl of [result.wdl, result.moveWdl]) {
+      expect(wdl[0]).toBeCloseTo(0.3, 12);
+      expect(wdl[1]).toBeCloseTo(0.4, 12);
+      expect(wdl[2]).toBeCloseTo(0.3, 12);
+    }
+  });
+
+  const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  test.each([START, ...HANGING, LOSING, MATE_IN_ONE[0] as string])("win - loss is the value: %s", async (fen) => {
+    for (const position of bothColours(fen)) {
+      const result = await new MCTS(new MaterialStub()).search(position, { simulations: 300 });
+      for (const [[win, draw, loss], value] of [
+        [result.wdl, result.value],
+        [result.moveWdl, result.moveValue],
+      ] as const) {
+        expect(win - loss).toBeCloseTo(value, 12);
+        expect(win + draw + loss).toBeCloseTo(1, 12);
+        expect(Math.min(win, draw, loss)).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  test.each([1, 16])("draws leave the search unchanged (batch %i)", async (batchSize) => {
+    const games = [Position.fromFen(), ...HANGING.map((fen) => Position.fromFen(fen)), play(LOSING, SHUFFLE)];
+    for (const game of games) {
+      const plain = new MCTS(new UniformStub(materialValue, () => 0), { batchSize });
+      const drawn = new MCTS(new MaterialStub(), { batchSize });
+      for (let ply = 0; ply < 3 && game.legalMoves().length > 0; ply++) {
+        const a = await plain.search(game, { simulations: 150 });
+        const b = await drawn.search(game, { simulations: 150 });
+        const same = (r: typeof a) => [
+          r.move.uci,
+          r.visits.map((v) => v.visits),
+          r.value,
+          r.moveValue,
+          r.pv.map((m) => m.uci),
+          r.nodes,
+        ];
+        expect(same(b)).toEqual(same(a));
+        expect(b.wdl).not.toEqual(a.wdl); // the draws are there
+        game.push(a.move);
+      }
+    }
   });
 });
 

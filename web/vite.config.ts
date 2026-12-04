@@ -40,6 +40,8 @@ export default defineConfig(({ mode }) => ({
   worker: { format: "es" },
   build: {
     target: "es2022",
+    // SVG sprites stay files: <use href="data:…#id"> is blocked in browsers.
+    assetsInlineLimit: (file: string) => (file.endsWith(".svg") ? false : undefined),
     rollupOptions: {
       input: {
         app: resolve(import.meta.dirname, "index.html"),

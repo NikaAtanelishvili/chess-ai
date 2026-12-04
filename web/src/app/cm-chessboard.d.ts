@@ -46,6 +46,9 @@ declare module "cm-chessboard" {
     removeMarkers(type?: unknown, square?: string): void;
     addLegalMovesMarkers(moves: { to: string; promotion?: string }[]): void;
     removeLegalMovesMarkers(): void;
+    // Arrows
+    addArrow(type: unknown, from: string, to: string): void;
+    removeArrows(type?: unknown, from?: string, to?: string): void;
     // Promotion dialog
     showPromotionDialog(
       square: string,
@@ -64,4 +67,7 @@ declare module "cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js
 }
 declare module "cm-chessboard/src/extensions/accessibility/Accessibility.js" {
   export class Accessibility {}
+}
+declare module "cm-chessboard/src/extensions/arrows/Arrows.js" {
+  export class Arrows {}
 }

@@ -7,12 +7,13 @@
     <title>About chessnet</title>
     <script type="module" src="/src/app/about.ts"></script>
   </head>
-  <body>
-    <header class="top">
-      <h1><a href="./">chessnet</a></h1>
-      <nav><a href="./">Play</a></nav>
+  <body class="paper">
+    <div class="about-page">
+    <header class="about-head px">
+      <h1 class="wordmark"><a href="./">chessnet</a></h1>
+      <a class="btn btn-sm about-back" href="./">Play</a>
     </header>
-    <main class="about">
+    <main class="card px">
       <article>
         <h2>What is this?</h2>
         <p>
@@ -84,12 +85,26 @@
           <li><a href="https://github.com/NikaAtanelishvili/chess-ai/releases/tag/v1.0.0">The v1.0.0 release</a>: the
             engine for the terminal and for UCI chess programs.</li>
         </ul>
-        <p>
-          The board is <a href="https://github.com/shaack/cm-chessboard">cm-chessboard</a>, move generation comes from
-          <a href="https://github.com/jhlywa/chess.js">chess.js</a>, and the network runs in
-          <a href="https://onnxruntime.ai/">ONNX Runtime Web</a>.
-        </p>
+
+        <h2 id="credits">Licence and credits</h2>
+        <p>chessnet's code is MIT-licensed. The app also ships these, each under its own licence:</p>
+        <ul>
+          <li>The board: <a href="https://github.com/shaack/cm-chessboard">cm-chessboard</a> (MIT).</li>
+          <li>Move generation: <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2-Clause).</li>
+          <li>The network runs in <a href="https://onnxruntime.ai/">ONNX Runtime Web</a> (MIT).</li>
+          <li>The chess pieces: the "Standard" set by Cburnett and Rfc1394 from
+            <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard">Wikimedia Commons</a>,
+            as modified for cm-chessboard by shaack, under
+            <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</li>
+          <li>Icons: <a href="https://github.com/halfmage/pixelarticons">pixelarticons</a> by Gerrit Halfmann (MIT).</li>
+          <li>Fonts: <a href="https://fonts.google.com/specimen/Press+Start+2P">Press Start 2P</a>,
+            <a href="https://fonts.google.com/specimen/Silkscreen">Silkscreen</a> and
+            <a href="https://fonts.google.com/specimen/VT323">VT323</a>
+            (<a href="https://openfontlicense.org/">SIL Open Font License 1.1</a>), served from this site.</li>
+        </ul>
+        <p><a id="licenses" href="./">The full licence texts</a>.</p>
       </article>
     </main>
+    </div>
   </body>
 </html>

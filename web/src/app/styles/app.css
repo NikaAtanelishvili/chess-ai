@@ -321,6 +321,14 @@ dialog::backdrop {
   border-bottom: var(--border-width) solid var(--color-line);
 }
 
+/* Inside the Space page on huggingface.co, its floating header covers the top right on wide
+   screens (on narrow ones it shrinks to a button at the bottom right). */
+@media (min-width: 821px) {
+  :root[data-framed="true"] .top {
+    padding-right: var(--framed-top-inset);
+  }
+}
+
 /* Narrow screens: the panel goes under the board. Media queries cannot read custom
    properties, so this breakpoint is the one literal; the restyle changes it here. */
 @media (max-width: 820px) {

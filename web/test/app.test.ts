@@ -1,5 +1,6 @@
 /** The app's logic apart from the page: the game, its PGN and the strength presets. */
 import { describe, expect, test } from "vitest";
+import { markFramed } from "../src/app/framed.ts";
 import { Game, outcomeMessage } from "../src/app/game.ts";
 import { toPgn } from "../src/app/pgn.ts";
 import {
@@ -251,5 +252,31 @@ describe("the engine panel's speed", () => {
       speed: "–",
       move: "no search: the network's first choice, in 12 ms",
     });
+  });
+});
+
+describe("inside a frame", () => {
+  const root = () => ({ dataset: {} as Record<string, string> }) as unknown as HTMLElement;
+
+  test("the root is marked only when the page is framed", () => {
+    const self = {} as Window;
+    const top = root();
+    expect(markFramed({ self, top: self } as unknown as Window, top)).toBe(false);
+    expect(top.dataset.framed).toBeUndefined();
+    const framed = root();
+    expect(markFramed({ self, top: {} as Window } as unknown as Window, framed)).toBe(true);
+    expect(framed.dataset.framed).toBe("true");
+  });
+
+  test("a parent that refuses the comparison counts as a frame", () => {
+    const refusing = {
+      self: {},
+      get top(): Window {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    } as unknown as Window;
+    const framed = root();
+    expect(markFramed(refusing, framed)).toBe(true);
+    expect(framed.dataset.framed).toBe("true");
   });
 });

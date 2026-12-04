@@ -30,6 +30,8 @@ colorFrom: green
 colorTo: gray
 sdk: static
 app_file: index.html
+header: mini
+fullWidth: true
 license: mit
 short_description: Play chess against a neural network in your browser
 models:
@@ -43,6 +45,8 @@ custom_headers:
 ---
 
 # chessnet
+
+**Play it full-screen: https://nikaata007-chessnet.static.hf.space/**
 
 Play chess against chessnet, an AlphaZero-style engine trained on rated human games,
 running entirely in your browser (WebGPU, or WebAssembly on the processor).

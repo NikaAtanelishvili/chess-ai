@@ -14,6 +14,7 @@ import { EngineClient } from "../engine/client.ts";
 import type { GoOptions, SearchInfo } from "../engine/engine.ts";
 import type { Ready } from "../engine/protocol.ts";
 import { MODELS } from "../models.ts";
+import { markFramed } from "./framed.ts";
 import { type Color, Game, outcomeMessage } from "./game.ts";
 import { toPgn } from "./pgn.ts";
 import {
@@ -34,6 +35,8 @@ import {
 } from "./strength.ts";
 import { BOARD_STYLE, MARKERS_SPRITE } from "./theme.ts";
 import { APP_VERSION } from "./version.ts";
+
+markFramed();
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const params = new URLSearchParams(location.search);

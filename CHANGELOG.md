@@ -66,6 +66,8 @@ All notable changes to this project are documented here. The format follows
 - On GPUs without half-precision shaders (`shader-f16`), the web app runs the float32
   network on WebGPU (about 5× the processor's speed) instead of falling back to the
   processor. Software GPU renderers count as no GPU.
+- The Space shows the app full-screen under Hugging Face's mini header, and the page keeps
+  clear of that header when it is framed. The About page links the app's own address.
 
 ### Changed
 

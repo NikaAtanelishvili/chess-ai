@@ -75,6 +75,8 @@
   --moves-max-height: 12rem;
   --moves-number-width: 2.2rem;
   --progress-width: 16rem;
+  /* Room kept clear at the top right inside the Space page (its floating header). */
+  --framed-top-inset: 28rem;
 
   /* Motion */
   --duration-eval: 0.4s;

@@ -1238,6 +1238,18 @@ only the two Spaces, so the CI secret cannot change the model or the dataset.
   repositories.
 - GitHub Pages: no headers, so one WebAssembly thread. It stays the fallback.
 
+**Presentation** (owner's, 2026-12-04): the primary link everywhere (README, model card,
+About page) is the Space's own address, <https://nikaata007-chessnet.static.hf.space/>,
+where the app has the whole window. The Space page on huggingface.co frames the app under
+Hugging Face's header, so the Space README sets `header: mini`, which shows the app
+full-screen under a small floating header, and `fullWidth: true`; staging confirmed the
+frame fills the window at desktop and phone sizes. The app stays cross-origin isolated
+inside the frame. On wide screens the floating header covers the top right, so the page
+marks itself when framed (`data-framed`) and its top bar keeps that corner clear (the
+token `--framed-top-inset`). On phones the header shrinks to a button at the bottom right.
+A browser opening the bare address is redirected to `/index.html`; only clients without a
+browser's user agent (such as curl) are sent to huggingface.co.
+
 ## 2026-12-04: The float32 network on GPUs without half-precision shaders
 
 **Context.** The half-precision network needs the WebGPU feature `shader-f16`. On an

@@ -21,6 +21,10 @@ def test_readme_sets_static_sdk_and_isolation_headers() -> None:
     front = yaml.safe_load(text.split("---")[1])
     assert front["sdk"] == "static"
     assert front["app_file"] == "index.html"
+    # The app full-screen under a small floating header, not squeezed under Hugging Face's.
+    assert front["header"] == "mini"
+    assert front["fullWidth"] is True
+    assert "https://nikaata007-chessnet.static.hf.space/" in text
     assert front["custom_headers"] == {
         "cross-origin-embedder-policy": "require-corp",
         "cross-origin-opener-policy": "same-origin",

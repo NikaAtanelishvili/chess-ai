@@ -1,6 +1,9 @@
 /** The About page: the app's styles and theme. */
 import "./styles/tokens.css";
 import "./styles/app.css";
+import { markFramed } from "./framed.ts";
+
+markFramed();
 
 const theme = (() => {
   try {

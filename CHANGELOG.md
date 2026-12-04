@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-05
+
 ### Changed
 
 - The web app has a calm, board-first design in light and dark themes: the board with
@@ -265,7 +267,8 @@ policy/value network. There are no trained weights yet.
 - The legacy PyQt GUI.
 - Tracked Lichess PGN dumps (still available in history and in the `legacy-v0` tag).
 
-[Unreleased]: https://github.com/NikaAtanelishvili/chess-ai/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/NikaAtanelishvili/chess-ai/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/NikaAtanelishvili/chess-ai/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/NikaAtanelishvili/chess-ai/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/NikaAtanelishvili/chess-ai/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/NikaAtanelishvili/chess-ai/releases/tag/v0.1.0

@@ -31,11 +31,11 @@ import {
   formatPlayouts,
   formatSeconds,
   loadCalibration,
-  MAX_CUSTOM_SIMULATIONS,
+  MAX_TREE_NODES,
   MIN_SIMULATIONS,
+  maxCustomSimulations,
   PRESETS,
   type PresetId,
-  recommendedPreset,
   saveCalibration,
   scaledSimulations,
   searchTiles,
@@ -607,7 +607,8 @@ function chosenSimulations(): number {
 
 function goOptions(): GoOptions {
   const simulations = chosenSimulations();
-  return simulations === 0 ? { policy: true } : { simulations };
+  // Every search stops at the tree's memory budget, counting the visits reused from earlier moves.
+  return simulations === 0 ? { policy: true } : { simulations, nodes: MAX_TREE_NODES };
 }
 
 function setPreset(choice: PresetId): void {
@@ -634,7 +635,6 @@ function strengthChoices(): { id: PresetId; label: string; simulations: number }
 
 function renderPresets(): void {
   const group = $("presets");
-  const best = rate > 0 ? recommendedPreset(rate) : null;
   group.replaceChildren(
     ...strengthChoices().map((choice) => {
       const label = document.createElement("label");
@@ -656,9 +656,6 @@ function renderPresets(): void {
       dot.setAttribute("aria-hidden", "true");
       const name = Object.assign(document.createElement("span"), { textContent: choice.label });
       label.append(input, dot, name);
-      if (choice.id === best) {
-        label.append(Object.assign(document.createElement("span"), { className: "best", textContent: "· best here" }));
-      }
       const time = document.createElement("span");
       time.className = "t mono time";
       time.textContent = choice.id === "custom" && preset !== "custom" ? "" : presetTime(choice.simulations);
@@ -667,6 +664,7 @@ function renderPresets(): void {
     }),
   );
   $("custom-row").hidden = preset !== "custom" || !ready;
+  renderCustomTime();
   renderStrengthList();
   renderNextMove();
 }
@@ -753,15 +751,36 @@ function renderNextMove(): void {
         ? `chessnet is searching: ${what}.`
         : `chessnet's next move: ${what}.`;
 }
-$("custom").addEventListener("input", () => {
-  storage?.setItem("chessnet.custom", String(simulationsFor("custom", rate, customValue())));
+/**
+ * Custom's estimated time a move, beside its value, and its most playouts on this device
+ * (what fits in about 30 s a move and in the search tree's memory budget).
+ */
+function renderCustomTime(): void {
+  if (rate === 0) return;
+  const cap = maxCustomSimulations(rate);
+  const simulations = simulationsFor("custom", rate, customValue());
+  custom.max = String(cap);
+  const time = `${shortSeconds(secondsPerMove(simulations, rate))} a move`;
+  $("custom-time").textContent =
+    Math.round(customValue()) > cap
+      ? `${cap.toLocaleString("en")}, the most here · ${time}`
+      : `${time} · up to ${cap.toLocaleString("en")} here`;
+}
+const custom = $<HTMLInputElement>("custom");
+custom.min = String(MIN_SIMULATIONS);
+custom.value = String(Math.round(Number(storage?.getItem("chessnet.custom") ?? "400")) || 400);
+custom.addEventListener("input", () => {
+  storage?.setItem("chessnet.custom", String(Math.round(customValue())));
   renderPresets();
   renderBars(game.position);
 });
-const custom = $<HTMLInputElement>("custom");
-custom.min = String(MIN_SIMULATIONS);
-custom.max = String(MAX_CUSTOM_SIMULATIONS);
-custom.value = String(Math.min(MAX_CUSTOM_SIMULATIONS, Number(storage?.getItem("chessnet.custom") ?? "400") || 400));
+// Once typed, a value above this device's most shows as that most.
+custom.addEventListener("change", () => {
+  custom.value = String(simulationsFor("custom", rate, customValue()));
+  storage?.setItem("chessnet.custom", custom.value);
+  renderPresets();
+  renderBars(game.position);
+});
 for (const input of document.querySelectorAll<HTMLInputElement>("input[name=colour]")) {
   input.addEventListener("change", () => renderBars(game.position));
 }

@@ -383,6 +383,24 @@ for (const preset of ["normal", "strong", "max", "custom"] as const) {
   });
 }
 
+test("Custom: this device's most, with the time a move beside the value", async ({ page }) => {
+  await open(page);
+  await choose(page, "custom", 100);
+  const most = Number(await page.locator("#custom").getAttribute("max"));
+  expect(most).toBeGreaterThanOrEqual(32);
+  expect(most).toBeLessThanOrEqual(6144); // the search tree's memory budget
+  await expect(page.locator("#custom-time")).toHaveText(
+    new RegExp(`^(~[\\d.]+ s|<0\\.1 s) a move · up to ${most.toLocaleString("en")} here$`),
+  );
+  // More than the most: it shows as the most, and that is what the next move searches.
+  await page.locator("#custom").fill("1000000");
+  await expect(page.locator("#custom-time")).toHaveText(new RegExp(`^${most.toLocaleString("en")}, the most here · `));
+  await page.locator("#custom").press("Tab");
+  await expect(page.locator("#custom")).toHaveValue(String(most));
+  await expect(page.locator(".opt:has(input[value=custom])")).toHaveAttribute("data-playouts", String(most));
+  await expect(page.locator("#presets")).not.toContainText("best");
+});
+
 test("the presets differ, and a change during a search applies to the next move", async ({ page }) => {
   test.setTimeout(120_000);
   await open(page);

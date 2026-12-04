@@ -9,8 +9,10 @@ import {
   formatPlayouts,
   formatSeconds,
   loadCalibration,
-  MAX_CUSTOM_SIMULATIONS,
+  MAX_CUSTOM_SECONDS,
+  MAX_TREE_NODES,
   MIN_SIMULATIONS,
+  maxCustomSimulations,
   PRESETS,
   saveCalibration,
   scaledSimulations,
@@ -18,6 +20,8 @@ import {
   secondsPerMove,
   simulationsFor,
   strengthHint,
+  TREE_BYTES_PER_PLAYOUT,
+  TREE_MEMORY_BUDGET,
 } from "../src/app/strength.ts";
 import { START_FEN } from "../src/core/chess.ts";
 
@@ -215,13 +219,31 @@ describe("playouts per move", () => {
     expect(simulationsFor(preset, 100, 999)).toBe(slow);
   });
 
-  test("custom searches what was typed, within bounds, whatever the device", () => {
+  test("custom searches what was typed, within this device's most", () => {
     expect(simulationsFor("custom", 625, 1234)).toBe(1234);
-    expect(simulationsFor("custom", 5, 1234)).toBe(1234);
     expect(simulationsFor("custom", 625, 1234.6)).toBe(1235);
     expect(simulationsFor("custom", 625, 1)).toBe(MIN_SIMULATIONS);
-    expect(simulationsFor("custom", 625, 1e9)).toBe(MAX_CUSTOM_SIMULATIONS);
+    expect(simulationsFor("custom", 625, 1e9)).toBe(MAX_TREE_NODES); // the memory budget binds
+    expect(simulationsFor("custom", 100, 1e9)).toBe(3000); // 30 s at 100 playouts/s binds
+    expect(simulationsFor("custom", 5, 1234)).toBe(150); // a very slow device: 30 s of playouts
     expect(() => simulationsFor("blitz" as never, 625, 0)).toThrow(/unknown preset/);
+  });
+
+  test("Custom's most: about 30 s a move and the tree's memory budget, whichever is less", () => {
+    // The budget: 96 MiB at 16 KiB a playout (rounded up from 12.2 kB measured) is 6144 visits.
+    expect(TREE_BYTES_PER_PLAYOUT * MAX_TREE_NODES).toBeLessThanOrEqual(TREE_MEMORY_BUDGET);
+    expect(MAX_TREE_NODES).toBe(6144);
+    expect(MAX_CUSTOM_SECONDS).toBe(30);
+    expect(maxCustomSimulations(0)).toBe(MIN_SIMULATIONS); // not measured yet
+    expect(maxCustomSimulations(0.5)).toBe(MIN_SIMULATIONS); // never below the minimum
+    expect(maxCustomSimulations(103)).toBe(3090); // a processor: the time binds
+    expect(maxCustomSimulations(204.8)).toBe(6144); // exactly both
+    expect(maxCustomSimulations(205)).toBe(6144);
+    expect(maxCustomSimulations(590)).toBe(6144); // a graphics card: the memory binds
+    // At the most, a move takes 30 s at most.
+    for (const rate of [3, 50, 103, 400, 2000]) {
+      expect(maxCustomSimulations(rate) / rate).toBeLessThanOrEqual(MAX_CUSTOM_SECONDS + MIN_SIMULATIONS / rate);
+    }
   });
 
   test("the presets differ from each other on any device", () => {

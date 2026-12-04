@@ -15,6 +15,11 @@ export interface GoOptions {
   readonly movetime?: number;
   /** The policy-safe move without a search (the "Instant" strength). */
   readonly policy?: boolean;
+  /**
+   * Stop once the tree's root has this many visits, counting those reused from earlier
+   * searches (UCI's `go nodes`): bounds the tree's memory. The first batch always runs.
+   */
+  readonly nodes?: number;
 }
 
 /** A search's state (interim or final), from the side to move's perspective. */
@@ -93,9 +98,13 @@ export class Engine {
       if (options.simulations === undefined && options.movetime === undefined) {
         throw new RangeError("give simulations, movetime or policy");
       }
+      if (options.nodes !== undefined && !(options.nodes >= 1)) {
+        throw new RangeError(`nodes must be positive, not ${options.nodes}`);
+      }
       const result = await this.mcts.search(game, {
         ...(options.simulations !== undefined && { simulations: options.simulations }),
         ...(options.movetime !== undefined && { movetime: options.movetime }),
+        ...(options.nodes !== undefined && { maxNodes: options.nodes }),
         signal: controller.signal,
         ...(onProgress && {
           onProgress: (interim: SearchResult) => onProgress(this.#info(game, interim, evaluatedBefore)),

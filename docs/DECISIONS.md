@@ -1412,3 +1412,27 @@ behaviour disagree, the behaviour stays and the difference is listed here.
   lengths still come only from the tokens.
 - **Contrast test:** the new pairs at AA in both themes, 3:1 for the focus ring and the
   marks, and the engine's arrow measured over its halo on both square colours.
+
+## 2026-12-05: Custom playouts capped per device
+
+**Context.** Custom accepted up to 20,000 playouts on any device: minutes a move on a
+processor, and a search tree large enough to strain a phone's memory. The redesign also
+marked the preset "best here", which the owner asked to remove.
+
+**Decision** (owner's): Custom's most is the lower of what fits in about 30 s a move at the
+device's measured speed and what fits in a memory budget for the search tree in the worker;
+the estimated time a move always shows beside the value. The "best here" marker is gone.
+
+- **Measured** with `node --expose-gc bench/tree-memory.ts` (the TS engine with a stand-in
+  network that answers at once): 5.5 to 12.2 kB of heap per playout, more in wider
+  positions; the evaluation cache is about 19 MB at its bound of 50,000 positions; with the
+  opponent always playing the expected reply, the reused tree reached 1.07 times a move's
+  playouts.
+- **Budget:** 16 KiB a playout (rounded up) and 96 MiB for the tree, so at most 6,144 root
+  visits. With the cache, the worker's heap stays near 115 MB, well under what phones give a
+  page, beside the network's runtime.
+- **Every search** passes that count to the engine as a node limit (`go` option `nodes`, the
+  search's existing root-visit limit), so a tree reused from earlier moves can never grow
+  past the budget. The presets (at most 1,600 playouts) never reach it.
+- A value above the device's most shows as that most, and is what the next move searches;
+  the typed value is kept, so a faster device later can use it.

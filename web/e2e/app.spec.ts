@@ -419,3 +419,18 @@ test("the About page gives the ratings with their caveat", async ({ page }) => {
     "https://huggingface.co/nikaata007/chessnet-base",
   );
 });
+
+test("in a frame (the Space page), the header starts below the host's floating header", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await page.route("http://localhost:4173/framed-host.html", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: '<body style="margin:0"><iframe src="/" style="border:0;width:100vw;height:100vh"></iframe></body>',
+    }),
+  );
+  await page.goto("/framed-host.html");
+  const app = page.frameLocator("iframe");
+  await expect(app.locator("html")).toHaveAttribute("data-framed", "true");
+  const top = await app.locator("#menu").evaluate((menu) => menu.getBoundingClientRect().top);
+  expect(top).toBeGreaterThanOrEqual(64);
+});

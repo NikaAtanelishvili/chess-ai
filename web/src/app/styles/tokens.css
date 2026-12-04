@@ -205,6 +205,8 @@
    */
   --board-fluid: calc(100vw - 476px);
   --board-fit-height: calc(100vh - 220px);
+  --framed-top-inset: 64px; /* inside the Space page on huggingface.co: its floating header, top right */
+  --board-fit-height-framed: calc(100vh - 284px); /* the same, less that inset */
   --board-stacked: calc(100vw - 2 * var(--page-pad) - var(--coord-gutter));
   --board-phone: calc(100vw - var(--coord-gutter-sm));
   --board-phone-full: 100vw;

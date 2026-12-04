@@ -468,6 +468,18 @@ code {
   padding: 0 var(--page-pad);
   border-bottom: var(--border) solid var(--line);
 }
+/* Inside the Space page on huggingface.co, its floating header covers the top right: the
+   page starts below it on wide screens (on phones the host shows a button at the bottom right
+   instead, and nothing of the page is pinned there). */
+@media (min-width: 768px) {
+  :root[data-framed="true"] {
+    --board-fit-height: var(--board-fit-height-framed);
+  }
+  :root[data-framed="true"] .top,
+  :root[data-framed="true"] .doc {
+    margin-top: var(--framed-top-inset);
+  }
+}
 .brand {
   display: flex;
   align-items: center;
